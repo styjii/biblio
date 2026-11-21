@@ -3,7 +3,8 @@
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', '..', 'frontend', 'js', 'watch');
 // même enveloppe que app/assets.py (asset(..., wrap=True))
-const code = '\n(() => {\n' + fs.readdirSync(dir).filter((f) => f.endsWith('.js')).sort().map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('') + '})();\n';
+const sleepCode = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'js', 'sleep-timer.js'), 'utf8');   // window.SleepTimer
+const code = sleepCode + '\n(() => {\n' + fs.readdirSync(dir).filter((f) => f.endsWith('.js')).sort().map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('') + '})();\n';
 
 /** Page factice : horloge simulée, réseau coupé / rétabli à volonté, vidéo de 600 s. */
 function makeWorld({shuffle = false, startPaused = false} = {}) {
@@ -90,6 +91,7 @@ function makeWorld({shuffle = false, startPaused = false} = {}) {
   win.WICO = {};
   win.document = doc;
   win.navigator = ctx.navigator;
+  Object.defineProperty(ctx, 'SleepTimer', {get: () => win.SleepTimer});      // « window.SleepTimer » est global dans un navigateur
   vm.createContext(ctx);
   ctx.window.emit = ctx.window.emit;                 // (le contexte `window` est l'objet `win` ; `online` y est émis)
   // le script lit window.WCFG / window.WICO et utilise les globales document, navigator, location, setTimeout…

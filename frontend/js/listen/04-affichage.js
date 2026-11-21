@@ -45,6 +45,15 @@ class PlayerView {
     this.#volume.setAttribute('aria-valuetext', `${percent} %`);
   }
 
+  /** Bouton de la minuterie d'arrêt : durée restante ou « fin de piste », allumé tant qu'elle est active. */
+  renderSleep(timer) {
+    const button = $('b-sleep');
+    button.textContent = timer.short();
+    button.classList.toggle('on', timer.active);
+    button.setAttribute('aria-pressed', String(timer.active));
+    button.setAttribute('aria-label', `Minuterie d'arrêt : ${timer.label().toLowerCase()}`);
+  }
+
   renderRate(rate) { $('b-rate').textContent = `${String(rate).replace('.', ',')}×`; }
 
   renderSeek() {

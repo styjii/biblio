@@ -209,3 +209,26 @@ class LecteurLocalTests(unittest.TestCase):
     def test_plein_ecran_natif_ios_et_plein_ecran_refuse(self):
         self.assertEqual(self.r["natifDefilement"], {"y": 700, "appels": 1})
         self.assertEqual(self.r["refuse"], {"retenue": "3000px", "apres": ""})   # pas de hauteur forcée si le plein écran ne vient pas
+
+    # --- tactile : double tape sur une vidéo en pause ---
+    def test_double_tape_sur_une_video_en_pause_masque_les_commandes(self):
+        r = self.r["doubleTape"]
+        self.assertTrue(r["masqueesAussitot"])                          # affichées avant : masquées dès le double tape
+        self.assertTrue(r["restentMasquees"])                           # et elles ne reviennent pas ensuite
+        self.assertEqual(r["sauts"], [110])                             # le saut de 10 s a bien eu lieu, une seule fois
+        self.assertTrue(r["dejaMasqueesAussitot"])                      # masquées avant : le double tape ne les affiche pas
+        self.assertTrue(r["dejaMasquees"])
+
+    def test_double_tape_au_centre_lance_la_lecture_sans_afficher_les_commandes(self):
+        r = self.r["doubleTape"]
+        self.assertEqual(r["centre"], {"masquees": True, "lecture": 1, "enPause": False})   # même après l'événement « play »
+        self.assertTrue(r["centreApres"])
+        self.assertFalse(r["pauseTardive"])                             # un « pause » plus tard réaffiche les commandes comme d'habitude
+        self.assertTrue(r["pauseTardiveVisible"])
+
+    def test_tape_simple_et_lecture_en_cours_inchanges(self):
+        r = self.r["doubleTape"]
+        self.assertTrue(r["lecture"]["affichees"])                      # en lecture : les commandes s'affichent un instant (comportement existant)
+        self.assertTrue(r["lectureMasqueesApres"])
+        self.assertEqual((r["tapeSimpleAvant"], r["tapeSimple"]), (False, True))   # la tape simple agit une fois la fenêtre du double tape écoulée
+        self.assertTrue(r["limiteDeFenetre"]["masquees"])               # seconde tape à 290 ms : un double tape, sans clignotement préalable

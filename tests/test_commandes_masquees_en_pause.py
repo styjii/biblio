@@ -20,7 +20,8 @@ class CommandesEnPauseTests(unittest.TestCase):
         self.assertIn("video.ended", schedule)
 
     def test_la_pause_lance_le_delai_d_inactivite(self):
-        self.assertIn("on('pause', () => this.#poke());", self.js)
+        self.assertIn("on('pause', () => this.#pokeUnlessQuiet());", self.js)       # « pause » = #poke, sauf juste après un double tape sur une vidéo en pause
+        self.assertIn("#pokeUnlessQuiet() { if (Date.now() < this.#quietUntil) this.#quiet(); else this.#poke(); }", self.js)
         self.assertIn("on('ended', () => this.#showUI());", self.js)
 
     def test_le_masquage_ne_touche_pas_a_la_video(self):

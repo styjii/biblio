@@ -49,6 +49,9 @@ TRANSFER_VERSION = hashlib.sha1(TRANSFER_WORKER_JS.encode("utf-8")).hexdigest()[
 # Mémoire de la position de lecture (serveur, par appareil), partagée par les lecteurs audio et vidéo
 PROGRESS_JS = asset("js/progress.js")
 
+# Minuterie d'arrêt (désactivée, 15 à 60 minutes, fin du média), partagée par les lecteurs audio et vidéo
+SLEEP_JS = asset("js/sleep-timer.js")
+
 # Pages
 BROWSE_JS = asset("js/browse", wrap=True)
 VIEWER_JS = asset("js/viewer.js")

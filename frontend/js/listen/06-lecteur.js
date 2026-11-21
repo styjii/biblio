@@ -4,6 +4,11 @@ class AudioPlayer {
   #view = new PlayerView();
   #info = new TrackInfo();
   #list = new TrackList(this.#info, (index) => this.playIndex(index));
+  #sleep = new SleepTimer(audio, {
+    endLabel: 'Fin de piste',
+    onChange: () => this.#view.renderSleep(this.#sleep),
+    onStop: (why) => say(why === 'end' ? 'Minuterie : lecture arrêtée à la fin de la piste.' : "Minuterie : lecture arrêtée.", true),
+  });
   #order = new PlayOrder();
   #position = new PositionKeeper();
   #seek = $('l-seek');
@@ -38,6 +43,7 @@ class AudioPlayer {
     this.#view.renderVolume();
     this.#view.renderRate(this.#rate);
     this.#view.renderSeek();
+    this.#view.renderSleep(this.#sleep);
   }
 
   #renderPlay() {
@@ -159,6 +165,12 @@ class AudioPlayer {
     say(`Vitesse : ${String(rate).replace('.', ',')}×`);
   }
 
+  /** Minuterie d'arrêt : choix suivant (désactivée, 15, 30, 45, 60 min, fin de piste). */
+  cycleSleep() {
+    this.#sleep.cycle();
+    say(`Minuterie d'arrêt : ${this.#sleep.label().toLowerCase()}.`);
+  }
+
   stepRate(direction) {
     this.setRate(RATES[Math.max(0, Math.min(RATES.length - 1, RATES.indexOf(this.#rate) + direction))]);
   }
@@ -201,6 +213,7 @@ class AudioPlayer {
     });
     audio.addEventListener('ended', () => {
       this.#position.finish();
+      if (this.#sleep.consumeEnd()) { this.#renderPlay(); return; }     // minuterie « fin de piste » : on s'arrête là, sans enchaîner
       if (this.#repeat === 'one') { audio.currentTime = 0; this.play(); return; }
       this.next(true);
     });
@@ -229,16 +242,26 @@ class AudioPlayer {
   #bindControls() {
     const seek = this.#seek;
     const view = this.#view;
+    // Le curseur rend le focus (les raccourcis clavier de la page reprennent) seulement après un geste à la souris ou au doigt : au clavier,
+    // il le garde, sinon chaque flèche ferait perdre sa place à l'utilisateur.
+    const releaseAfterPointer = (slider) => {
+      let byPointer = false;
+      slider.addEventListener('pointerdown', () => { byPointer = true; });
+      slider.addEventListener('keydown', () => { byPointer = false; });
+      return () => { if (byPointer) slider.blur(); byPointer = false; };
+    };
+    const releaseSeek = releaseAfterPointer(seek);
     seek.addEventListener('input', () => { view.seeking = true; view.renderSeek(); });
     seek.addEventListener('change', () => {
       if (Number.isFinite(audio.duration)) audio.currentTime = seek.value / 1000 * audio.duration;
       view.seeking = false;
       view.renderSeek();
-      seek.blur();
+      releaseSeek();
     });
     seek.addEventListener('pointercancel', () => { view.seeking = false; view.renderSeek(); });
     $('l-vol').addEventListener('input', ({target}) => this.setVolume(target.value / 100));
-    $('l-vol').addEventListener('change', ({target}) => target.blur());
+    const releaseVolume = releaseAfterPointer($('l-vol'));
+    $('l-vol').addEventListener('change', releaseVolume);
     $('b-play').addEventListener('click', () => this.toggle());
     $('b-next').addEventListener('click', () => this.next());
     $('b-prev').addEventListener('click', () => this.previous());
@@ -248,6 +271,7 @@ class AudioPlayer {
     $('b-repeat').addEventListener('click', () => this.cycleRepeat());
     $('b-mute').addEventListener('click', () => this.toggleMute());
     $('b-rate').addEventListener('click', () => this.setRate(RATES[(RATES.indexOf(this.#rate) + 1) % RATES.length]));
+    $('b-sleep').addEventListener('click', () => this.cycleSleep());
   }
 
   /* ----- clavier ----- */
@@ -267,7 +291,7 @@ class AudioPlayer {
       }
       if (tag === 'button' && (key === ' ' || key === 'Enter')) return;
       // le curseur de volume garde ses flèches natives ; sur le curseur de position, elles avancent de 5 s
-      if (e.target.id === 'l-vol' && key.startsWith('Arrow')) return;
+      if (e.target.id === 'l-vol' && (key.startsWith('Arrow') || key === 'Home' || key === 'End')) return;
 
       const volume = audio.muted ? 0 : audio.volume;
       const actions = {
@@ -288,6 +312,9 @@ class AudioPlayer {
         ',': () => this.stepRate(-1),
         '>': () => this.stepRate(1),
         '.': () => this.stepRate(1),
+        t: () => this.cycleSleep(),
+        Home: () => { audio.currentTime = 0; },
+        End: () => { if (Number.isFinite(audio.duration)) audio.currentTime = audio.duration; },
         '/': () => $('l-filter').focus(),
       };
       let action = actions[key] ?? actions[lower];

@@ -34,7 +34,11 @@ class PlaybackSettings {
       }
     });
     this.#slider.addEventListener('input', ({target}) => this.setVolume(target.value / 100));
-    this.#slider.addEventListener('change', ({target}) => target.blur());
+    // Le curseur rend le focus après un geste à la souris ou au doigt seulement : au clavier, il le garde (une flèche ne doit pas faire perdre sa place)
+    let byPointer = false;
+    this.#slider.addEventListener('pointerdown', () => { byPointer = true; });
+    this.#slider.addEventListener('keydown', () => { byPointer = false; });
+    this.#slider.addEventListener('change', ({target}) => { if (byPointer) target.blur(); byPointer = false; });
     this.#renderVolume();
   }
 

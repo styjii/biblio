@@ -3,7 +3,8 @@
 // (pas de fetch, pas de Progress.get/save/done). Horloge et minuteries sont simulées (advance) : les tests sont instantanés et déterministes.
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', '..', 'frontend', 'js', 'watch');
-const code = '\n(() => {\n' + fs.readdirSync(dir).filter((f) => f.endsWith('.js')).sort().map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('') + '})();\n';
+const sleepCode = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'js', 'sleep-timer.js'), 'utf8');   // window.SleepTimer
+const code = sleepCode + '\n(() => {\n' + fs.readdirSync(dir).filter((f) => f.endsWith('.js')).sort().map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('') + '})();\n';
 
 let now = 1_000_000;
 let timerId = 0;
@@ -60,6 +61,10 @@ video.removeAttribute = (name) => { if (name === 'src') video.src = undefined; i
 elements.player = video;
 elements.vbox = element();
 elements.vbox.requestFullscreen = async () => {};
+const boxClasses = new Set();                          // classes du conteneur du lecteur (ui-off : commandes masquées)
+elements.vbox.classList = {add: (c) => boxClasses.add(c), remove: (c) => boxClasses.delete(c), contains: (c) => boxClasses.has(c),
+  toggle: (c, force) => { if (force ?? !boxClasses.has(c)) boxClasses.add(c); else boxClasses.delete(c); }};
+elements['vp-menu'] = Object.assign(element(), {hidden: true});
 const doc = {visibilityState: 'visible', fullscreenElement: null, documentElement: {style: {setProperty() {}, minHeight: ''}, scrollHeight: 3000}, title: '',
   getElementById: (id) => (elements[id] ??= element()), querySelector: (sel) => (selectors[sel] ??= element()), querySelectorAll: () => [],
   createElement: () => element(), dispatchEvent(event) { events.push(event); return true; }};
@@ -84,6 +89,7 @@ win.WCFG = {local: true, folder: 'local', key: 'local', index: 0, download: '', 
 win.WICO = {};
 win.document = doc;
 win.navigator = ctx.navigator;
+Object.defineProperty(ctx, 'SleepTimer', {get: () => win.SleepTimer});      // « window.SleepTimer » est global dans un navigateur
 vm.createContext(ctx);
 vm.runInContext(code, ctx);
 
@@ -199,6 +205,41 @@ out.natifDefilement = {y: page.y, appels: page.calls.length - appelsAvant};
 scrolled(500); advance(1000); video.webkitDisplayingFullscreen = false; pressF();   // plein écran refusé : la hauteur de la page est rendue
 const retenue = root.style.minHeight; advance(2000);
 out.refuse = {retenue, apres: root.style.minHeight};
+
+// ---------- tactile : double tape sur une vidéo en pause ----------
+const tap = (x) => { elements.vbox.emit('pointerdown', {pointerType: 'touch', pointerId: 1, target: video});
+  elements.vbox.emit('pointerup', {pointerType: 'touch', pointerId: 1, target: video, clientX: x, button: 0}); };
+const hidden = () => boxClasses.has('ui-off');
+const visible = () => { boxClasses.delete('ui-off'); };
+const RIGHT = 600, CENTER = 320;
+const quiet = {};
+
+scene(100, false); advance(5000); visible();                                           // en pause, commandes affichées : le double tape les masque
+tap(RIGHT); advance(100); tap(RIGHT); quiet.masqueesAussitot = hidden(); advance(5000);
+quiet.restentMasquees = hidden(); quiet.sauts = [...sets];
+
+scene(100, false); advance(5000); boxClasses.add('ui-off');                            // en pause, commandes masquées : le double tape ne les affiche pas
+tap(40); advance(150); tap(40); quiet.dejaMasqueesAussitot = hidden(); advance(5000);
+quiet.dejaMasquees = hidden();
+
+scene(100, false); visible(); const lectures = video.plays;                            // double tape au centre : la lecture démarre, commandes masquées
+tap(CENTER); advance(100); tap(CENTER); video.emit('play');                          // (l'événement « play » suit la demande)
+quiet.centre = {masquees: hidden(), lecture: video.plays - lectures, enPause: video.paused};
+advance(5000); quiet.centreApres = hidden();
+video.emit('pause'); quiet.pauseTardive = hidden();                                  // un « pause » bien plus tard réaffiche normalement les commandes
+quiet.pauseTardiveVisible = !hidden();
+
+scene(100, false); visible(); advance(5000); visible();                               // pas de clignotement : tape simple puis seconde tape juste avant la fin de la fenêtre
+tap(CENTER); advance(290); tap(CENTER); advance(5000);
+quiet.limiteDeFenetre = {masquees: hidden()};
+
+scene(100, true); advance(5000); visible();                                           // vidéo en lecture : comportement inchangé (commandes affichées un instant)
+tap(RIGHT); advance(100); tap(RIGHT); quiet.lecture = {affichees: !hidden()}; advance(5000);
+quiet.lectureMasqueesApres = hidden();
+
+scene(100, false); advance(5000); visible();                                          // tape simple : bascule les commandes une fois la fenêtre écoulée
+tap(CENTER); advance(100); quiet.tapeSimpleAvant = hidden(); advance(250); quiet.tapeSimple = hidden();
+out.doubleTape = quiet;
 
 // ---------- vidage ----------
 local.clear();

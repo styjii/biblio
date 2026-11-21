@@ -8,6 +8,7 @@ class VideoPlayer {
   #resume = new ResumeTracker();
   #ui;
   #guard;
+  #sleep;                                                // minuterie d'arrêt (sleep-timer.js)
   #switching = false;                                    // une vidéo est en train d'être chargée sur place : les clics suivants sont ignorés
   #historyBound = false;
   #autoNext = prefs.get('autonext', '1') !== '0';        // lecture automatique : enchaîner la vidéo suivante à la fin
@@ -19,6 +20,11 @@ class VideoPlayer {
   constructor() {
     this.#guard = new PlaybackGuard();                     // s'abonne seul aux événements de la vidéo (reprise après coupure)
     video.addEventListener('ended', () => this.#onEnded());
+    this.#sleep = new SleepTimer(video, {
+      endLabel: 'Fin de la vidéo',
+      onChange: () => this.#ui?.refreshMenu(),
+      onStop: (why) => say(why === 'end' ? 'Minuterie : lecture arrêtée à la fin de la vidéo.' : 'Minuterie : lecture arrêtée.'),
+    });
     this.#ui = new PlayerUI(this.#settings, this);
     this.#guard.onFatal = (text) => this.#ui.showError(text);
 
@@ -257,6 +263,7 @@ class VideoPlayer {
 
   #onEnded() {
     this.#resume.finish();
+    if (this.#sleep.consumeEnd()) return;                  // minuterie « fin de la vidéo » : on s'arrête là, sans enchaîner
     if (this.#repeat === 'one') { video.currentTime = 0; return play(); }      // (repli : la boucle native s'en charge déjà)
     if (!this.#autoNext) return;
     if (window.Transfers?.busy()) return say('Lecture automatique suspendue : un envoi est en cours dans cet onglet.');
@@ -265,6 +272,7 @@ class VideoPlayer {
 
   /* ----- lecture automatique, aléatoire et répétition (réglages lus et modifiés par PlayerUI) ----- */
   get autoNext() { return this.#autoNext; }
+  get sleep() { return this.#sleep; }
   get shuffle() { return this.#shuffle; }
   get repeat() { return this.#repeat; }
 

@@ -4,7 +4,7 @@ from html import escape
 from urllib.parse import quote
 
 from app import config
-from app.assets import HOME_CSS, HOME_JS, PROGRESS_JS, THEME_JS, WATCH_JS
+from app.assets import HOME_CSS, HOME_JS, PROGRESS_JS, SLEEP_JS, THEME_JS, WATCH_JS
 from app.devices import monitor
 from app.icons import icon
 from app.templating import render
@@ -83,5 +83,5 @@ def home_page(ip):
     cfg = {"local": True, "folder": "local", "key": "local", "index": 0, "download": "", "items": []}
     wico = player_icons("film", "music", "close")
     return (doc_open("Accueil — Ma bibliothèque", "", HOME_CSS) + topbar(False, True) + body
-            + doc_close(f"window.WCFG = {js_json(cfg)}; window.WICO = {js_json(wico)}; {THEME_JS}{PROGRESS_JS}{WATCH_JS}{HOME_JS}",
+            + doc_close(f"window.WCFG = {js_json(cfg)}; window.WICO = {js_json(wico)}; {THEME_JS}{PROGRESS_JS}{SLEEP_JS}{WATCH_JS}{HOME_JS}",
                         after=lock_script()))

@@ -12,6 +12,7 @@ class PlayerUI {
   static HIDE_AFTER = 3000;                              // ms sans activité avant de masquer les commandes (en lecture comme en pause)
   static SKIP = 10;                                      // s : double tape sur un côté de l'image
   static DOUBLE_TAP = 300;                               // ms entre deux tapes d'un double tape
+  static QUIET = 800;                                    // ms après un double tape sur une vidéo en pause : les événements « play » / « pause » qu'il provoque n'affichent pas les commandes
   static CURSOR_HIDE_AFTER = 3000;                       // ms sans mouvement de la souris avant de masquer le curseur
   static ORIENTATIONS = ['auto', 'landscape', 'portrait'];
   static ORIENTATION_LABELS = {auto: 'Automatique', landscape: 'Paysage', portrait: 'Portrait'};
@@ -32,6 +33,7 @@ class PlayerUI {
   #settings;
   #host;
   #hideTimer = 0;
+  #quietUntil = 0;
   #cursorTimer = 0;
   #orientation = 'auto';                                 // auto : suit la forme de la vidéo ; sinon verrouillage paysage / portrait
   #raf = 0;
@@ -84,16 +86,17 @@ class PlayerUI {
   }
 
   /* ----- actions (aussi appelées par le clavier) ----- */
-  toggle() {
+  toggle({quiet = false} = {}) {
     this.#flash(video.paused || video.ended ? 'play' : 'pause');
+    if (quiet) this.#quiet();
     if (video.paused || video.ended) play(); else video.pause();
   }
 
-  /** Saut relatif avec retour visuel sur le côté concerné. */
-  skip(seconds) {
+  /** Saut relatif avec retour visuel sur le côté concerné. `quiet` (double tape sur une vidéo en pause) : les commandes ne s'affichent pas. */
+  skip(seconds, {quiet = false} = {}) {
     seekBy(seconds);
     this.#showSkip(seconds < 0 ? 'left' : 'right', seconds);
-    this.#poke();
+    if (quiet) this.#quiet(); else this.#poke();
   }
 
   /** Aller à un pourcentage de la vidéo (touches 0 à 9). */
@@ -236,10 +239,10 @@ class PlayerUI {
     const on = (type, handler) => video.addEventListener(type, handler);
     for (const type of ['play', 'pause', 'ended', 'emptied']) on(type, () => this.#renderPlay());
     for (const type of ['waiting', 'seeking', 'seeked', 'canplay', 'playing', 'loadstart', 'loadeddata', 'error', 'emptied']) on(type, () => this.#renderBusy());
-    on('play', () => { this.#poke(); this.#kick(); });
+    on('play', () => { this.#pokeUnlessQuiet(); this.#kick(); });
     on('playing', () => this.#kick());
     on('ratechange', () => { if (!this.#menu.hidden) this.#renderMenu(true); });      // la vitesse n'est affichée que dans le menu
-    on('pause', () => this.#poke());                    // en pause : les commandes se masquent aussi après un moment d'inactivité (réapparition au moindre mouvement)
+    on('pause', () => this.#pokeUnlessQuiet());                    // en pause : les commandes se masquent aussi après un moment d'inactivité (réapparition au moindre mouvement)
     on('ended', () => this.#showUI());                  // vidéo terminée : les commandes (Revoir, suivante) restent affichées
     on('timeupdate', () => { if (!this.#raf) this.#renderProgress(); });
     for (const type of ['durationchange', 'loadedmetadata', 'seeked', 'emptied']) on(type, () => this.#renderProgress());
@@ -403,11 +406,12 @@ class PlayerUI {
       clearTimeout(tapTimer);
       if (now - lastTap.time < PlayerUI.DOUBLE_TAP && lastTap.zone === zone) {        // double tape
         lastTap = {time: 0, zone: ''};
-        if (zone === 'center') this.toggle(); else this.skip(zone === 'left' ? -PlayerUI.SKIP : PlayerUI.SKIP);
+        const quiet = video.paused;                                       // vidéo en pause : les commandes se masquent (ou restent masquées), elles ne sont pas réaffichées
+        if (zone === 'center') this.toggle({quiet}); else this.skip(zone === 'left' ? -PlayerUI.SKIP : PlayerUI.SKIP, {quiet});
         return;
       }
       lastTap = {time: now, zone};
-      tapTimer = setTimeout(() => this.#toggleUI(), PlayerUI.DOUBLE_TAP - 20);       // simple tape : afficher / masquer les commandes
+      tapTimer = setTimeout(() => this.#toggleUI(), PlayerUI.DOUBLE_TAP);            // simple tape, une fois la fenêtre du double tape écoulée : afficher / masquer les commandes
     });
     box.addEventListener('dblclick', (e) => {
       if (e.target === video && this.#pointerType === 'mouse' && !this.#locked) this.toggleFullscreen();   // (les deux clics ont déjà rétabli l'état lecture / pause)
@@ -518,6 +522,13 @@ class PlayerUI {
     this.#hideTimer = setTimeout(() => this.#hideUI(), delay);
   }
   #toggleUI() { if (this.#hidden) this.#poke(); else this.#hideUI(); }
+  /** Double tape sur une vidéo en pause : commandes masquées tout de suite, et pas réaffichées par le « play » / « pause » qui en découle. */
+  #quiet() {
+    this.#quietUntil = Date.now() + PlayerUI.QUIET;
+    clearTimeout(this.#hideTimer);
+    this.#hideUI();
+  }
+  #pokeUnlessQuiet() { if (Date.now() < this.#quietUntil) this.#quiet(); else this.#poke(); }
 
   /* ----- menu des paramètres ----- */
   #bindMenu() {
@@ -534,6 +545,9 @@ class PlayerUI {
       e.preventDefault();
     });
   }
+
+  /** La minuterie a changé d'état (réglage, arrêt) : le menu ouvert en tient compte. */
+  refreshMenu() { if (!this.#menu.hidden) this.#renderMenu(true); }
 
   #toggleMenu() { if (this.#menu.hidden) this.#openMenu(); else this.#closeMenu(); }
 
@@ -601,6 +615,11 @@ class PlayerUI {
       for (const mode of PlayerUI.ORIENTATIONS) {
         row(PlayerUI.ORIENTATION_LABELS[mode], {checked: mode === this.#orientation, onClick: () => { this.#setOrientation(mode); this.#closeMenu(); }});
       }
+    } else if (this.#panel === 'sleep') {
+      row("Minuterie d'arrêt", {header: true, onClick: () => this.#openMenu('root')});
+      for (const choice of SleepTimer.CHOICES) {
+        row(host.sleep.label(choice), {checked: choice === host.sleep.choice, onClick: () => { host.sleep.set(choice); this.#closeMenu(); }});
+      }
     } else if (this.#panel === 'repeat') {
       row('Répétition', {header: true, onClick: () => this.#openMenu('root')});
       for (const mode of ['off', 'all', 'one']) {
@@ -612,6 +631,7 @@ class PlayerUI {
       row('Lecture aléatoire', {icon: ic('shuffle'), toggle: {on: host.shuffle}, onClick: () => host.setShuffle(!host.shuffle)});
       row('Répétition', {icon: ic('repeat'), value: repeatLabel[host.repeat], onClick: () => this.#openMenu('repeat')});
       row('Vitesse de lecture', {icon: ic('gauge'), value: rateLabel(this.#settings.rate), onClick: () => this.#openMenu('speed')});
+      row("Minuterie d'arrêt", {icon: ic('moon'), value: host.sleep.active ? host.sleep.short() : 'Désactivée', onClick: () => this.#openMenu('sleep')});
       if (this.#fullscreen) {                            // pas de sens hors plein écran : le navigateur n'autorise le verrouillage qu'en plein écran
         const label = PlayerUI.ORIENTATION_LABELS[this.#orientation];
         row('Orientation', {icon: ic('orientation'), value: this.#orientation === 'auto' ? `${label} (${this.#wantedOrientation() === 'portrait' ? 'portrait' : 'paysage'})` : label, onClick: () => this.#openMenu('orient')});
