@@ -4,10 +4,10 @@ const vm = require('vm'), fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', '..', 'frontend', 'js', 'watch');
 // même enveloppe que app/assets.py (asset(..., wrap=True))
 const sleepCode = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'js', 'sleep-timer.js'), 'utf8');   // window.SleepTimer
-const code = sleepCode + '\n(() => {\n' + fs.readdirSync(dir).filter((f) => f.endsWith('.js')).sort().map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('') + '})();\n';
+const code = sleepCode + '\n(() => {\n' + fs.readdirSync(dir).filter((f) => f.endsWith('.js')).sort().map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('').replace('const player = new VideoPlayer();', 'const player = new VideoPlayer(); window.__player = player;') + '})();\n';   // __player : accès du test au lecteur
 
 /** Page factice : horloge simulée, réseau coupé / rétabli à volonté, vidéo de 600 s. */
-function makeWorld({shuffle = false, startPaused = false} = {}) {
+function makeWorld({shuffle = false, startPaused = false, fetch} = {}) {
   let now = 0;
   let timers = [];
   let seq = 0;
@@ -84,7 +84,7 @@ function makeWorld({shuffle = false, startPaused = false} = {}) {
     setTimeout: setTimeoutFake, clearTimeout: clearTimeoutFake, Date: {now: () => now}, JSON, Math, Number, Object, Array, Map, Promise, String, Set,
     localStorage: {getItem: () => null, setItem() {}, removeItem() {}}, sessionStorage: {getItem: () => null, setItem() {}},
     matchMedia: () => ({matches: false}), requestAnimationFrame: (fn) => setTimeoutFake(fn, 16), screen: {},
-    Progress: {get: async () => null, save() {}, done(rel) { progressDone.push(rel); }, fmt: (s) => `${Math.floor(s)} s`},
+    fetch, Progress: {get: async () => null, save() {}, done(rel) { progressDone.push(rel); }, fmt: (s) => `${Math.floor(s)} s`},
   };
   ctx.addEventListener = win.addEventListener;      // le script écoute aussi bien `window.…` que les événements globaux
   win.WCFG = {key: 'k:a.mp4', folder: 'k:', index: 0, items: [{f: 'a.mp4', u: '/watch?f=a.mp4'}, {f: 'b.mp4', u: '/watch?f=b.mp4'}]};
@@ -328,4 +328,45 @@ const out = {};
   out.silence_complet = {early, reloaded: w.net.loads - loads, time: w.video.currentTime, paused: w.video.paused};
 }
 
-console.log(JSON.stringify(out));
+// 12. Choix de la résolution : seulement avec de vraies versions du fichier ; même position, même état lecture / pause.
+(async () => {
+  const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
+  const versions = () => [
+    {f: 'a.mp4', q: 'a.mp4', w: 1920, h: 1080, tier: 1080, label: '1080p (Full HD)', current: true},
+    {f: 'a_360p.mp4', q: 'a_360p.mp4', w: 640, h: 360, tier: 360, label: '360p', current: false},
+  ];
+  const calls = [];
+  const w = started(makeWorld({fetch: async (url) => { calls.push(url); return {ok: true, json: async () => ({variants: versions()})}; }}), 120);
+  await flush();
+  const player = w.win.__player;
+  const metadata = () => { Object.assign(w.video, {duration: 600, readyState: 4}); w.video.emit('loadedmetadata'); };
+  let source = '';                                                         // comme un navigateur : changer `src` remet tout à zéro (durée inconnue, rien de prêt, position 0)
+  Object.defineProperty(w.video, 'src', {get: () => source, set: (value) => { source = value; Object.assign(w.video, {readyState: 0, duration: NaN, currentTime: 0}); }, configurable: true});
+  out.qualite_chargee = {appels: calls, libelles: player.variants.map((v) => v.label), courante: player.variants.map((v) => v.current)};
+
+  w.video.currentTime = 120;
+  const loads = w.net.loads;
+  const choice = player.variants[1];
+  out.qualite_changement = {changed: player.switchQuality(choice), src: w.video.src, autoplay: w.video.autoplay, rechargeEnPlace: w.net.loads - loads};
+  const avantMetadonnees = w.video.currentTime;
+  metadata();
+  out.qualite_position = {avantMetadonnees, time: w.video.currentTime, paused: w.video.paused, courante: player.variants.map((v) => v.current), message: w.msg()};
+  out.qualite_meme_choix = player.switchQuality(choice);                   // déjà la version affichée : rien ne change
+  out.qualite_inconnue = player.switchQuality({f: 'x.mp4', q: 'x.mp4', current: false});   // pas une version annoncée par le serveur
+
+  w.video.currentTime = 200; w.video.pause();                              // en pause : on y reste
+  player.switchQuality(player.variants[0]);
+  const pauseState = {autoplay: w.video.autoplay, src: w.video.src};
+  metadata();
+  out.qualite_en_pause = {...pauseState, time: w.video.currentTime, paused: w.video.paused};
+
+  const seule = started(makeWorld({fetch: async () => ({ok: true, json: async () => ({variants: versions().slice(0, 1)})})}), 10);   // une seule version : aucun choix
+  await flush();
+  const panne = started(makeWorld({fetch: async () => { throw new Error('réseau coupé'); }}), 10);
+  await flush();
+  const erreur = started(makeWorld({fetch: async () => ({ok: false, json: async () => ({})})}), 10);
+  await flush();
+  out.qualite_sans_choix = {seule: seule.win.__player.variants.length, panne: panne.win.__player.variants.length, erreur: erreur.win.__player.variants.length,
+    sansFetch: started(makeWorld(), 10).win.__player.variants.length};
+  console.log(JSON.stringify(out));
+})();

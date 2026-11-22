@@ -9,6 +9,7 @@ class VideoPlayer {
   #ui;
   #guard;
   #sleep;                                                // minuterie d'arrêt (sleep-timer.js)
+  #variants = [];                                        // autres résolutions de la vidéo ouverte (fichiers du même dossier, voir /variants) ; vide : aucun choix
   #switching = false;                                    // une vidéo est en train d'être chargée sur place : les clics suivants sont ignorés
   #historyBound = false;
   #autoNext = prefs.get('autonext', '1') !== '0';        // lecture automatique : enchaîner la vidéo suivante à la fin
@@ -25,6 +26,7 @@ class VideoPlayer {
       onChange: () => this.#ui?.refreshMenu(),
       onStop: (why) => say(why === 'end' ? 'Minuterie : lecture arrêtée à la fin de la vidéo.' : 'Minuterie : lecture arrêtée.'),
     });
+    this.#loadVariants();
     this.#ui = new PlayerUI(this.#settings, this);
     this.#guard.onFatal = (text) => this.#ui.showError(text);
 
@@ -81,6 +83,38 @@ class VideoPlayer {
     this.#ui.reload();
     if (restore) this.#restorePosition(restore); else play();
     this.#updateMediaTitle(item.f);
+  }
+
+  /** Cherche les autres résolutions de la vidéo ouverte. Le serveur ne répond que pour des fichiers réels du même dossier (même titre, même durée,
+      résolution mesurée) : sans eux la liste reste vide et le lecteur ne propose aucun choix. Jamais pour un fichier local de l'accueil. */
+  async #loadVariants() {
+    const rel = items[index]?.f;
+    this.#variants = [];
+    this.#ui?.refreshMenu();
+    if (local || !rel) return;
+    let found = [];
+    try {
+      const response = await fetch(`/variants?f=${encodeURIComponent(rel)}`, {credentials: 'same-origin'});
+      if (response.ok) found = (await response.json()).variants ?? [];
+    } catch { /* réseau coupé ou serveur sans ffprobe : pas de choix de résolution */ }
+    if (items[index]?.f !== rel) return;                   // une autre vidéo a été ouverte entre-temps
+    this.#variants = found.length > 1 ? found : [];
+    this.#ui?.refreshMenu();
+  }
+
+  /** Passe à une autre résolution : même élément <video>, même position, même état lecture / pause, mêmes réglages (volume, vitesse, sous-titres).
+      Le serveur mémorise la position sous le fichier ouvert : la reprise ne change pas d'une résolution à l'autre. */
+  switchQuality(variant) {
+    if (local || variant.current || !this.#variants.includes(variant)) return false;
+    const state = {time: video.currentTime || 0, playing: !video.paused && !video.ended};
+    this.#guard.reset();
+    video.autoplay = state.playing;                        // sans cela, la vidéo repartirait seule même si elle était en pause
+    video.src = `/raw?f=${variant.q}`;
+    this.#ui.reload();
+    this.#restorePosition(state);
+    for (const other of this.#variants) other.current = other === variant;
+    say(`Qualité : ${variant.label}.`);
+    return true;
   }
 
   /** Rejoint la position `time` dès que la durée est connue (ou tout de suite) ; relance la lecture si elle était en cours. */
@@ -183,6 +217,7 @@ class VideoPlayer {
     video.src = source;                                    // le plein écran reste sur le même élément : il n'est jamais fermé
     this.#ui.reload();
     play();
+    this.#loadVariants();                                  // résolutions de la nouvelle vidéo
     history.pushState(null, '', item.u);                   // l'adresse de la page suit la vidéo (partage, rechargement)
     if (!this.#historyBound) {
       this.#historyBound = true;
@@ -273,6 +308,7 @@ class VideoPlayer {
   /* ----- lecture automatique, aléatoire et répétition (réglages lus et modifiés par PlayerUI) ----- */
   get autoNext() { return this.#autoNext; }
   get sleep() { return this.#sleep; }
+  get variants() { return this.#variants; }
   get shuffle() { return this.#shuffle; }
   get repeat() { return this.#repeat; }
 

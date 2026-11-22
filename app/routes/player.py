@@ -9,6 +9,7 @@ from app.filesystem import guess_mime, kind_of, list_dir, rel_of
 from app.icons import icon
 from app.media import MediaLibrary, media
 from app.playback import playback
+from app.resolution import find_variants
 from app.templating import render
 from app.utils import fmt_size, js_json
 from app.views.cards import video_row
@@ -121,6 +122,25 @@ class PlayerRoutes(BaseHandler):
             dur = media.duration(p)
         saved = playback.get(self.client_address[0], rel_of(p))      # où CET appareil en était (barre de reprise des vignettes)
         self.send_json({"duration": dur, "pos": saved["t"] if saved else 0})
+
+    def serve_variants(self, rel):
+        """Versions d'une vidéo dans d'autres résolutions (fichiers du même dossier portant le même titre et la même durée), de la plus haute à
+        la plus basse. Liste vide s'il n'y en a pas : le lecteur ne propose alors aucun choix de résolution."""
+        p = config.paths.resolve(rel)
+        if p is None or not p.is_file() or kind_of(p) != "video":
+            self.send_error(404)
+            return
+        _, files = list_dir(p.parent)
+        siblings = [f for f in (files or []) if kind_of(f) == "video"]
+
+        def probe(path):
+            with media.semaphore:
+                return media.video_info(path)
+
+        variants = find_variants(p, siblings, probe)
+        self.send_json({"variants": [
+            {"f": rel_of(v["path"]), "q": quote(rel_of(v["path"]), safe=""), "w": v["w"], "h": v["h"], "tier": v["tier"],
+             "label": v["label"], "current": v["current"]} for v in variants]})
 
     def serve_cover(self, rel):
         p = config.paths.resolve(rel)

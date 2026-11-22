@@ -80,6 +80,28 @@ class WatchGuardTests(unittest.TestCase):
         self.assertEqual(r["early"], 0)                              # pas avant 30 s de silence
         self.assertEqual((r["reloaded"], r["paused"], r["time"]), (1, False, 120))
 
+    # --- choix de la résolution ---
+    def test_resolutions_demandees_au_serveur_pour_la_video_ouverte(self):
+        r = self.r["qualite_chargee"]
+        self.assertEqual(r["appels"], ["/variants?f=a.mp4"])
+        self.assertEqual((r["libelles"], r["courante"]), (["1080p (Full HD)", "360p"], [True, False]))
+
+    def test_changement_de_resolution_garde_position_et_lecture(self):
+        r = self.r["qualite_changement"]
+        self.assertEqual((r["changed"], r["src"], r["autoplay"], r["rechargeEnPlace"]), (True, "/raw?f=a_360p.mp4", True, 0))
+        r = self.r["qualite_position"]
+        self.assertEqual((r["avantMetadonnees"], r["time"], r["paused"]), (0, 120, False))       # position rejointe dès que la durée est connue, lecture reprise
+        self.assertEqual((r["courante"], r["message"]), ([False, True], "Qualité : 360p."))
+        self.assertFalse(self.r["qualite_meme_choix"])                   # déjà affichée : rien ne change
+        self.assertFalse(self.r["qualite_inconnue"])                     # seules les versions annoncées par le serveur sont acceptées
+
+    def test_changement_de_resolution_en_pause_reste_en_pause(self):
+        self.assertEqual(self.r["qualite_en_pause"], {"autoplay": False, "src": "/raw?f=a.mp4", "time": 200, "paused": True})
+
+    def test_aucun_choix_sans_autre_version(self):
+        """Une seule version, serveur sans ffprobe (erreur), réseau coupé, ou page sans réponse : pas d'option affichée."""
+        self.assertEqual(self.r["qualite_sans_choix"], {"seule": 0, "panne": 0, "erreur": 0, "sansFetch": 0})
+
 
 if __name__ == "__main__":
     unittest.main()

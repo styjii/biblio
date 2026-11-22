@@ -615,6 +615,11 @@ class PlayerUI {
       for (const mode of PlayerUI.ORIENTATIONS) {
         row(PlayerUI.ORIENTATION_LABELS[mode], {checked: mode === this.#orientation, onClick: () => { this.#setOrientation(mode); this.#closeMenu(); }});
       }
+    } else if (this.#panel === 'quality') {
+      row('Qualité', {header: true, onClick: () => this.#openMenu('root')});
+      for (const variant of host.variants) {
+        row(variant.label, {checked: variant.current, onClick: () => { host.switchQuality(variant); this.#closeMenu(); }});
+      }
     } else if (this.#panel === 'sleep') {
       row("Minuterie d'arrêt", {header: true, onClick: () => this.#openMenu('root')});
       for (const choice of SleepTimer.CHOICES) {
@@ -630,6 +635,9 @@ class PlayerUI {
       row('Lecture automatique', {icon: ic('queue'), toggle: {on: host.autoNext}, onClick: () => { host.setAutoNext(!host.autoNext); this.#renderMenu(true); }});
       row('Lecture aléatoire', {icon: ic('shuffle'), toggle: {on: host.shuffle}, onClick: () => host.setShuffle(!host.shuffle)});
       row('Répétition', {icon: ic('repeat'), value: repeatLabel[host.repeat], onClick: () => this.#openMenu('repeat')});
+      if (host.variants.length > 1) {                      // seulement s'il existe réellement d'autres résolutions de cette vidéo
+        row('Qualité', {icon: ic('film'), value: host.variants.find((variant) => variant.current)?.label ?? '', onClick: () => this.#openMenu('quality')});
+      }
       row('Vitesse de lecture', {icon: ic('gauge'), value: rateLabel(this.#settings.rate), onClick: () => this.#openMenu('speed')});
       row("Minuterie d'arrêt", {icon: ic('moon'), value: host.sleep.active ? host.sleep.short() : 'Désactivée', onClick: () => this.#openMenu('sleep')});
       if (this.#fullscreen) {                            // pas de sens hors plein écran : le navigateur n'autorise le verrouillage qu'en plein écran

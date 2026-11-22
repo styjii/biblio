@@ -5,7 +5,7 @@ from app.templating import render
 
 # Icônes dessinées par le script du lecteur (window.WICO)
 PLAYER_ICONS = ("repeat", "repeat1", "volume", "mute", "play", "pause", "replay", "expand", "shrink", "chevron_left", "check",
-                "queue", "shuffle", "gauge", "captions", "download", "orientation", "moon", "lock", "unlock")
+                "queue", "shuffle", "gauge", "captions", "download", "orientation", "moon", "film", "lock", "unlock")
 
 
 def player_icons(*extra):

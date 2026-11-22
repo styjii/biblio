@@ -28,6 +28,7 @@ class MediaLibrary:
         self.ffprobe = ffprobe
         self.semaphore = threading.Semaphore(max_parallel)   # limite les processus ffmpeg simultanés
         self._durations = {}
+        self._video = {}
         self._audio = {}
         self._failed = set()
 
@@ -68,6 +69,41 @@ class MediaLibrary:
             value = None
         self._durations[key] = value
         return value
+
+    def video_info(self, path):
+        """Largeur, hauteur (après rotation éventuelle) et durée d'une vidéo, mesurées par ffprobe : {"w", "h", "duration"}, ou None si
+        indisponible. Mises en cache (clé : chemin, date et taille du fichier)."""
+        if not self.ffprobe:
+            return None
+        try:
+            key = self._signature(path)
+        except OSError:
+            return None
+        if key in self._video:
+            return self._video[key]
+        info = None
+        try:
+            out = subprocess.run(
+                [self.ffprobe, "-v", "error", "-select_streams", "v:0", "-print_format", "json",
+                 "-show_entries", "stream=width,height:stream_side_data=rotation:stream_tags=rotate:format=duration", str(path)],
+                capture_output=True, text=True, timeout=20)
+            j = json.loads(out.stdout or "{}")
+            stream = (j.get("streams") or [{}])[0]
+            width, height = int(stream.get("width") or 0), int(stream.get("height") or 0)
+            rotation = (stream.get("tags") or {}).get("rotate")
+            for side in stream.get("side_data_list") or []:
+                rotation = side.get("rotation", rotation)
+            if rotation is not None and abs(int(float(rotation))) % 180 == 90:
+                width, height = height, width
+            duration = float((j.get("format") or {}).get("duration") or 0)
+            if width > 0 and height > 0 and duration > 0:
+                info = {"w": width, "h": height, "duration": duration}
+        except (ValueError, TypeError, subprocess.SubprocessError, OSError):
+            info = None
+        if len(self._video) > self.MAX_AUDIO_CACHE:
+            self._video.clear()
+        self._video[key] = info
+        return info
 
     def _cached_image(self, key, attempts):
         """Image JPEG en cache : `attempts(tmp)` donne les commandes ffmpeg à essayer pour la produire (None si toutes échouent)."""

@@ -22,7 +22,7 @@ class BaseHandler(BaseHTTPRequestHandler):
         self.send_bytes_body(content, ctype, extra)
 
     # Ressources chargées par la page elle-même (vignettes, sous-titres, scripts…) : erreur brute, sans page HTML.
-    _PLAIN_ERROR_PREFIXES = ("/thumb", "/cover", "/meta", "/sub", "/progress", "/static/", "/docs/", "/legacy/",
+    _PLAIN_ERROR_PREFIXES = ("/thumb", "/cover", "/meta", "/variants", "/sub", "/progress", "/static/", "/docs/", "/legacy/",
                              "/build/", "/web/", "/dashboard/", "/s/")
 
     def send_error(self, code, message=None, explain=None):
