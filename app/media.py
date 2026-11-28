@@ -8,8 +8,7 @@ import threading
 from html import escape
 
 from app import config
-from app.filesystem import rel_of
-from app.filetypes import VIDEO_EXT
+from app.filesystem import kind_of, rel_of
 from app.utils import natural_key
 
 
@@ -241,7 +240,7 @@ class MediaLibrary:
 
     def attached_subtitles(self, files):
         """Sous-titres de `files` rattachés à une vidéo de la même liste (même règle que `find_subtitles`) -> ensemble de chemins."""
-        prefixes = tuple(f.stem.casefold() + "." for f in files if f.suffix.lower() in VIDEO_EXT)
+        prefixes = tuple(f.stem.casefold() + "." for f in files if kind_of(f) == "video")
         if not prefixes:
             return set()
         return {f for f in files if f.suffix.lower() in self.SUB_TYPES and f.name.casefold().startswith(prefixes)}

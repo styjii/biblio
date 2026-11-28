@@ -119,7 +119,7 @@ class LecteurLocalTests(unittest.TestCase):
         cls.r = json.loads(out.stdout)
 
     def test_interface_proposee_a_la_page(self):
-        self.assertEqual(self.r["api"], ["add", "clear", "play", "remove", "setMode"])
+        self.assertEqual(self.r["api"], ["add", "clear", "play", "prepare", "remove", "setMode"])
 
     def test_sans_fichier_le_lecteur_est_masque_et_les_touches_restent_libres(self):
         r = self.r["vide"]

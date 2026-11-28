@@ -107,7 +107,13 @@ class LocalPicker {
     });
   }
 
+  /** Les fichiers « .ts » sont d'abord classés d'après leur contenu (vidéo MPEG-TS ou code TypeScript), puis ajoutés. */
   accept(files) {
+    const sorting = window.BiblioLocal.prepare?.(files);
+    return sorting ? sorting.then(() => this.#accept(files)) : this.#accept(files);
+  }
+
+  #accept(files) {
     this.#hideError();
     const {mode, rejected, other} = window.BiblioLocal.add(files);
     const plural = (n) => (n > 1 ? 's' : '');

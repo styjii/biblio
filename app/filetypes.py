@@ -23,6 +23,12 @@ CODE_EXT = {
     ".json", ".yml", ".yaml", ".toml", ".xml", ".lua", ".md", ".ipynb",
 }
 
+# Extensions partagées par deux formats : « .ts » est du code TypeScript OU une vidéo MPEG Transport Stream. L'extension ne suffit pas :
+# le contenu tranche (voir filesystem.is_mpegts). Elle reste dans CODE_EXT : sans signature MPEG-TS, c'est du code source.
+AMBIGUOUS_VIDEO_EXT = {".ts"}
+MPEGTS_MIME = "video/mp2t"
+TYPESCRIPT_MIME = "text/typescript"
+
 MD_EXT = {".md", ".markdown", ".mdown", ".mkd"}   # fichiers Markdown : aperçu rendu (/preview)
 CODE_EXT |= MD_EXT
 

@@ -434,6 +434,7 @@ class VideoPlayer {
 const player = new VideoPlayer();
 if (local) {                                               // interface proposée à la page d'accueil
   window.BiblioLocal = {
+    prepare: (files) => LocalFiles.sniff(files),             // classe les fichiers « .ts » d'après leur contenu (MPEG-TS ou TypeScript)
     add: (files) => player.addLocal(files),
     play: (target) => player.playLocal(target),
     setMode: (mode) => player.setLocalMode(mode),

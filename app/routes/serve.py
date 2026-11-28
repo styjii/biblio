@@ -91,7 +91,7 @@ class ServeRoutes(BaseHandler):
                     try:
                         with open(fp, "rb"):
                             pass                       # illisible : ignoré avant d'écrire l'en-tête de l'entrée
-                        zf.write(fp, arc_dir + "/" + name, zipfile.ZIP_STORED if fp.suffix.lower() in STORED_EXT
+                        zf.write(fp, arc_dir + "/" + name, zipfile.ZIP_STORED if fp.suffix.lower() in STORED_EXT or kind_of(fp) == "video"
                                  else zipfile.ZIP_DEFLATED)
                     except (BrokenPipeError, ConnectionResetError):
                         raise

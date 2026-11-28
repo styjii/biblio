@@ -6,7 +6,7 @@
     mode est mise de côté (avec sa position et son état lecture/pause) et rétablie au retour (voir swap). */
 class LocalFiles {
   static MODES = ['video', 'audio'];
-  static VIDEO_EXT = new Set(['mp4', 'm4v', 'webm', 'mkv', 'mov', 'avi', 'ogv', 'ts', '3gp']);
+  static VIDEO_EXT = new Set(['mp4', 'm4v', 'webm', 'mkv', 'mov', 'avi', 'ogv', '3gp']);   // « .ts » : voir sniff (MPEG-TS ou TypeScript)
   static AUDIO_EXT = new Set(['mp3', 'm4a', 'aac', 'flac', 'wav', 'ogg', 'oga', 'opus', 'mka', 'weba']);
   /** Image affichée à la place de la vidéo pour un son. */
   static AUDIO_POSTER = `data:image/svg+xml,${encodeURIComponent(
@@ -34,7 +34,38 @@ class LocalFiles {
     return {[this.#mode]: items.length, [other]: this.#parked[other]?.items.length ?? 0};
   }
 
+  /** « .ts » est une vidéo MPEG Transport Stream OU du code TypeScript : le navigateur annonce souvent « video/mp2t » pour les deux, donc
+      seul le contenu tranche. Résultat de `sniff` par fichier (WeakMap) : 'video', ou null (code source : ni vidéo ni audio). */
+  static #SNIFFED = new WeakMap();
+
+  /** Signature MPEG-TS : octet 0x47 tous les 188 octets (192 pour M2TS, avec 4 octets d'horodatage devant ; 204 avec correction d'erreurs). */
+  static isMpegTs(bytes) {
+    for (const [size, start] of [[188, 0], [192, 4], [204, 0]]) {
+      let hits = 0;
+      for (let k = 0; k < 5; k += 1) {
+        const at = start + k * size;
+        if (at >= bytes.length) break;
+        if (bytes[at] !== 0x47) { hits = 0; break; }
+        hits += 1;
+      }
+      if (hits >= 3) return true;
+    }
+    return false;
+  }
+
+  /** Lit le début des fichiers « .ts » pour les classer avant `add` (les autres extensions n'ont rien à vérifier). */
+  static async sniff(files) {
+    for (const file of files) {
+      if (file.name.split('.').pop().toLowerCase() !== 'ts' || LocalFiles.#SNIFFED.has(file)) continue;
+      try {
+        const head = new Uint8Array(await file.slice(0, 1100).arrayBuffer());
+        LocalFiles.#SNIFFED.set(file, LocalFiles.isMpegTs(head) ? 'video' : null);
+      } catch { LocalFiles.#SNIFFED.set(file, null); }
+    }
+  }
+
   static kindOf(file) {
+    if (file.name.split('.').pop().toLowerCase() === 'ts') return LocalFiles.#SNIFFED.get(file) ?? null;
     if (file.type.startsWith('video/')) return 'video';
     if (file.type.startsWith('audio/')) return 'audio';
     const ext = file.name.split('.').pop().toLowerCase();

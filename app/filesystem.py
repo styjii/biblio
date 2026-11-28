@@ -4,7 +4,8 @@ import mimetypes
 
 from app import config
 from app.config import MAX_TEXT
-from app.filetypes import AUDIO_EXT, BINARY_EXT, CODE_EXT, EXTRA_MIME, IMAGE_EXT, TEXT_EXT, VIDEO_EXT, WEB_EXT
+from app.filetypes import (AMBIGUOUS_VIDEO_EXT, AUDIO_EXT, BINARY_EXT, CODE_EXT, EXTRA_MIME, IMAGE_EXT, MPEGTS_MIME, TEXT_EXT,
+                           TYPESCRIPT_MIME, VIDEO_EXT, WEB_EXT)
 from app.utils import natural_key
 
 
@@ -19,8 +20,55 @@ def playback_key(p):
     return rel if config.library.root_id == config.library.default.id else f"{config.library.root_id}:{rel}"
 
 
+# MPEG-TS : paquets de 188 octets, chacun commençant par l'octet de synchronisation 0x47. Variantes : 192 octets (M2TS / Blu-ray : 4 octets
+# d'horodatage AVANT chaque paquet) et 204 octets (16 octets de correction d'erreurs APRÈS). On exige 0x47 à intervalle régulier sur
+# plusieurs paquets consécutifs : un fichier TypeScript (texte) ne l'a pratiquement jamais.
+_TS_PACKETS = ((188, 0), (192, 4), (204, 0))      # (taille d'un paquet, position du premier octet de synchronisation)
+_TS_CHECKED = 5                                   # paquets vérifiés au plus
+_TS_MIN = 3                                       # paquets consécutifs à retrouver au minimum
+_TS_HEAD = 4 + _TS_CHECKED * 204                  # octets lus en tête de fichier
+_mpegts_cache = {}
+
+
+def has_mpegts_signature(head):
+    """Vrai si ces premiers octets de fichier suivent la structure MPEG-TS (0x47 tous les 188, 192 ou 204 octets)."""
+    for size, start in _TS_PACKETS:
+        hits = 0
+        for k in range(_TS_CHECKED):
+            at = start + k * size
+            if at >= len(head):
+                break
+            if head[at] != 0x47:
+                hits = 0
+                break
+            hits += 1
+        if hits >= _TS_MIN:
+            return True
+    return False
+
+
+def is_mpegts(p):
+    """Vrai si le fichier est une vidéo MPEG Transport Stream, d'après son CONTENU (et non son extension « .ts »).
+    Résultat mémorisé par (chemin, taille, date de modification) : la lecture ne se refait que si le fichier change."""
+    try:
+        st = p.stat()
+        key = (str(p), st.st_size, st.st_mtime_ns)
+        hit = _mpegts_cache.get(key)
+        if hit is None:
+            with open(p, "rb") as f:
+                hit = has_mpegts_signature(f.read(_TS_HEAD))
+            if len(_mpegts_cache) > 4096:
+                _mpegts_cache.clear()
+            _mpegts_cache[key] = hit
+        return hit
+    except OSError:
+        return False
+
+
 def kind_of(p):
     ext = p.suffix.lower()
+    if ext in AMBIGUOUS_VIDEO_EXT:                   # « .ts » : vidéo MPEG-TS ou code TypeScript, le contenu décide
+        return "video" if is_mpegts(p) else "text"
     if ext in WEB_EXT:
         return "web"
     if ext in IMAGE_EXT:
@@ -85,7 +133,9 @@ def is_binary_file(p):
 
 def guess_mime(p):
     ext = p.suffix.lower()
-    if ext in EXTRA_MIME:
+    if ext in AMBIGUOUS_VIDEO_EXT:
+        mime = MPEGTS_MIME if is_mpegts(p) else TYPESCRIPT_MIME
+    elif ext in EXTRA_MIME:
         mime = EXTRA_MIME[ext]
     else:
         mime = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
