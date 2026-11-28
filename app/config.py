@@ -256,6 +256,27 @@ class Library:
         """Active un dossier d'entrée pour le fil d'exécution courant (identifiant inconnu : celui par défaut)."""
         self._local.mount = self.get(mount_id) or self._default
 
+    def use(self, mount):
+        """Active un dossier d'entrée déjà choisi (objet `Mount`) pour le fil d'exécution courant."""
+        self._local.mount = mount or self._default
+
+    def pick(self, explicit="", referer="", cookie=""):
+        """Dossier d'entrée d'une requête -> (Mount, problème).
+
+        Ordre de priorité : paramètre `r` de l'adresse (explicite, propre à l'onglet) > `r` de la page d'origine (Referer : vignettes,
+        sous-titres, appels fetch…) > cookie (dernier choix du navigateur, valable pour une adresse sans `r`) > dossier par défaut.
+        Problème : None | "unknown" (`r` explicite inconnu) | "stale" (le cookie désigne un dossier qui n'existe plus : on ne retombe
+        PAS en silence sur un autre arbre, dont les chemins relatifs ne correspondraient à rien)."""
+        if explicit:
+            mount = self.get(explicit)
+            return (mount, None) if mount else (self._default, "unknown")
+        if referer and self.get(referer):
+            return self.get(referer), None
+        if cookie:
+            mount = self.get(cookie)
+            return (mount, None) if mount else (self._default, "stale")
+        return self._default, None
+
     @property
     def current(self):
         return getattr(self._local, "mount", None) or self._default

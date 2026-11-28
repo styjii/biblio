@@ -5,7 +5,7 @@ from urllib.parse import quote
 
 from app import config
 from app.assets import DECORATE_JS, HOVER_PREVIEW_JS, LISTEN_CSS, LISTEN_JS, PROGRESS_JS, SLEEP_JS, THEME_JS, WATCH_JS
-from app.filesystem import guess_mime, kind_of, list_dir, rel_of
+from app.filesystem import guess_mime, kind_of, list_dir, playback_key, rel_of
 from app.icons import icon
 from app.media import MediaLibrary, media
 from app.playback import playback
@@ -120,7 +120,7 @@ class PlayerRoutes(BaseHandler):
             return
         with media.semaphore:
             dur = media.duration(p)
-        saved = playback.get(self.client_address[0], rel_of(p))      # où CET appareil en était (barre de reprise des vignettes)
+        saved = playback.get(self.client_address[0], playback_key(p))      # où CET appareil en était (barre de reprise des vignettes)
         self.send_json({"duration": dur, "pos": saved["t"] if saved else 0})
 
     def serve_variants(self, rel):

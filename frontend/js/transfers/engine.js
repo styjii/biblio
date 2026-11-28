@@ -35,11 +35,11 @@ class TransferEngine {
   }
 
   /* ----- commandes ----- */
-  add(list, rels, dest = '', over = false, max = 0) {
+  add(list, rels, dest = '', over = false, max = 0, root = '') {
     if (!this.#running && this.#items.length) this.#reset();      // nouvelle série : on repart de zéro
     list.forEach((file, i) => {
       const id = this.#nextId++;
-      this.#items.push({id, rel: rels[i], dest: dest || '', over: !!over, max: max || 0, size: file.size,
+      this.#items.push({id, rel: rels[i], dest: dest || '', over: !!over, max: max || 0, root: root || '', size: file.size,
                         st: 'wait', loaded: 0, msg: ''});
       this.#files.set(id, file);
     });
@@ -233,7 +233,7 @@ class TransferEngine {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       this.#xhr = xhr;
-      xhr.open('POST', `/upload?d=${encodeURIComponent(item.dest)}&n=${encodeURIComponent(item.rel)}${item.over ? '&o=1' : ''}`);
+      xhr.open('POST', `/upload?d=${encodeURIComponent(item.dest)}&n=${encodeURIComponent(item.rel)}${item.over ? '&o=1' : ''}${item.root ? `&r=${encodeURIComponent(item.root)}` : ''}`);
       xhr.setRequestHeader('X-Requested-With', 'biblio');
       xhr.setRequestHeader('X-Upload-Ticket', this.#ticket);
       xhr.setRequestHeader('Content-Type', 'application/octet-stream');

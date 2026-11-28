@@ -12,6 +12,13 @@ def rel_of(p):
     return p.relative_to(config.library.root).as_posix()
 
 
+def playback_key(p):
+    """Clé de la position de lecture d'un fichier : le chemin relatif, préfixé par le dossier d'entrée sauf pour celui par défaut
+    (les positions déjà enregistrées, sans préfixe, restent valables). Deux disques ayant un même chemin relatif ne se mélangent plus."""
+    rel = rel_of(p)
+    return rel if config.library.root_id == config.library.default.id else f"{config.library.root_id}:{rel}"
+
+
 def kind_of(p):
     ext = p.suffix.lower()
     if ext in WEB_EXT:

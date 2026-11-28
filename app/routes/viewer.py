@@ -11,7 +11,7 @@ from app.filetypes import AUDIO_EXT, BINARY_EXT, IMAGE_EXT, MD_EXT, VIDEO_EXT, W
 from app.icons import icon
 from app.templating import render
 from app.utils import fmt_size, js_json
-from app.views.layout import (doc_close, doc_open, edit_pill, folder_label_of, folder_url, locked_page, message_page,
+from app.views.layout import (doc_close, doc_open, edit_pill, folder_label_of, folder_url, locked_page, message_page, site_prefix,
                               pill_link, theme_button)
 from app.routes.base import BaseHandler
 
@@ -130,7 +130,7 @@ class ViewerRoutes(BaseHandler):
             return
         q = quote(rel_of(p), safe="")
         back = folder_url(p.parent)
-        site = f"/s/{config.TOKEN}/{quote(rel_of(p), safe='/')}"
+        site = f"{site_prefix()}{quote(rel_of(p), safe='/')}"
         folder_label = folder_label_of(p)
         links = (pill_link(site, "external", "Nouvel onglet", " target='_blank' rel='noopener'")
                  + pill_link(f"/view?f={q}", "eye", "Source"))
@@ -159,7 +159,7 @@ class ViewerRoutes(BaseHandler):
             ("audio", AUDIO_EXT), ("binary", BINARY_EXT))}
         cfg = {
             "name": p.name, "doc": text, "q": q, "dir": rel_dir, "label": folder_label, "exts": exts,
-            "site": f"/s/{config.TOKEN}/",
+            "site": site_prefix(),
             "ico": {n: icon(n, 18) for n in ("info", "bulb", "msg_alert", "alert", "octagon")},
         }
         links = pill_link(f"/view?f={q}", "code", "Source")

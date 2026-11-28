@@ -179,7 +179,7 @@
       storage.set('sessionStorage', KEYS.minimized, '0');          // l'envoi vient d'ici : on montre le panneau
       await this.#connect({active: storage.get('localStorage', KEYS.active)});
       this.#publish();                                             // les autres pages ne se connectent qu'une fois le moteur prêt
-      this.#run({files, rels, dest, over: !!over, max});
+      this.#run({files, rels, dest, over: !!over, max, root: window.FLROOT || ''});
     }
 
     /* ----- transport : SharedWorker, sinon moteur dans la page, sinon simple miroir ----- */
@@ -194,10 +194,10 @@
     }
 
     #run(batch) {
-      const {files, rels, dest, over, max} = batch;
-      if (this.#mode === 'worker') { this.#pending = batch; this.#post({cmd: 'add', files, rels, dest, over, max}); }
-      else if (this.#mode === 'mirror') this.#post({cmd: 'add', files, rels, dest, over, max});
-      else this.#engine?.add(files, rels, dest, over, max);
+      const {files, rels, dest, over, max, root} = batch;
+      if (this.#mode === 'worker') { this.#pending = batch; this.#post({cmd: 'add', files, rels, dest, over, max, root}); }
+      else if (this.#mode === 'mirror') this.#post({cmd: 'add', files, rels, dest, over, max, root});
+      else this.#engine?.add(files, rels, dest, over, max, root);
     }
 
     /** Comment se connecter : `active` est la valeur publiée par la page qui porte déjà l'envoi (« worker:<nom> » ou « page »). */
@@ -367,7 +367,7 @@
               case 'hello': if (this.#view) this.#channel.postMessage({type: 'state', view: this.#view}); break;
               case 'cancel': this.#engine.cancel(); break;
               case 'clear': this.#engine.clear(); break;
-              case 'add': this.#engine.add(data.files, data.rels, data.dest, data.over, data.max); break;
+              case 'add': this.#engine.add(data.files, data.rels, data.dest, data.over, data.max, data.root); break;
             }
           } else if (this.#mode === 'mirror' && data.type === 'state') {
             this.#lastSeen = Date.now();

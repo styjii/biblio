@@ -20,7 +20,7 @@ onconnect = ({ports: [port]}) => {
   port.onmessage = ({data = {}}) => {
     me.seen = Date.now();
     switch (data.cmd) {
-      case 'add': engine.add(data.files, data.rels, data.dest, data.over, data.max); break;
+      case 'add': engine.add(data.files, data.rels, data.dest, data.over, data.max, data.root); break;
       case 'cancel': engine.cancel(); break;
       case 'clear': engine.clear(); break;
       case 'bye': clients = clients.filter((c) => c !== me); return;

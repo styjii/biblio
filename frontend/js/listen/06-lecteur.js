@@ -75,7 +75,7 @@ class AudioPlayer {
     const track = tracks[index];
     $('l-count').textContent = `Piste ${index + 1} sur ${tracks.length}`;
     $('l-dl').href = `/raw?dl=1&f=${track.q}`;
-    try { history.replaceState(null, '', `/listen?f=${track.q}`); } catch { /* adresse inchangée */ }
+    try { history.replaceState(null, '', `/listen?f=${track.q}${window.FLROOT ? `&r=${encodeURIComponent(window.FLROOT)}` : ''}`); } catch { /* adresse inchangée */ }
     this.#view.applyTitle(null, index);
     this.#view.setCover(null, index);
     this.#showInfo(index);

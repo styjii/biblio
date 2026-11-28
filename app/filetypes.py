@@ -34,4 +34,8 @@ EXTRA_MIME = {
     ".mjs": "text/javascript", ".wasm": "application/wasm", ".ftl": "text/plain", ".map": "application/json",
     ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".opus": "audio/ogg",
     ".flac": "audio/flac", ".aac": "audio/aac",
+    # Vidéos : sous Windows, `mimetypes` lit le registre, où ces extensions n'ont souvent aucun type (surtout sur Windows Server) ;
+    # le serveur répondrait « application/octet-stream » et, avec « nosniff », le navigateur refuserait de lire la vidéo.
+    ".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime",
+    ".avi": "video/x-msvideo", ".ogv": "video/ogg",
 }

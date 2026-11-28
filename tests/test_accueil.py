@@ -337,10 +337,18 @@ class HomeServerTests(unittest.TestCase):
                 status, r, _ = self.get(f"/open?root={ext}&to=" + target.replace("\\", "%5C"))
                 self.assertEqual((status, r.getheader("Location")), (302, expected))
 
-    def test_cookie_invalide_retombe_sur_le_dossier_par_defaut(self):
-        status, _, page = self.get("/browse", "; fl_root=nimporte-quoi")
+    def test_cookie_invalide_signale_au_lieu_de_changer_d_arbre_en_silence(self):
+        """Un cookie qui désigne un dossier d'entrée disparu ne doit pas faire chercher les chemins relatifs dans un autre arbre
+        (les fichiers semblaient alors avoir disparu) : message clair, cookie effacé, accueil toujours accessible."""
+        status, r, page = self.get("/browse", "; fl_root=nimporte-quoi")
+        self.assertEqual(status, 404)
+        self.assertNotIn("memo-interne.txt", page)
+        self.assertIn("Max-Age=0", r.getheader("Set-Cookie", ""))
+        status, _, home = self.get("/", "; fl_root=nimporte-quoi")
         self.assertEqual(status, 200)
-        self.assertIn("memo-interne.txt", page)                          # premier chemin du .env
+        status, _, page = self.get("/browse")                            # sans cookie : premier chemin du .env
+        self.assertEqual(status, 200)
+        self.assertIn("memo-interne.txt", page)
 
     # --- fichiers fréquents ---
     def test_fichiers_frequents_ouvrent_le_bon_dossier_d_entree(self):

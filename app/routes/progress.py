@@ -1,7 +1,7 @@
 """Position de lecture mémorisée par appareil (adresse IP) : GET /progress?f=… et POST /progress?f=…&t=…&d=…"""
 
 from app import config
-from app.filesystem import kind_of, rel_of
+from app.filesystem import kind_of, playback_key
 from app.playback import playback
 from app.routes.base import BaseHandler
 
@@ -15,7 +15,7 @@ class ProgressRoutes(BaseHandler):
         elif not p.is_file() or kind_of(p) not in ("video", "audio"):
             self.send_json({"ok": False, "error": "Média introuvable"}, 404)
         else:
-            return rel_of(p)
+            return playback_key(p)
         return None
 
     def route_progress_get(self, rel):

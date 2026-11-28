@@ -48,6 +48,7 @@ class BaseHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(content)))
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "same-origin")      # la page d'origine (avec son dossier d'entrée `r`) accompagne chaque requête
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
@@ -126,15 +127,81 @@ class BaseHandler(BaseHTTPRequestHandler):
         authed = self.has_cookie()
         monitor.track(ip, self.headers.get("User-Agent", ""), authed, hit=not req.path.startswith(("/dashboard/", "/progress")))
         self._entry = None
-        config.library.select(self.root_cookie())       # dossier d'entrée de ce navigateur (avant tout calcul de chemin)
+        mount, problem = config.library.pick(self._explicit_root(req), self._referer_root(req.path), self.root_cookie())
+        config.library.use(mount)                       # dossier d'entrée de CETTE requête (avant tout calcul de chemin)
+        if authed and self._depends_on_root(req.path) and self._reject_root(mount, problem):
+            return False
         if not req.path.startswith("/dashboard"):
             if req.path.startswith("/s/"):     # les aperçus web s'authentifient par le jeton dans l'URL
                 parts = req.path.split("/", 3)
-                authed = authed or (len(parts) > 2 and config.token_ok(unquote(parts[2])))
+                authed = authed or (len(parts) > 2 and config.token_ok(unquote(parts[2]).partition("~")[0]))
             if authed:
                 action = ActivityHistory.classify(req.path, parse_qs(req.query))
                 if action:
                     self._entry = monitor.history.record(ip, *action, root=config.library.root_id)
+        return True
+
+    # Adresses qui n'ont pas besoin d'un dossier d'entrée (accueil, tableau de bord, ressources du programme).
+    _ROOT_FREE = ("/", "/open", "/dashboard", "/lock-state", "/lock", "/unlock", "/static/", "/legacy/", "/build/", "/web/", "/docs/")
+
+    @classmethod
+    def _depends_on_root(cls, path):
+        return not (path == "/" or path.startswith(cls._ROOT_FREE[1:]))
+
+    @staticmethod
+    def _explicit_root(req):
+        """Dossier d'entrée écrit dans l'adresse : `?r=<id>`, ou `/s/<jeton>~<id>/…` pour les aperçus web."""
+        if req.path.startswith("/s/"):
+            return unquote(req.path.split("/", 3)[2]).partition("~")[2] if req.path.count("/") >= 2 else ""
+        return parse_qs(req.query).get("r", [""])[0]
+
+    def _referer_root(self, path):
+        """Dossier d'entrée de la page d'où vient la requête (ses vignettes, sous-titres, fetch, clics sur un lien) : l'onglet reste cohérent
+        même si un autre onglet a changé le cookie. Ignoré pour l'accueil, qui reflète le dernier choix du navigateur."""
+        if path == "/" or path.startswith("/open"):
+            return ""
+        referer = self.headers.get("Referer", "")
+        if not referer:
+            return ""
+        try:
+            parts = urlsplit(referer)
+        except ValueError:
+            return ""
+        host = self.headers.get("Host", "")
+        if host and parts.netloc != host:          # une autre origine n'a rien à dire sur nos dossiers
+            return ""
+        if parts.path.startswith("/s/"):
+            return unquote(parts.path.split("/", 3)[2]).partition("~")[2] if parts.path.count("/") >= 2 else ""
+        return parse_qs(parts.query).get("r", [""])[0]
+
+    def _reject_root(self, mount, problem):
+        """Refuse clairement une requête dont le dossier d'entrée est inconnu ou inaccessible, au lieu de chercher le chemin dans un autre
+        arbre (les fichiers « disparaissaient » alors qu'ils étaient bien sur le disque). Vrai si la réponse est envoyée."""
+        if problem == "unknown":
+            title, text, status = "Dossier d'entrée inconnu", "Ce lien désigne un dossier d'entrée qui n'existe plus dans la configuration.", 404
+        elif problem == "stale":
+            title, text, status = ("Dossier d'entrée introuvable",
+                                   "Le dossier d'entrée mémorisé par ce navigateur n'existe plus (configuration ou dossier courant modifiés). "
+                                   "Choisis-en un sur la page d'accueil.", 404)
+        elif not mount.available:
+            title, text, status = (f"« {mount.name} » est inaccessible",
+                                   f"Le dossier {mount.shown} ne répond pas : disque débranché, démonté ou en veille ? "
+                                   "Les fichiers n'ont pas été perdus ; réessaie dans un instant.", 503)
+        else:
+            return False
+        self.close_connection = True
+        if self.command == "GET" and not unquote(urlsplit(self.path).path).startswith(self._PLAIN_ERROR_PREFIXES):
+            home = "<a class='pill primary' href='/'>Retour à l'accueil</a>"
+            body = message_page(title, text, home).encode("utf-8")
+            self.send_response(status)
+            extra = {"Cache-Control": "no-store", "Connection": "close"}
+            if problem == "stale":
+                extra["Set-Cookie"] = f"{config.ROOT_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
+            self.send_bytes_body(body, "text/html; charset=utf-8", extra)
+        elif self.command == "POST":
+            self.send_json({"ok": False, "error": text}, status)
+        else:
+            super().send_error(status, title)
         return True
 
     def root_cookie(self):

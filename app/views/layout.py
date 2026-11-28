@@ -14,10 +14,24 @@ def theme_button(extra=""):
     return render("layout/theme_button", extra=extra)
 
 
+# Épingle le dossier d'entrée dans l'adresse de la page (`?r=<id>`) avant tout chargement de ressource : le retour en arrière, le
+# rechargement, la reprise d'une vidéo après une longue pause et les requêtes de la page (Referer) retrouvent ainsi le BON dossier,
+# même si un autre onglet ou la page d'accueil a changé le choix mémorisé par le navigateur.
+PIN_ROOT_JS = ("window.FLROOT={root};try{{const u=new URL(location.href);"
+               "if(u.pathname!=='/'&&!u.pathname.startsWith('/dashboard')&&!u.pathname.startsWith('/s/')&&u.searchParams.get('r')!==FLROOT)"
+               "{{u.searchParams.set('r',FLROOT);history.replaceState(history.state,'',u)}}}}catch(e){{}}")
+
+
 def doc_open(title, body_class="", extra_css=""):
     """Début de page : <head> complet puis <body>."""
-    return render("layout/document_start", title=escape(title), favicon=FAVICON, theme_init=THEME_INIT,
+    pin = f"<script>{PIN_ROOT_JS.format(root=js_json(config.library.root_id))}</script>"
+    return render("layout/document_start", title=escape(title), favicon=FAVICON, theme_init=pin + THEME_INIT,
                   css=CSS, extra_css=extra_css, body_class=body_class)
+
+
+def site_prefix():
+    """Début des adresses d'aperçu web : le jeton, puis le dossier d'entrée (« ~<id> »), car la page est isolée (sandbox, sans cookie)."""
+    return f"/s/{config.TOKEN}~{config.library.root_id}/"
 
 
 def transfer_script():

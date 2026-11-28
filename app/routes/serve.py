@@ -101,7 +101,7 @@ class ServeRoutes(BaseHandler):
     def route_site(self, path):
         """Aperçu des pages web : /s/<token>/<chemin> (isolé par CSP sandbox)."""
         parts = path.split("/", 3)  # ['', 's', token, rest]
-        if len(parts) < 4 or not config.token_ok(unquote(parts[2])):
+        if len(parts) < 4 or not config.token_ok(unquote(parts[2]).partition("~")[0]):
             self.send_error(403, "Accès refusé")
             return
         p = config.paths.resolve(unquote(parts[3]))

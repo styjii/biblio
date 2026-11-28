@@ -64,7 +64,7 @@ class ImageViewer {
     $('iv-name').title = item.n;
     $('iv-count').textContent = `${index + 1} / ${this.#items.length}`;
     document.title = `${item.n} — Ma bibliothèque`;
-    try { history.replaceState(null, '', `/image?f=${encodeURIComponent(item.f)}`); } catch { /* adresse inchangée */ }
+    try { history.replaceState(null, '', `/image?f=${encodeURIComponent(item.f)}${window.FLROOT ? `&r=${encodeURIComponent(window.FLROOT)}` : ''}`); } catch { /* adresse inchangée */ }
     for (const id of ['iv-prev', 'iv-nav-prev']) $(id).disabled = index === 0;
     for (const id of ['iv-next', 'iv-nav-next']) $(id).disabled = index === this.#items.length - 1;
     this.#preload(index + 1);
