@@ -45,6 +45,15 @@ const menu = new ItemMenu(sheet, {
   edit: (item) => editDialog.ask(item),
 });
 
+// favoris : chaque carte sait quel lien « /open?… » la rouvre (dossier d'entrée actif + page de la carte)
+document.querySelectorAll('.item[data-kind]').forEach((card) => {
+  if (!window.FLROOT) return;
+  card.dataset.favOpen = `/open?root=${encodeURIComponent(window.FLROOT)}&to=${encodeURIComponent(card.getAttribute('href'))}`;
+  card.dataset.favName = card.dataset.title;
+  card.dataset.favKind = card.dataset.kind === 'folder' ? 'folder' : 'file';
+});
+if (window.BiblioFavs) window.BiblioFavs.sync();
+
 // fichiers : un clic ouvre le menu, sauf pour les types qu'on ouvre directement (le bouton « ⋯ » ouvre toujours le menu)
 document.querySelectorAll('.fcard').forEach((card) => {
   card.addEventListener('click', (e) => {
@@ -53,7 +62,7 @@ document.querySelectorAll('.fcard').forEach((card) => {
       if (card.dataset.direct === '1') return;
     }
     e.preventDefault();
-    menu.open(card);
+    menu.open(card, e);
   });
 });
 // dossiers : un clic ailleurs que sur « ⋯ » ouvre le dossier
@@ -61,7 +70,7 @@ document.querySelectorAll('.item[data-kind="folder"]').forEach((folder) => {
   folder.addEventListener('click', (e) => {
     if (!e.target.closest('.more')) return;
     e.preventDefault();
-    menu.open(folder);
+    menu.open(folder, e);
   });
 });
 

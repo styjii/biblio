@@ -54,6 +54,7 @@ class ItemMenu {
     openf:    {ic: 'folder',   t: 'Ouvrir',             d: 'Afficher le contenu du dossier',       u: (f) => `/browse?folder=${f}`},
     zip:      {ic: 'download', t: 'Télécharger en ZIP', d: 'Archive du dossier et de son contenu', u: (f) => `/zip?f=${f}`},
     rename:   {ic: 'rename',   t: 'Renommer',           d: 'Changer le nom du fichier',            u: null, protected: true, attr: 'data-ren'},
+    fav:      {ic: 'star',     t: 'Ajouter aux favoris', d: 'Le retrouver depuis l’accueil',      u: null, attr: 'data-fav'},
     del:      {ic: 'trash',    t: 'Supprimer',          d: 'Supprimer définitivement',             u: null, protected: true, danger: true, attr: 'data-del'},
   };
 
@@ -66,36 +67,129 @@ class ItemMenu {
 
   #sheet;
   #on;                                                      // {delete(item), rename(item), edit(item)}
+  #pop = null;                                              // menu contextuel ouvert (grands écrans) : {el, anchor, close}
 
   constructor(sheet, on) {
     this.#sheet = sheet;
     this.#on = on;
   }
 
-  open(item) {
-    const {kind, f, title, size, ico, icls, md} = item.dataset;
+  /** Actions proposées pour un élément. */
+  #keys(item) {
+    const {kind, md} = item.dataset;
     const keys = [...(md === '1' ? ItemMenu.BY_KIND.md : (ItemMenu.BY_KIND[kind] ?? ['view', 'edit', 'download']))]
       .filter((key) => !(cfg.readonly && key === 'edit'));
+    if (window.BiblioFavs && item.dataset.favOpen) keys.push('fav');
     if (cfg.canDelete) keys.push('rename', 'del');
+    return keys;
+  }
+
+  #title(key, item) {
+    return key === 'fav' && item.hasAttribute('data-fav-on') ? 'Retirer des favoris' : ItemMenu.OPTIONS[key].t;
+  }
+
+  #locked(key) {
+    return !!ItemMenu.OPTIONS[key].protected && cfg.protect && !cfg.unlocked;
+  }
+
+  /** Relie les actions qui ne sont pas de simples liens (suppression, renommage, édition verrouillée, favori). */
+  #bind(root, item, done) {
+    root.querySelector('[data-del]')?.addEventListener('click', (e) => { e.preventDefault(); done(); this.#on.delete(item); });
+    root.querySelector('[data-ren]')?.addEventListener('click', (e) => { e.preventDefault(); done(); this.#on.rename(item); });
+    root.querySelector('[data-edt]')?.addEventListener('click', (e) => {
+      if (cfg.protect && !cfg.unlocked) { e.preventDefault(); done(); this.#on.edit(item); }
+    });
+    root.querySelector('[data-fav]')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      done();
+      window.BiblioFavs.toggle({open: item.dataset.favOpen, name: item.dataset.favName, kind: item.dataset.favKind});
+    });
+  }
+
+  /** `event` : clic qui ouvre le menu (position du menu contextuel). Petit écran : feuille du bas ; sinon menu à côté du bouton. */
+  open(item, event) {
+    this.close();
+    const keys = this.#keys(item);
+    if (matchMedia('(min-width:700px)').matches) this.#openPopover(item, keys, event);
+    else this.#openSheet(item, keys);
+  }
+
+  close() { this.#pop?.close(); }
+
+  #openSheet(item, keys) {
+    const {f, title, size, ico, icls} = item.dataset;
     $('sh-title').textContent = title;
     $('sh-sub').textContent = size;
     $('sh-ico').innerHTML = ICO[ico] ?? '';
     $('sh-ico').className = `ico ${icls ?? ''}`;
-    this.#sheet.body.innerHTML = keys.map((key) => this.#render(key, f)).join('');
-
-    const body = this.#sheet.body;
-    body.querySelector('[data-del]')?.addEventListener('click', (e) => { e.preventDefault(); this.#on.delete(item); });
-    body.querySelector('[data-ren]')?.addEventListener('click', (e) => { e.preventDefault(); this.#on.rename(item); });
-    body.querySelector('[data-edt]')?.addEventListener('click', (e) => {
-      if (cfg.protect && !cfg.unlocked) { e.preventDefault(); this.#on.edit(item); }
-    });
+    this.#sheet.body.innerHTML = keys.map((key) => this.#render(key, f, item)).join('');
+    this.#bind(this.#sheet.body, item, () => {});
     this.#sheet.show('sheet-main');
   }
 
-  #render(key, f) {
+  #render(key, f, item) {
     const option = ItemMenu.OPTIONS[key];
-    const description = option.protected && cfg.protect && !cfg.unlocked ? 'Accès verrouillé' : option.d;
+    const description = this.#locked(key) ? 'Accès verrouillé' : option.d;
     const attribute = key === 'edit' ? ' data-edt="1"' : option.attr ? ` ${option.attr}="1"` : '';
-    return `<a class="opt${option.danger ? ' danger' : ''}"${attribute} href="${option.u ? option.u(f) : '#'}"><span class="ico back">${ICO[option.ic]}</span><span class="text"><span class="name">${escapeHtml(option.t)}</span><div class="sub">${escapeHtml(description)}</div></span><span class="go">${ICO.chevron}</span></a>`;
+    return `<a class="opt${option.danger ? ' danger' : ''}"${attribute} href="${option.u ? option.u(f) : '#'}"><span class="ico back">${ICO[option.ic]}</span><span class="text"><span class="name">${escapeHtml(this.#title(key, item))}</span><div class="sub">${escapeHtml(description)}</div></span><span class="go">${ICO.chevron}</span></a>`;
+  }
+
+  #openPopover(item, keys, event) {
+    const {f} = item.dataset;
+    const button = event?.target?.closest?.('.more');
+    const el = document.createElement('div');
+    el.className = 'ctx';
+    el.setAttribute('role', 'menu');
+    el.setAttribute('aria-label', item.dataset.title ?? 'Actions');
+    el.innerHTML = keys.map((key) => {
+      const option = ItemMenu.OPTIONS[key];
+      const attribute = key === 'edit' ? ' data-edt="1"' : option.attr ? ` ${option.attr}="1"` : '';
+      const divider = key === 'rename' || (key === 'del' && !keys.includes('rename')) ? '<div class="ctx-sep" role="separator"></div>' : '';
+      const lock = this.#locked(key) ? '<span class="ctx-lock">Verrouillé</span>' : '';
+      return `${divider}<a class="ctx-item${option.danger ? ' danger' : ''}" role="menuitem"${attribute} href="${option.u ? option.u(f) : '#'}">${ICO[option.ic]}<span>${escapeHtml(this.#title(key, item))}</span>${lock}</a>`;
+    }).join('');
+    document.body.append(el);
+
+    // position : sous le bouton « ⋯ » (aligné à droite), ou au point de clic ; retournée vers le haut / la gauche si l'espace manque
+    const rect = el.getBoundingClientRect();
+    const pad = 8;
+    let x; let y;
+    if (button) {
+      const b = button.getBoundingClientRect();
+      x = b.right - rect.width;
+      y = b.bottom + 6;
+      if (y + rect.height > innerHeight - pad) y = b.top - rect.height - 6;
+    } else {
+      x = event?.clientX ?? 0;
+      y = event?.clientY ?? 0;
+      if (x + rect.width > innerWidth - pad) x -= rect.width;
+      if (y + rect.height > innerHeight - pad) y -= rect.height;
+    }
+    el.style.left = `${Math.max(pad, Math.min(x, innerWidth - rect.width - pad))}px`;
+    el.style.top = `${Math.max(pad, Math.min(y, innerHeight - rect.height - pad))}px`;
+
+    const items = [...el.querySelectorAll('.ctx-item')];
+    const off = [];
+    const close = (focusBack = false) => {
+      off.forEach((fn) => fn());
+      el.remove();
+      this.#pop = null;
+      if (focusBack) (button ?? item).focus?.({preventScroll: true});
+    };
+    const listen = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); off.push(() => target.removeEventListener(type, fn, opts)); };
+    listen(document, 'pointerdown', (e) => { if (!el.contains(e.target)) close(); }, true);
+    listen(document, 'keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+      if (e.key === 'Tab') { close(); return; }
+      const i = items.indexOf(document.activeElement);
+      const go = {ArrowDown: (i + 1) % items.length, ArrowUp: (i - 1 + items.length) % items.length, Home: 0, End: items.length - 1}[e.key];
+      if (go !== undefined) { e.preventDefault(); items[go].focus(); }
+    }, true);
+    listen(window, 'resize', () => close());
+    listen(window, 'scroll', () => close(), true);
+    items.forEach((a) => a.addEventListener('click', () => { if (!a.hasAttribute('data-del') && !a.hasAttribute('data-ren') && !a.hasAttribute('data-edt') && !a.hasAttribute('data-fav')) close(); }));
+    this.#bind(el, item, () => close());
+    this.#pop = {el, close};
+    items[0]?.focus({preventScroll: true});
   }
 }

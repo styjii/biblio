@@ -1,9 +1,9 @@
-{# Dossier d'entrée introuvable (disque non monté) : affiché, mais non cliquable. #}
-<div class='item root off' aria-disabled='true' title='{{ path }}'>
-  <span class='ico folder'>{{ icon drive 22 }}</span>
+{# Emplacement introuvable (disque non monté) : affiché, mais non cliquable. #}
+<div class='qcard q{{ tone }} off' aria-disabled='true' title='{{ path }}' data-name='{{ key }}'>
+  <span class='qico'>{{ icon drive 24 }}</span>
   <span class='text'>
     <span class='name'>{{ name }}</span>
-    <div class='sub'>{{ path }}</div>
-    <div class='rtags'><span class='rtag bad'>Introuvable (non monté ?)</span>{{ tags }}</div>
+    <span class='sub'>{{ path }}</span>
+    <span class='rtags'><span class='rtag bad'>Introuvable (non monté ?)</span>{{ tags }}</span>
   </span>
 </div>

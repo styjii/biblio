@@ -1,20 +1,26 @@
-{# Page d'accueil : choix du dossier d'entrée, fichiers fréquents, lecteur multimédia local. #}
+{# Page d'accueil : bannière, emplacements, fichiers récents, dossiers populaires, favoris, lecteur multimédia local. #}
 <main class='home'>
-  <div class='home-head'>
-    <h1 class='home-title'>Accueil</h1>
-    <div class='sub'>Choisis un dossier d'entrée, rouvre un fichier récent ou lis un média de cet appareil.</div>
-    <a class='pill home-jump' href='#lecteur'>{{ icon play 16 }}Aller au lecteur</a>
-  </div>
-  <section class='section'>
-    <h2>Dossier d'entrée <span class='count'>{{ roots_count }}</span></h2>
-    <div class='grid'>{{ roots }}</div>
+  {{ hero }}
+  <section class='section' aria-labelledby='h-roots'>
+    <h2 class='vh' id='h-roots'>Dossier d'entrée</h2>
+    <div class='qgrid'>{{ roots }}</div>
   </section>
-  <section class='section'>
-    <h2>Fichiers fréquents <span class='count'>{{ frequent_count }}</span></h2>
-    {{ frequent }}
+  <section class='section' id='recents'>
+    <div class='sechead'><h2>Fichiers récents <span class='count'>{{ recent_count }}</span></h2></div>
+    {{ recent }}
+  </section>
+  <section class='section' id='populaires'>
+    <div class='sechead'><h2>Dossiers populaires <span class='count'>{{ folders_count }}</span></h2><a class='seeall' href='/browse'>Voir tout{{ icon arrow_right 16 }}</a></div>
+    {{ folders }}
+  </section>
+  <section class='section' id='favoris'>
+    <div class='sechead'><h2>Favoris <span class='count' id='fav-count'>0</span></h2></div>
+    <div class='cgrid fav' id='fav-list'></div>
+    <div class='empty' id='fav-empty'><div class='ico folder'>{{ icon star 26 }}</div>Aucun favori pour l'instant : clique sur l'étoile d'un dossier, ou ouvre le menu d'un élément, pour le retrouver ici.</div>
   </section>
   <section class='section' id='lecteur'>
-    <h2>Lecteur multimédia</h2>
+    <div class='sechead'><h2>Lecteur multimédia</h2></div>
     {{ player }}
   </section>
+  <div class='empty' id='home-none' hidden>Aucun résultat sur cette page.</div>
 </main>

@@ -120,6 +120,18 @@ ICONS.update({
     "orientation": '<rect width="10" height="16" x="3" y="4" rx="2"/><path d="M17 8h2a2 2 0 0 1 2 2v7"/><path d="m19 15 2 2 2-2"/>',
 })
 
+ICONS.update({
+    # refonte : dossier « plein » à deux plans (dos translucide + face), étoile, menu, grille, horloge
+    "folder_fill": '<path fill="currentColor" stroke="none" opacity=".55" d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.6c.6 0 1.2.3 1.6.8l.9 1.2H18.5A2.5 2.5 0 0 1 21 8.5V10H3z"/>'
+                   '<path fill="currentColor" stroke="none" d="M3 9.5A1.5 1.5 0 0 1 4.5 8h15A1.5 1.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/>',
+    "star": '<path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.53L12 17.5l-5.87 3.07 1.12-6.53L2.5 9.41l6.56-.95z"/>',
+    "star_fill": '<path fill="currentColor" d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.53L12 17.5l-5.87 3.07 1.12-6.53L2.5 9.41l6.56-.95z"/>',
+    "menu": '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
+    "grid": '<rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/>'
+            '<rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/>',
+    "clock": '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+})
+
 
 def icon(name, size=20, cls="i"):
     return (

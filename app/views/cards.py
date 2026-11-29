@@ -1,5 +1,7 @@
 """Cartes et lignes des listes de fichiers / vidéos."""
 
+import os
+import zlib
 from html import escape
 from urllib.parse import quote
 
@@ -16,13 +18,13 @@ def icon_for(p, kind):
     if kind == "web":
         return "globe", "web"
     if kind == "image":
-        return "image", "media"
+        return "image", "image"
     if kind == "video":
-        return "film", "media"
+        return "film", "video"
     if kind == "audio":
-        return "music", "media"
+        return "music", "audio"
     if kind == "pdf":
-        return "file", "media"
+        return "file", "pdf"
     if kind == "binary":
         return "box", "binary"
     if p.suffix.lower() in MD_EXT:
@@ -30,6 +32,30 @@ def icon_for(p, kind):
     if p.suffix.lower() in CODE_EXT:
         return "code", "code"
     return "file", "text"
+
+
+FOLDER_TONES = 5      # teintes de dossier (bleu, jaune, violet, vert, orange) : t0 à t4, choisie d'après le nom
+
+
+def tone_of(name):
+    """Teinte stable d'un dossier (même nom, même couleur)."""
+    return zlib.crc32(name.casefold().encode("utf-8")) % FOLDER_TONES
+
+
+def folder_count(path, limit=999):
+    """« 12 éléments » / « 1 élément » / « Vide » : éléments visibles (hors fichiers cachés) d'un dossier, « 999+ » au-delà de `limit`."""
+    n = 0
+    try:
+        with os.scandir(path) as it:
+            for entry in it:
+                if entry.name.startswith("."):
+                    continue
+                n += 1
+                if n > limit:
+                    return f"{limit}+ éléments"
+    except OSError:
+        return "Dossier"
+    return "Vide" if n == 0 else f"{n} élément{'s' if n > 1 else ''}"
 
 
 GROUPS = [("video", "Vidéos"), ("pdf", "Documents PDF"), ("text", "Texte et code"),

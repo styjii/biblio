@@ -4,8 +4,9 @@ from html import escape
 from urllib.parse import quote
 
 from app import config
-from app.assets import CSS, ERROR_BACK_JS, LOCK_JS, THEME_INIT, THEME_JS, TRANSFER_UI_JS, TRANSFER_VERSION
+from app.assets import CSS, ERROR_BACK_JS, LOCK_JS, SHELL_JS, THEME_INIT, THEME_JS, TRANSFER_UI_JS, TRANSFER_VERSION
 from app.icons import FAVICON, icon
+from app.sysinfo import SystemInfo
 from app.templating import render
 from app.utils import js_json
 
@@ -42,9 +43,11 @@ def transfer_script():
     return f"window.TCFG = {js_json({'v': TRANSFER_VERSION, 'ico': ico})};{TRANSFER_UI_JS}\n"
 
 
-def doc_close(script, before="", after=""):
-    """Fin de page : script en ligne (+ balises avant / après) puis fermeture de <body>."""
-    return render("layout/document_end", script=transfer_script() + script, before=before, after=after)
+def doc_close(script, before="", after="", shell=False):
+    """Fin de page : script en ligne (+ balises avant / après) puis fermeture de <body>.
+    `shell=True` : page avec barre latérale (ajoute le script de la coque : tiroir mobile, favoris)."""
+    return render("layout/document_end", script=transfer_script() + (SHELL_JS if shell else "") + script,
+                  before=before, after=after)
 
 
 def topbar(with_search, lock=False):
@@ -52,6 +55,69 @@ def topbar(with_search, lock=False):
                   search=render("layout/search_box") if with_search else "",
                   theme_button=theme_button(),
                   lock_button=render("layout/lock_button") if lock else "")
+
+
+# ---------- Coque de l'application : barre latérale + en-tête (accueil, navigation, tableau de bord, pages d'information) ----------
+
+# clé de catégorie -> (libellé, icône, classe de couleur). Les types de fichiers de chaque catégorie sont dans frontend/js/browse (CATEGORIES).
+SIDEBAR_CATS = [("docs", "Documents", "file", "c-docs"), ("images", "Images", "image", "c-images"),
+                ("videos", "Vidéos", "film", "c-videos"), ("music", "Musique", "music", "c-music"),
+                ("other", "Autres", "box", "c-other")]
+
+
+def _nav_link(href, icon_name, label, active=False, extra="", off=False, tag=""):
+    cls = (" on" if active else "") + (" sl-off" if off else "") + (f" {extra}" if extra else "")
+    attrs = " aria-current='page'" if active else (" aria-disabled='true' tabindex='-1' title='Pas encore disponible'" if off else "")
+    return render("layout/nav_link", cls=cls, href=href, attrs=attrs, icon_svg=icon(icon_name, 20), label=label, tag=tag)
+
+
+def storage_card():
+    """Espace utilisé du volume du dossier d'entrée actif (vide si illisible)."""
+    v = SystemInfo.volume(config.library.current.path)
+    if "error" in v or not v.get("total"):
+        return ""
+    pct = v["percent"]
+    tone = " crit" if pct >= 95 else " warn" if pct >= 85 else ""
+    shown = f"{pct:.0f}".replace(".", ",")
+    return render("layout/storage", tone=tone, title=escape(f"{config.library.current.name} : {v['free_h']} libres", quote=True),
+                  percent=shown, used=v["used_h"], total=v["total_h"], free=v["free_h"])
+
+
+def sidebar(active=""):
+    """`active` : « home », « files » ou « dash »."""
+    nav = "".join((
+        _nav_link("/", "home", "Accueil", active == "home"),
+        _nav_link("/browse", "folder", "Mes fichiers", active == "files"),
+        _nav_link("/#favoris", "star", "Favoris", extra="sl-hash"),
+        _nav_link("/#recents", "clock", "Récents", extra="sl-hash"),
+        _nav_link("#", "trash", "Corbeille", off=True, tag="<span class='sl-tag'>Bientôt</span>"),
+    ))
+    cats = "".join(_nav_link(f"/browse?cat={key}", ic, label, extra=f"sl-cat {cls}").replace("<a ", f"<a data-cat='{key}' ", 1)
+                   for key, label, ic, cls in SIDEBAR_CATS)
+    return render("layout/sidebar", nav=nav, cats=cats, storage=storage_card())
+
+
+def shell_open(active, search=None, lock=True, views=""):
+    """Début d'une page à barre latérale. `search` : texte d'invite de la recherche (None : pas de recherche).
+    À fermer avec shell_close() ; le contenu (<main>) se place entre les deux."""
+    head = render("layout/app_header",
+                  search=render("layout/app_search", placeholder=escape(search, quote=True)) if search else "<div class='head-fill'></div>",
+                  views=views, theme_button=theme_button(),
+                  lock_button=render("layout/lock_button") if lock else "")
+    return "<div class='app'>" + sidebar(active) + "<div class='app-main'>" + head
+
+
+def shell_close():
+    return "</div></div>"
+
+
+def hero(title, text, icon_name, actions="", compact=False):
+    return render("layout/hero", cls=" compact" if compact else "", icon_svg=icon(icon_name, 34),
+                  title=escape(title), text=escape(text), actions=actions)
+
+
+def hero_button(href, icon_name, label, ghost=False):
+    return render("components/hero_button", cls=" ghost" if ghost else "", href=href, icon_svg=icon(icon_name, 16), label=escape(label))
 
 
 def folder_label_of(p):
@@ -77,9 +143,9 @@ def lock_script(reload=None):
 
 
 def message_page(title, text, actions=""):
-    return (doc_open(title) + topbar(False)
+    return (doc_open(title) + shell_open("")
             + render("pages/message", title=escape(title), text=escape(text), actions=actions)
-            + doc_close(THEME_JS))
+            + shell_close() + doc_close(THEME_JS, shell=True))
 
 
 # code HTTP -> (icône, ton, titre, explication)
@@ -106,10 +172,10 @@ def error_page(code, detail="", where=""):
                         where=escape(where)) if where else ""
     actions = (render("components/pill_home")
                + render("components/pill_history_back"))
-    return (doc_open(f"{title} — Ma bibliothèque") + topbar(False)
+    return (doc_open(f"{title} — Ma bibliothèque") + shell_open("", lock=False)
             + render("pages/error", code=code, tone=tone, title=escape(title), text=escape(text),
                      icon_svg=icon(ic, 30), detail=detail_html, where=where_html, actions=actions)
-            + doc_close(THEME_JS + ERROR_BACK_JS))
+            + shell_close() + doc_close(THEME_JS + ERROR_BACK_JS, shell=True))
 
 
 EDIT_LOCKED_HINT = "Accès verrouillé : déverrouille l'accès (cadenas de la liste des fichiers) pour modifier ce fichier."
@@ -125,6 +191,6 @@ def edit_pill(q, locked):
 def locked_page(what, scope, back=None, title="Accès verrouillé — Ma bibliothèque", css="", lock=False):
     """Page « accès verrouillé » commune : aucun champ de mot de passe, seulement un bouton pour déverrouiller."""
     actions = (render("components/pill_back", href=back) if back else "") + render("components/pill_unlock")
-    return (doc_open(title, "", css) + topbar(False, lock)
+    return (doc_open(title, "", css) + shell_open("dash" if scope == "dash" else "", lock=lock)
             + render("pages/locked", what=escape(what), actions=actions)
-            + doc_close(THEME_JS, after=lock_script(scope)))
+            + shell_close() + doc_close(THEME_JS, after=lock_script(scope), shell=True))

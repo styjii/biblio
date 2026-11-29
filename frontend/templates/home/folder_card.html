@@ -1,0 +1,10 @@
+{# Dossier populaire : nom, nombre d'éléments, étoile des favoris. #}
+<a class='pcard' href='{{ href }}' title='{{ title }}' data-name='{{ key }}' data-fav-open='{{ href }}' data-fav-name='{{ name_attr }}' data-fav-kind='folder'>
+  <span class='ico folder t{{ tone }}'>{{ icon folder_fill 30 }}</span>
+  <span class='text'>
+    <span class='name'>{{ name }}</span>
+    <span class='sub'>{{ count }}</span>
+  </span>
+  <button class='star' type='button' aria-pressed='false' aria-label='Ajouter aux favoris' title='Ajouter aux favoris'>{{ icon star 18 }}</button>
+  <span class='go'>{{ icon chevron 18 }}</span>
+</a>

@@ -29,7 +29,7 @@ de compilation du front-end.
 
 | Domaine | Ce que fait Biblio |
 |---|---|
-| Accueil | Choix du dossier d'entrée (dossier courant et disques du `.env`), 5 fichiers fréquents, lecteur multimédia local (glisser-déposer, sans envoi au serveur) |
+| Accueil | Choix du dossier d'entrée (dossier courant et disques du `.env`), fichiers récents, dossiers populaires, favoris (mémorisés dans le navigateur), lecteur multimédia local (glisser-déposer, sans envoi au serveur) |
 | Navigation | Dossiers et fichiers en cartes, fil d'Ariane, recherche dans le dossier, filtres par catégorie, modes d'affichage (grandes icônes, liste, détails…), tri (nom, date, taille, durée, type), miniatures des vidéos |
 | Texte et code | Lecture et édition avec CodeMirror, mode Vim, numéros de ligne, retour à la ligne, taille du texte réglable |
 | Markdown | Aperçu rendu dans le navigateur : sommaire, progression de lecture, réglages de lecture, copie du code, impression |
@@ -201,7 +201,7 @@ Recommandations :
   s'il a été passé en argument. Un clic ouvre la liste des fichiers de ce dossier. Le choix est mémorisé par navigateur
   (cookie) : chaque appareil a son propre dossier actif. Un chemin introuvable (disque non monté) est signalé et n'est
   pas cliquable. Ouvrir deux disques dans deux onglets du même navigateur n'est pas possible : le dernier choisi l'emporte.
-- **Fichiers fréquents** : les 5 fichiers que **cet appareil** a le plus consultés (30 derniers jours, vidéo, audio,
+- **Fichiers récents** : les derniers fichiers que **cet appareil** a ouverts (30 derniers jours, vidéo, audio,
   PDF, texte, web, images). Un clic réactive le bon dossier d'entrée puis ouvre le fichier. Les fichiers supprimés
   sont ignorés.
 - **Lecteur multimédia** : c'est **le même lecteur que la page de lecture vidéo** (même gabarit `player/video_box`,

@@ -11,12 +11,19 @@ class ViewMode {
 
   #main = $('listing');
   #select = $('view');
+  #seg = $('seg');                                          // bascule grille / liste de l'en-tête
 
   constructor() {
     if (!this.#main) return;
     this.#fillDates();
     this.#apply(this.#saved());
     this.#select?.addEventListener('change', () => this.set(this.#select.value));
+    // bascule rapide de l'en-tête : « grille » garde le mode en grille choisi (icônes moyennes par défaut), « liste » passe en liste
+    this.#seg?.querySelectorAll('.segbtn').forEach((button) => button.addEventListener('click', () => {
+      const grid = ['large', 'medium', 'small'].includes(this.#main.dataset.view);
+      if (button.dataset.v === 'grid' && !grid) this.set('medium');
+      if (button.dataset.v === 'list' && grid) this.set('list');
+    }));
     window.addEventListener('storage', (event) => { if (event.key === ViewMode.KEY) this.#apply(event.newValue); });   // un autre onglet a changé de mode
     // page restaurée telle quelle par le bouton Retour (cache de navigation) : aucun événement « storage » n'a pu l'atteindre, le mode a pu changer entre-temps
     window.addEventListener('pageshow', (event) => { if (event.persisted) this.#apply(this.#saved()); });
@@ -30,6 +37,11 @@ class ViewMode {
     const valid = ViewMode.MODES.includes(mode) ? mode : ViewMode.DEFAULT;
     this.#main.dataset.view = valid;
     if (this.#select) this.#select.value = valid;
+    const grid = ['large', 'medium', 'small'].includes(valid);
+    this.#seg?.querySelectorAll('.segbtn').forEach((button) => button.setAttribute('aria-pressed', String((button.dataset.v === 'grid') === grid)));
+    this.#main.classList.remove('switching');          // relance la courte animation d'apparition des cartes
+    void this.#main.offsetWidth;
+    this.#main.classList.add('switching');
     return valid;
   }
 

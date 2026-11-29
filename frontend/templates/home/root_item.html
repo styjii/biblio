@@ -1,10 +1,10 @@
-{# Dossier d'entrée disponible ; `tags` : pastilles (« Dossier courant », « Actif »). #}
-<a class='item root{{ cls }}' href='/open?root={{ id }}' title='{{ path }}'>
-  <span class='ico folder'>{{ icon drive 22 }}</span>
+{# Emplacement disponible (carte de navigation rapide) ; `tags` : pastilles (« Dossier courant », « Actif »). #}
+<a class='qcard q{{ tone }}{{ cls }}' href='/open?root={{ id }}' title='{{ path }}' data-name='{{ key }}'>
+  <span class='qico'>{{ icon_svg }}</span>
   <span class='text'>
     <span class='name'>{{ name }}</span>
-    <div class='sub'>{{ path }}</div>
-    <div class='rtags'>{{ tags }}</div>
+    <span class='sub'>{{ path }}</span>
+    <span class='rtags'>{{ tags }}</span>
   </span>
-  <span class='go'>{{ icon chevron 18 }}</span>
+  <span class='qgo'>{{ icon arrow_right 18 }}</span>
 </a>

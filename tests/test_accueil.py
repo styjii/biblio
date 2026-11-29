@@ -250,7 +250,7 @@ class HomeServerTests(unittest.TestCase):
 
     def root_id(self, name):
         _, _, home = self.get("/")
-        m = re.search(r"href='/open\?root=(\w+)' title='[^']*'>(?:(?!</a>).)*?<span class='name'>" + re.escape(name), home)
+        m = re.search(r"<a class='qcard [^']*' href='/open\?root=(\w+)' title='[^']*' data-name='[^']*'>(?:(?!</a>).)*?<span class='name'>" + re.escape(name), home)
         self.assertIsNotNone(m, name)
         return m.group(1)
 
@@ -261,11 +261,11 @@ class HomeServerTests(unittest.TestCase):
         for name in ("Disque interne", "Disque externe", "Cle USB"):
             self.assertIn(name, home)
         self.assertIn("Introuvable", home)                        # le chemin absent est signalé et n'est pas cliquable
-        self.assertEqual(home.count("href='/open?root="), 2)
+        self.assertEqual(home.count("<a class='qcard "), 2)               # un lien par emplacement disponible (cartes de navigation rapide)
 
     def test_accueil_a_les_trois_blocs(self):
         _, _, home = self.get("/")
-        for marker in ("Dossier d'entrée", "Fichiers fréquents", "id='mp-zone'", "id='mp-input'", "id='mp-drop'", "id='lecteur'", "id='mp-tab-video'", "id='mp-tab-audio'"):
+        for marker in ("Dossier d'entrée", "Fichiers récents", "Dossiers populaires", "Favoris", "id='mp-zone'", "id='mp-input'", "id='mp-drop'", "id='lecteur'", "id='mp-tab-video'", "id='mp-tab-audio'"):
             self.assertIn(marker, home)
         self.assertIn("window.BiblioLocal", home)           # le lecteur local est le script de la page de lecture
 
@@ -357,11 +357,11 @@ class HomeServerTests(unittest.TestCase):
             self.get("/view?f=rapport.txt", f"; fl_root={ext}")
             time.sleep(0.01)
         _, _, home = self.get("/")
-        block = home.split("Fichiers fréquents")[1].split("Lecteur multimédia")[0]
+        block = home.split("Fichiers récents")[1].split("Dossiers populaires")[0]
         self.assertIn("rapport.txt", block)
         self.assertIn(f"/open?root={ext}&amp;to=%2Fview%3Ff%3Drapport.txt", block)
         self.assertIn("Disque externe", block)
-        self.assertLessEqual(block.count("class='item'"), 5)
+        self.assertLessEqual(block.count("class='rcard'"), 8)
 
     # --- tableau de bord ---
     def unlocked(self):

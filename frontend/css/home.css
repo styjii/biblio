@@ -1,19 +1,69 @@
-.home-head{display:flex; flex-direction:column; gap:2px}
-.home-title{margin:0; font-size:24px; letter-spacing:-.01em}
-.home-jump{align-self:flex-start; margin-top:10px}
-
-/* Section du lecteur : amenée sous la barre fixe (--tb) avec un peu d'air quand on y accède par le lien « #lecteur » ou par scrollIntoView ;
-   aucun scroll-snap : la page reste libre de défiler partout. */
+/* Accueil : emplacements (navigation rapide), fichiers récents, dossiers populaires, favoris. */
 #lecteur{scroll-margin-top:calc(var(--tb) + 12px)}
-.item.root .rtags{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
-.item.root .rtags:empty{display:none}
-.rtag{font-size:11.5px; font-weight:600; padding:1px 8px; border-radius:99px; background:var(--gray-soft); color:var(--muted)}
-.rtag.cur{background:var(--folder-soft); color:var(--folder)}
-.rtag.on{background:var(--accent-soft); color:var(--accent)}
-.rtag.bad{background:var(--red-soft); color:var(--red)}
-.item.root.active{border-color:var(--accent)}
-.item.root.off{opacity:.6; cursor:not-allowed}
-.item.root.off:hover{transform:none; box-shadow:var(--shadow); border-color:var(--border)}
+#recents,#populaires,#favoris{scroll-margin-top:16px}
+.home .hero + .section{margin-top:22px}
+
+/* navigation rapide : une carte en dégradé par emplacement */
+.qgrid{display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.qcard{
+  position:relative; overflow:hidden; display:flex; align-items:center; gap:16px; padding:20px 20px; border-radius:var(--r-lg); color:#fff;
+  background:linear-gradient(135deg,var(--q1),var(--q2)); box-shadow:0 12px 28px var(--q3);
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,filter .22s;
+}
+.qcard::after{content:''; position:absolute; right:-30px; top:-40px; width:140px; height:140px; border-radius:50%; background:rgba(255,255,255,.1); pointer-events:none}
+.qblue{--q1:#2563eb; --q2:#1d9bf0; --q3:rgba(37,99,235,.3)}
+.qviolet{--q1:#5b2fd0; --q2:#8b4fe8; --q3:rgba(110,60,220,.3)}
+.qgreen{--q1:#0f8f66; --q2:#1fb27e; --q3:rgba(16,150,110,.28)}
+.qcyan{--q1:#0e7490; --q2:#17a8c9; --q3:rgba(14,140,170,.28)}
+a.qcard:hover{transform:translateY(-3px); filter:brightness(1.06)}
+a.qcard:active{transform:scale(.985)}
+.qcard.active{outline:2px solid rgba(255,255,255,.7); outline-offset:-5px}
+.qcard.off{opacity:.55; cursor:not-allowed; filter:grayscale(.5)}
+.qico{width:56px; height:56px; flex-shrink:0; border-radius:16px; display:grid; place-items:center; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.25)}
+.qcard .text{flex:1; min-width:0}
+.qcard .name{font-size:17px; font-weight:700; -webkit-line-clamp:1}
+.qcard .sub{display:block; color:rgba(255,255,255,.82); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.qgo{width:36px; height:36px; flex-shrink:0; display:grid; place-items:center; border-radius:50%; background:rgba(255,255,255,.2); transition:transform .2s,background .2s}
+a.qcard:hover .qgo{transform:translateX(4px); background:rgba(255,255,255,.32)}
+.rtags{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
+.rtags:empty{display:none}
+.rtag{font-size:11.5px; font-weight:600; padding:1px 9px; border-radius:99px; background:rgba(255,255,255,.2); color:#fff}
+.rtag.bad{background:rgba(255,80,90,.55)}
+
+/* fichiers récents et dossiers populaires */
+.cgrid{display:grid; gap:16px; grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.cgrid.recent{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.rcard,.pcard{
+  position:relative; display:flex; gap:12px; border-radius:var(--r-lg); background:var(--surface); border:1px solid var(--border);
+  box-shadow:var(--shadow); overflow:hidden; transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,border-color .2s;
+}
+.rcard:hover,.pcard:hover{transform:translateY(-3px); box-shadow:var(--shadow-hover); border-color:var(--accent)}
+.rcard{flex-direction:column; padding:18px 18px 16px; min-height:168px}
+.rcard .ico{position:relative; width:68px; height:68px; border-radius:18px; overflow:visible}
+.rcard .ico svg{width:32px; height:32px}
+.tbadge{position:absolute; right:-8px; bottom:-6px; padding:1px 7px; border-radius:7px; font-size:11px; font-weight:800; color:#fff; background:var(--red); border:2px solid var(--surface)}
+.ico.video .tbadge{background:var(--t2)} .ico.audio .tbadge{background:var(--pink)} .ico.image .tbadge{background:var(--t3)} .ico.pdf .tbadge{background:var(--red)}
+.ico.text .tbadge,.ico.web .tbadge{background:var(--accent)}
+.rcard .text{flex:1; min-width:0; display:flex; flex-direction:column; justify-content:flex-end; padding-right:34px}
+.rcard .name,.pcard .name{display:block; font-weight:600; font-size:15px; -webkit-line-clamp:2}
+.rcard .sub,.pcard .sub{display:block; font-size:13px; color:var(--muted)}
+.rcard .go{position:absolute; right:14px; bottom:16px; width:30px; height:30px; display:grid; place-items:center; border-radius:50%; background:var(--bg-2); color:var(--muted)}
+.rcard:hover .go{background:var(--accent-soft); color:var(--accent)}
+.pcard{align-items:center; padding:16px 16px}
+.pcard .ico{width:60px; height:60px; border-radius:17px}
+.pcard .ico svg{width:32px; height:32px}
+.pcard .text{flex:1; min-width:0}
+.pcard .go{color:var(--muted); opacity:.6}
+.star{
+  position:absolute; top:10px; right:10px; width:34px; height:34px; display:grid; place-items:center; border:0; border-radius:50%;
+  background:transparent; color:var(--muted); cursor:pointer; transition:background .15s,color .15s,transform .2s;
+}
+.star:hover{background:var(--t1s); color:var(--t1); transform:scale(1.1)}
+.star[aria-pressed='true']{color:var(--t1)}
+.star[aria-pressed='true'] svg{fill:var(--t1)}
+.pcard .go{margin-top:30px}
+.pcard .star + .go{display:none}
+.fav-item .star{top:50%; transform:translateY(-50%)}
 
 /* Lecteur multimédia local : le lecteur et sa mise en page sont ceux de la page de lecture (07-page-de-lecture-video.css, 12-lecteur-youtube.css) */
 .mp{display:flex; flex-direction:column; gap:12px}
@@ -57,3 +107,5 @@ button.chip:hover{background:var(--accent-soft); border-color:var(--accent); col
   .mp-tab{flex:1}
 }
 @media(prefers-reduced-motion:reduce){.mp-tab{transition:none}}
+
+@media(prefers-reduced-motion:reduce){.rcard,.pcard,.qcard,.star{transition:none}}

@@ -29,7 +29,8 @@ class AccueilLecteurMarkupTests(unittest.TestCase):
     def test_section_du_lecteur_et_lien_d_acces(self):
         body = read("frontend/templates/home/body.html")
         self.assertIn("<section class='section' id='lecteur'>", body)
-        self.assertIn("href='#lecteur'", body)
+        home = read("app/views/home.py")                                           # le lien d'accès est un bouton de la bannière
+        self.assertIn('hero_button("#lecteur"', home)
 
     def test_defilement_cale_sous_la_barre_sans_scroll_snap_global(self):
         css = read("frontend/css/home.css")

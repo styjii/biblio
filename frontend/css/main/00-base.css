@@ -1,32 +1,40 @@
 :root{
-  --bg:#f5f6fa; --bg-2:#e6e9f3;
-  --surface:#ffffff; --text:#161b2e; --muted:#6b7490; --border:#e3e6f0;
-  --accent:#4f5bd5; --accent-soft:#eceeff; --on-accent:#ffffff;
-  --folder:#e0961a; --folder-soft:#fff3dc;
+  --bg:#f2f5fc; --bg-2:#e5eaf7;
+  --surface:#ffffff; --surface-2:#f7f9fe; --text:#121a33; --muted:#66729a; --border:#e0e6f4;
+  --accent:#2f62ea; --accent-soft:#e6edff; --on-accent:#ffffff;
+  --violet:#7c4dff; --cyan:#0ea5c6;
+  --grad:linear-gradient(135deg,#3a6df0,#7c4dff);
+  --folder:#d98a0b; --folder-soft:#fff1d6;
   --teal:#0f9d9a; --teal-soft:#dcf5f4;
   --pink:#d6409f; --pink-soft:#fde4f3;
-  --gray-soft:#eceef4; --green:#2e9d5b; --orange:#d9822b;
+  --gray-soft:#eceff7; --green:#2e9d5b; --orange:#d9822b;
   --red:#e5484d; --red-soft:#ffe9ea;
-  --shadow:0 1px 2px rgba(22,27,46,.05),0 4px 14px rgba(22,27,46,.05);
-  --shadow-hover:0 2px 4px rgba(22,27,46,.06),0 12px 28px rgba(79,91,213,.18);
-  --topbar:rgba(255,255,255,.9); --tb:64px;
-  --sel:rgba(79,91,213,.22);
+  /* teintes des dossiers (t0 à t4) et des types de fichiers */
+  --t0:#2f7bf0; --t0s:#e3eeff; --t1:#e0a100; --t1s:#fff3cf; --t2:#8a4dee; --t2s:#efe6ff; --t3:#22a45d; --t3s:#ddf6e8; --t4:#ee7a1c; --t4s:#ffe9d6;
+  --shadow:0 1px 2px rgba(18,26,51,.05),0 6px 18px rgba(18,26,51,.06);
+  --shadow-hover:0 2px 4px rgba(18,26,51,.06),0 14px 30px rgba(47,98,234,.18);
+  --topbar:rgba(255,255,255,.88); --tb:64px; --sw:272px;
+  --sel:rgba(47,98,234,.22); --ring:0 0 0 3px rgba(47,98,234,.22);
+  --r-lg:18px; --r-md:14px; --r-sm:10px;
   --syn-keyword:#a626a4; --syn-string:#3f8f3a; --syn-number:#b35c00; --syn-comment:#8a93a6;
   --syn-function:#3857d6; --syn-type:#b07d00; --syn-prop:#0b7285; --syn-var:#c0392b; --syn-op:#0184bc;
   color-scheme:light;
 }
 :root[data-theme='dark']{
-  --bg:#0e1118; --bg-2:#1b2132;
-  --surface:#181d2b; --text:#e8ebf5; --muted:#8a93ad; --border:#262d41;
-  --accent:#8b95ff; --accent-soft:#22274a; --on-accent:#0e1118;
+  --bg:#0a0f1f; --bg-2:#141c35;
+  --surface:#111a33; --surface-2:#16213f; --text:#eaeefb; --muted:#8f9cbd; --border:#1f2a4a;
+  --accent:#6a95ff; --accent-soft:#17285a; --on-accent:#0a0f1f;
+  --violet:#a07cff; --cyan:#3dd6f0;
+  --grad:linear-gradient(135deg,#3a6df0,#7c4dff);
   --folder:#f2b24a; --folder-soft:#34291a;
   --teal:#4fd1c5; --teal-soft:#16302f;
   --pink:#f472b6; --pink-soft:#3a1c2e;
-  --gray-soft:#232a3c; --green:#5fd08d; --orange:#f0a050;
+  --gray-soft:#1b2542; --green:#5fd08d; --orange:#f0a050;
   --red:#ff6b70; --red-soft:#3a1f24;
-  --shadow:0 1px 2px rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.25);
-  --shadow-hover:0 2px 4px rgba(0,0,0,.4),0 12px 28px rgba(0,0,0,.5);
-  --topbar:rgba(14,17,24,.9); --sel:rgba(139,149,255,.3);
+  --t0:#4aa0ff; --t0s:#10305e; --t1:#ffc233; --t1s:#3a2e0c; --t2:#b48cff; --t2s:#2c1d56; --t3:#4ddb8a; --t3s:#103a27; --t4:#ff9a45; --t4s:#412712;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.28);
+  --shadow-hover:0 2px 4px rgba(0,0,0,.45),0 14px 32px rgba(0,0,0,.55);
+  --topbar:rgba(10,15,31,.86); --sel:rgba(106,149,255,.3); --ring:0 0 0 3px rgba(106,149,255,.3);
   --syn-keyword:#c678dd; --syn-string:#98c379; --syn-number:#d19a66; --syn-comment:#6b7490;
   --syn-function:#61afef; --syn-type:#e5c07b; --syn-prop:#56b6c2; --syn-var:#e06c75; --syn-op:#56b6c2;
   color-scheme:dark;
@@ -35,10 +43,13 @@
 [hidden]{display:none!important}
 body{
   margin:0; min-height:100vh; background:var(--bg); color:var(--text);
-  font:16px/1.5 Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  font:16px/1.5 Inter,'SF Pro Text','Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
   -webkit-font-smoothing:antialiased; transition:background .25s,color .25s;
 }
 a{color:inherit;text-decoration:none}
 button{font:inherit}
 .i{flex-shrink:0;display:block}
 
+.vh{position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; scroll-behavior:auto!important}}

@@ -48,7 +48,7 @@ main[data-view='list'] video.pv{display:none}              /* pas d'aperçu anim
 
 /* détails : tableau, une ligne par élément (nom, modifié le, taille, type) */
 main[data-view='details']{--dcols:32px minmax(0,1fr) 150px 80px 90px 36px}
-main[data-view='details'] .dhead{display:grid; grid-template-columns:var(--dcols); gap:10px; padding:0 15px; margin:-4px 0 6px; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+main[data-view='details'] .dhead{display:grid; grid-template-columns:var(--dcols); gap:10px; padding:0 15px; margin:-4px 0 6px; font-size:13px; font-weight:600; color:var(--muted)}
 main[data-view='details'] .dhead > span:nth-child(4){text-align:right}
 main[data-view='details'] :is(.grid,.files){grid-template-columns:minmax(0,1fr); gap:6px}
 main[data-view='details'] :is(.grid,.files) > :is(.item,.vcard){display:grid; grid-template-columns:var(--dcols); align-items:center; gap:10px; padding:5px 14px; border-radius:10px; box-shadow:none}
@@ -72,3 +72,12 @@ main[data-view='details'] video.pv{display:none}
   main[data-view='details'] :is(.grid,.files) > :is(.item,.vcard){padding:5px 10px}
 }
 .viewsel select{min-width:0}
+
+/* carte de dossier : icône pleine, plus grande en mode « moyennes » ; la tuile de couleur suit la teinte du dossier */
+main[data-view='medium'] .folder-card .ico,main:not([data-view]) .folder-card .ico{width:56px; height:56px; border-radius:16px}
+main[data-view='medium'] .folder-card .ico svg,main:not([data-view]) .folder-card .ico svg{width:34px; height:34px}
+.folder-card .favmark{top:8px; left:auto; right:50px}
+main[data-view='large'] .folder-card .favmark,main[data-view='small'] .folder-card .favmark{left:14px; right:auto; top:14px; z-index:2}
+main[data-view='list'] .folder-card .favmark,main[data-view='details'] .folder-card .favmark{display:none!important}
+.item.folder-card{position:relative}
+main.switching :is(.grid,.files) > *{animation:rise .3s cubic-bezier(.2,.8,.2,1) backwards}

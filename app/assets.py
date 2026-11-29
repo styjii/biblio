@@ -36,6 +36,8 @@ DECORATE_JS = asset("js/decorate.js")
 # Aperçu vidéo au survol / à l'appui sur les vignettes (navigation et liste du lecteur vidéo)
 HOVER_PREVIEW_JS = asset("js/hover-preview.js")
 LOCK_JS = asset("js/lock.js")
+# Coque (barre latérale) : tiroir mobile, favoris mémorisés dans le navigateur
+SHELL_JS = asset("js/shell.js")
 
 # Feuille de style commune
 CSS = asset("css/main")

@@ -1,0 +1,14 @@
+{# Barre latérale : logo, navigation, catégories, stockage. `nav`, `cats`, `storage` : briques HTML. #}
+<aside class='sidebar' id='sidebar' aria-label='Navigation principale'>
+  <a class='brand' href='/'>
+    <span class='logo'>{{ icon library 24 }}</span>
+    <span class='brand-text'><b>Ma bibliothèque</b><small>Accéder • Organiser • Explorer</small></span>
+  </a>
+  <nav class='snav' aria-label='Navigation'>{{ nav }}</nav>
+  <div class='snav-title'>Catégories</div>
+  <nav class='snav' aria-label='Catégories'>{{ cats }}</nav>
+  <div class='sfill'></div>
+  {{ storage }}
+  <a class='sl sl-dash' href='/dashboard'>{{ icon dashboard 20 }}<span>Tableau de bord</span></a>
+</aside>
+<div class='scrim' id='scrim' hidden></div>

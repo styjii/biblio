@@ -10,8 +10,8 @@ from app.icons import ICONS, icon
 from app.templating import render
 from app.utils import js_json
 from app.media import media
-from app.views.cards import GROUPS, columns, file_card, group_of, sort_attrs, video_card
-from app.views.layout import doc_close, doc_open, lock_script, topbar
+from app.views.cards import GROUPS, columns, file_card, folder_count, group_of, sort_attrs, tone_of, video_card
+from app.views.layout import doc_close, doc_open, hero, lock_script, shell_close, shell_open
 from app.routes.base import BaseHandler
 
 
@@ -38,7 +38,7 @@ class BrowseRoutes(BaseHandler):
         for _, kind in cards:
             counts[group_of(kind)] = counts.get(group_of(kind), 0) + 1
         has_content = bool(folders or files)
-        parts = []
+        parts = [hero("Mes fichiers", "Explorez facilement vos fichiers et dossiers", "folder", compact=True)]
 
         crumbs = [render("browse/crumb_home", cls="" if relative.parts else "current",
                          name=escape(config.library.current.name))]
@@ -73,6 +73,7 @@ class BrowseRoutes(BaseHandler):
             items = "".join(render("browse/folder_item", dot=" dot" if d.name.startswith(".") else "",
                                    target=quote(rel_of(d), safe=""), title=escape(d.name, quote=True),
                                    more_button=render("components/more_button"), cols=columns("—", "Dossier"),
+                                   tone=tone_of(d.name), count=folder_count(d),
                                    name_key=escape(d.name.casefold(), quote=True), name=escape(d.name),
                                    sort=sort_attrs(d, i))
                             for i, d in enumerate(folders))
@@ -85,8 +86,9 @@ class BrowseRoutes(BaseHandler):
                                 layout="files", content=content))
 
         parts.append(render("browse/no_result") if has_content else render("browse/empty_folder"))
-        page = (doc_open(f"{title} — Ma bibliothèque") + topbar(has_content, True)
-                + render("browse/main", content="".join(parts)))
+        views = render("layout/view_toggle") if has_content else ""
+        page = (doc_open(f"{title} — Ma bibliothèque") + shell_open("files", "Rechercher un fichier, dossier…" if has_content else None, views=views)
+                + render("browse/main", content="".join(parts)) + shell_close())
         parts = [page, render("browse/sheet")]
 
         cfg = {"readonly": config.READONLY, "canDelete": bool(config.PASSWORD) and not config.READONLY,
@@ -94,5 +96,5 @@ class BrowseRoutes(BaseHandler):
                "maxUpload": config.MAX_UPLOAD, "folder": relative.as_posix() if relative.parts else ""}
         icons_js = {n: icon(n, 22) for n in ICONS}
         parts.append(doc_close(f"window.FLCFG = {js_json(cfg)}; window.ICO = {js_json(icons_js)};"
-                               f"{THEME_JS}{DECORATE_JS}{HOVER_PREVIEW_JS}{BROWSE_JS}", after=lock_script()))
+                               f"{THEME_JS}{DECORATE_JS}{HOVER_PREVIEW_JS}{BROWSE_JS}", after=lock_script(), shell=True))
         self.send_html("".join(parts))

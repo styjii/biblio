@@ -357,6 +357,29 @@ class ActivityHistory:
         ranked = sorted(counts.items(), key=lambda kv: (-kv[1][0], -kv[1][1]))
         return [{"cat": k[0], "file": k[1], "root": k[2], "n": v[0]} for k, v in ranked[:limit]]
 
+    def _ranked(self, ip, cats, legacy_root):
+        cutoff = time.time() - self.DAYS * 86400
+        with self._lock:
+            entries = [tuple(e) for e in self._log.get(ip, ()) if e[1] >= cutoff and e[2] in cats and e[3]]
+        seen = {}
+        for _, end, cat, file, _, _, root in entries:
+            c = seen.setdefault((cat, file, root or legacy_root), [0, 0.0])
+            c[0] += 1
+            c[1] = max(c[1], end)
+        return seen
+
+    def recent(self, ip, limit=8, legacy_root=""):
+        """Fichiers ouverts le plus récemment par un appareil : [{\"cat\", \"file\", \"root\", \"n\", \"t\"}], du plus récent au plus ancien."""
+        seen = self._ranked(ip, self.FREQUENT_CATS, legacy_root)
+        ranked = sorted(seen.items(), key=lambda kv: -kv[1][1])
+        return [{"cat": k[0], "file": k[1], "root": k[2], "n": v[0], "t": v[1]} for k, v in ranked[:limit]]
+
+    def frequent_folders(self, ip, limit=40, legacy_root=""):
+        """Dossiers les plus visités par un appareil (la racine n'est pas comptée) : [{\"file\", \"root\", \"n\"}]."""
+        seen = {k: v for k, v in self._ranked(ip, ("browse",), legacy_root).items() if k[1] not in ("/", "")}
+        ranked = sorted(seen.items(), key=lambda kv: (-kv[1][0], -kv[1][1]))
+        return [{"file": k[1], "root": k[2], "n": v[0]} for k, v in ranked[:limit]]
+
     # --- rapport ---
     def report(self, ip, rng):
         """Courbes, totaux, fichiers les plus consultés et liste récente pour un appareil (ou « all »)."""
