@@ -50,7 +50,9 @@ de compilation du front-end.
 - Un navigateur moderne (Chrome, Firefox, Safari, Edge, Samsung Internet).
 - Facultatif :
   - `ffmpeg` et `ffprobe` : miniatures des vidéos et des images, durées des vidéos, pochettes et tags audio. Sans eux, Biblio fonctionne,
-    mais sans ces aperçus (Debian et Ubuntu : `sudo apt install ffmpeg`).
+    mais sans ces aperçus. Installation : Windows `winget install Gyan.FFmpeg` (puis rouvrir le terminal), macOS `brew install ffmpeg`,
+    Debian et Ubuntu `sudo apt install ffmpeg`, Termux `pkg install ffmpeg`. Biblio les cherche dans le `PATH`, dans `ffmpeg/bin/` à côté de
+    `server.py` et aux emplacements usuels (winget, Chocolatey, Scoop, Homebrew) ; sinon, `BIBLIO_FFMPEG` / `BIBLIO_FFPROBE` dans le `.env`.
   - `node` : uniquement pour que les tests vérifient que les scripts assemblés sont du JavaScript valide.
 
 ## Installation
@@ -155,6 +157,7 @@ fichier.
 | `BIBLIO_PORT` | Port d'écoute | `8088` |
 | `BIBLIO_ENV` | Chemin du fichier `.env` | `.env` du projet |
 | `BIBLIO_PDFJS` | Dossier contenant pdf.js | `legacy/` du projet |
+| `BIBLIO_FFMPEG`, `BIBLIO_FFPROBE` | Chemin de `ffmpeg` / `ffprobe` (fichier, ou dossier qui le contient) quand ils ne sont pas dans le `PATH`. `ffprobe` est cherché à côté de `ffmpeg` | recherche automatique |
 
 Données de fonctionnement, enregistrées dans `~/.config/biblio/` (ou `$XDG_CONFIG_HOME/biblio/`) :
 
@@ -528,7 +531,7 @@ gabarit n'est orphelin, que le comportement mobile du lecteur vidéo (zone fixe,
 | Page « verrouillé » | Ouvrir le lien complet avec `?token=…` affiché au démarrage |
 | Impossible de joindre le serveur depuis un autre appareil | Même réseau requis ; vérifier le pare-feu et le port (`-p`) |
 | Suppression, renommage ou envoi refusés | `BIBLIO_PASSWORD` absent du `.env`, mode lecture seule (`-r`), ou accès verrouillé (utiliser le cadenas) |
-| Pas de miniatures ni de durées pour les vidéos | Installer `ffmpeg` |
+| Pas de miniatures ni de durées pour les vidéos | Installer `ffmpeg` (Windows : `winget install Gyan.FFmpeg`, puis rouvrir le terminal) ; s'il est installé mais non trouvé, `BIBLIO_FFMPEG=C:\\chemin\\ffmpeg.exe` dans le `.env` |
 | Les PDF s'ouvrent avec le lecteur du navigateur | pdf.js introuvable : vérifier `legacy/` ou l'option `-j` |
 | Lecture et édition de texte indisponibles | `editor.bundle.js` absent à côté de `server.py` |
 | « Trop d'essais » | Cinq mots de passe erronés : attendre 60 secondes |

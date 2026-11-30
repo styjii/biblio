@@ -62,7 +62,7 @@ class MediaLibrary:
         try:
             out = subprocess.run(
                 [self.ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(path)],
-                capture_output=True, text=True, timeout=20)
+                capture_output=True, text=True, timeout=20, **config.SUBPROCESS_FLAGS)
             value = float(out.stdout.strip())
         except (ValueError, subprocess.SubprocessError, OSError):
             value = None
@@ -85,7 +85,7 @@ class MediaLibrary:
             out = subprocess.run(
                 [self.ffprobe, "-v", "error", "-select_streams", "v:0", "-print_format", "json",
                  "-show_entries", "stream=width,height:stream_side_data=rotation:stream_tags=rotate:format=duration", str(path)],
-                capture_output=True, text=True, timeout=20)
+                capture_output=True, text=True, timeout=20, **config.SUBPROCESS_FLAGS)
             j = json.loads(out.stdout or "{}")
             stream = (j.get("streams") or [{}])[0]
             width, height = int(stream.get("width") or 0), int(stream.get("height") or 0)
@@ -118,7 +118,7 @@ class MediaLibrary:
             tmp = self.cache_dir / f"{key}.tmp.jpg"
             for command in attempts(tmp):
                 try:
-                    subprocess.run(command, capture_output=True, timeout=40)
+                    subprocess.run(command, capture_output=True, timeout=40, **config.SUBPROCESS_FLAGS)
                 except (subprocess.SubprocessError, OSError):
                     continue
                 if tmp.exists() and tmp.stat().st_size > 0:
@@ -171,7 +171,7 @@ class MediaLibrary:
         try:
             out = subprocess.run(
                 [self.ffprobe, "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(path)],
-                capture_output=True, text=True, timeout=20)
+                capture_output=True, text=True, timeout=20, **config.SUBPROCESS_FLAGS)
             j = json.loads(out.stdout or "{}")
         except (ValueError, subprocess.SubprocessError, OSError):
             j = {}

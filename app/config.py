@@ -19,6 +19,8 @@ import os
 import re
 import secrets
 import shutil
+import subprocess
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -76,8 +78,56 @@ ROOT_COOKIE = "fl_root"        # cookie du dossier d'entrée choisi sur la page 
 # =====================================================================================================
 # Outils externes
 # =====================================================================================================
-FFMPEG = shutil.which("ffmpeg")
-FFPROBE = shutil.which("ffprobe")
+# Options de sous-processus : sous Windows, pas de fenêtre de console qui clignote à chaque appel de ffmpeg / ffprobe.
+SUBPROCESS_FLAGS = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)} if os.name == "nt" else {}
+
+
+def _tool_dirs(windows=None):
+    """Dossiers où chercher ffmpeg / ffprobe quand ils ne sont pas dans le PATH (installations courantes par système)."""
+    dirs = [HERE / "ffmpeg" / "bin", HERE / "ffmpeg", HERE / "bin"]               # version « portable » posée à côté de server.py
+    env_ = os.environ
+    home = Path.home()
+    if os.name == "nt" if windows is None else windows:
+        local = Path(env_.get("LOCALAPPDATA") or home / "AppData" / "Local")
+        dirs += [local / "Microsoft" / "WinGet" / "Links",                       # winget install Gyan.FFmpeg
+                 Path(env_.get("ProgramData", r"C:\ProgramData")) / "chocolatey" / "bin",   # choco install ffmpeg
+                 home / "scoop" / "shims", home / "scoop" / "apps" / "ffmpeg" / "current" / "bin",   # scoop install ffmpeg
+                 Path(r"C:\ffmpeg\bin"), Path(env_.get("ProgramFiles", r"C:\Program Files")) / "ffmpeg" / "bin"]
+        packages = local / "Microsoft" / "WinGet" / "Packages"
+        try:
+            dirs += sorted(packages.glob("*FFmpeg*/**/bin"))
+        except OSError:
+            pass
+    else:
+        dirs += [Path("/opt/homebrew/bin"), Path("/usr/local/bin"), Path("/usr/bin"), Path("/snap/bin")]
+    return dirs
+
+
+def find_tool(name, override=""):
+    """Chemin de l'exécutable `name` (ffmpeg, ffprobe) ou None : réglage explicite (fichier ou dossier), PATH, puis dossiers usuels.
+    ffprobe est aussi cherché à côté de ffmpeg (les deux sont livrés ensemble)."""
+    if override:
+        candidate = Path(override).expanduser()
+        if candidate.is_dir():
+            candidate = candidate / name
+        found = shutil.which(str(candidate)) or (str(candidate) if candidate.is_file() else None)
+        if found:
+            return found
+    found = shutil.which(name)
+    if found:
+        return found
+    exe = name + (".exe" if os.name == "nt" else "")
+    for folder in _tool_dirs():
+        try:
+            if (folder / exe).is_file():
+                return str(folder / exe)
+        except OSError:
+            continue
+    return None
+
+
+FFMPEG = find_tool("ffmpeg")
+FFPROBE = find_tool("ffprobe")
 
 
 # =====================================================================================================
@@ -338,7 +388,7 @@ def parse_flag(raw, default, name="option"):
 
 def load(root, port, readonly=False, env_file=None, pdfjs=None):
     """Renseigne toute la configuration : dossier courant (ou None), port, .env, chemins, mots de passe, jeton, limites, pdf.js."""
-    global ROOT, ROOT_ID, PORT, READONLY, TOKEN, PASSWORD, DASH_PASSWORD, ENV_PATH, PDFJS_DIR, DISKS, MAX_UPLOAD, TRASH, TRASH_DAYS
+    global ROOT, ROOT_ID, PORT, READONLY, TOKEN, PASSWORD, DASH_PASSWORD, ENV_PATH, PDFJS_DIR, DISKS, MAX_UPLOAD, TRASH, TRASH_DAYS, FFMPEG, FFPROBE
     PORT = port
     READONLY = bool(readonly)
     ENV_PATH = Path(env_file or os.environ.get("BIBLIO_ENV") or HERE / ".env").expanduser().resolve()
@@ -360,6 +410,11 @@ def load(root, port, readonly=False, env_file=None, pdfjs=None):
         TRASH_DAYS = 0
         print("Attention : BIBLIO_TRASH_DAYS invalide, la corbeille ne sera pas vidée automatiquement.")
     PDFJS_DIR = find_pdfjs(pdfjs)
+    FFMPEG = find_tool("ffmpeg", env.get("BIBLIO_FFMPEG"))
+    FFPROBE = find_tool("ffprobe", env.get("BIBLIO_FFPROBE") or (str(Path(FFMPEG).parent) if FFMPEG else ""))
+    media_module = sys.modules.get("app.media")           # la bibliothèque de médias est créée à l'import : on lui donne les outils trouvés
+    if media_module is not None:
+        media_module.media.ffmpeg, media_module.media.ffprobe = FFMPEG, FFPROBE
 
 
 # =====================================================================================================

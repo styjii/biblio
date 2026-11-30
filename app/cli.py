@@ -3,6 +3,7 @@
 import argparse
 import os
 import signal
+import sys
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
@@ -11,6 +12,19 @@ from app.devices import monitor
 from app.handler import FileHandler
 from app.playback import playback
 from app.utils import fmt_size, lan_ips
+
+
+def ffmpeg_hint():
+    """Commande d'installation de ffmpeg adaptée au système, et réglage du .env si l'outil est déjà installé ailleurs."""
+    if os.name == "nt":
+        how = "winget install Gyan.FFmpeg, puis relancer le terminal"
+    elif sys.platform == "darwin":
+        how = "brew install ffmpeg"
+    elif os.environ.get("TERMUX_VERSION"):
+        how = "pkg install ffmpeg"
+    else:
+        how = "sudo apt install ffmpeg"
+    return f"{how} ; ou BIBLIO_FFMPEG=chemin dans le .env"
 
 
 class Application:
@@ -70,7 +84,9 @@ class Application:
         if not config.BUNDLE.is_file():
             print(f"Attention : {config.BUNDLE.name} introuvable à côté de server.py, la lecture et l'édition de texte ne fonctionneront pas.")
         if not config.FFMPEG:
-            print("ffmpeg introuvable : pas de miniatures ni de durées pour les vidéos (sudo apt install ffmpeg).")
+            print(f"ffmpeg introuvable : pas de miniatures ni de durées pour les vidéos ({ffmpeg_hint()}).")
+        elif not config.FFPROBE:
+            print("ffprobe introuvable (livré avec ffmpeg) : pas de durées pour les vidéos. Réglage possible : BIBLIO_FFPROBE dans le .env.")
         if config.PDFJS_DIR is None:
             print("pdf.js introuvable : les PDF s'ouvriront avec le lecteur du navigateur (voir l'option --pdfjs).")
 
