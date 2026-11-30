@@ -1,7 +1,10 @@
 """Informations système du tableau de bord : mémoire et disques."""
 
 import os
+import re
 import shutil
+import subprocess
+import sys
 import threading
 import time
 
@@ -13,32 +16,123 @@ class SystemInfo:
     """Mémoire de l'appareil et capacité des disques configurés (BIBLIO_DISKS)."""
 
     @staticmethod
-    def memory():
-        """Mémoire de l'appareil (octets) ou None. « Libre » = mémoire disponible (MemAvailable : cache
-        récupérable inclus), et non le seul MemFree, toujours très bas sous Linux."""
-        total = avail = None
+    def _mem_linux():
+        """(total, disponible) lus dans /proc/meminfo (Linux, Android/Termux), ou None."""
+        info = {}
         try:
-            info = {}
             with open("/proc/meminfo", encoding="ascii", errors="replace") as f:
                 for line in f:
                     key, _, rest = line.partition(":")
                     parts = rest.split()
                     if parts and parts[0].isdigit():
                         info[key] = int(parts[0]) * 1024      # valeurs en Kio
-            total = info.get("MemTotal")
-            avail = info.get("MemAvailable")
-            if avail is None and total:                       # très vieux noyaux
-                avail = info.get("MemFree", 0) + info.get("Buffers", 0) + info.get("Cached", 0)
         except OSError:
-            pass
-        if not total:
-            try:
-                page = os.sysconf("SC_PAGE_SIZE")
-                total = page * os.sysconf("SC_PHYS_PAGES")
-                avail = page * os.sysconf("SC_AVPHYS_PAGES")
-            except (ValueError, OSError, AttributeError):
+            return None
+        total = info.get("MemTotal")
+        avail = info.get("MemAvailable")
+        if avail is None and total:                           # très vieux noyaux
+            avail = info.get("MemFree", 0) + info.get("Buffers", 0) + info.get("Cached", 0)
+        return (total, avail) if total and avail is not None else None
+
+    @staticmethod
+    def _mem_windows():
+        """(total, disponible) via GlobalMemoryStatusEx (Windows, bibliothèque standard : ctypes), ou None."""
+        if os.name != "nt":
+            return None
+        try:
+            import ctypes
+
+            class MemoryStatus(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                            ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("sullAvailExtendedVirtual", ctypes.c_ulonglong)]
+
+            status = MemoryStatus()
+            status.dwLength = ctypes.sizeof(MemoryStatus)
+            if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
                 return None
-        if not total or avail is None:
+            return int(status.ullTotalPhys), int(status.ullAvailPhys)
+        except (OSError, AttributeError, ValueError):
+            return None
+
+    @staticmethod
+    def _run(*cmd):
+        """Sortie texte d'une commande système (2 s maximum), ou chaîne vide."""
+        try:
+            return subprocess.run(cmd, capture_output=True, text=True, timeout=2, check=False).stdout
+        except (OSError, subprocess.SubprocessError):
+            return ""
+
+    @classmethod
+    def _mem_macos(cls):
+        """(total, disponible) via sysctl et vm_stat (macOS) : libre + inactif + spéculatif + purgeable."""
+        if sys.platform != "darwin":
+            return None
+        total = cls._run("sysctl", "-n", "hw.memsize").strip()
+        out = cls._run("vm_stat")
+        if not total.isdigit() or not out:
+            return None
+        page = 4096
+        m = re.search(r"page size of (\d+) bytes", out)
+        if m:
+            page = int(m.group(1))
+        pages = {}
+        for line in out.splitlines():
+            key, _, val = line.partition(":")
+            val = val.strip().rstrip(".")
+            if val.isdigit():
+                pages[key.strip().lower()] = int(val)
+        free = sum(pages.get(k, 0) for k in ("pages free", "pages inactive", "pages speculative", "pages purgeable"))
+        return int(total), free * page
+
+    @classmethod
+    def _mem_bsd(cls):
+        """(total, disponible) via sysctl (FreeBSD, OpenBSD, NetBSD…), ou None."""
+        if "bsd" not in sys.platform:
+            return None
+        total = cls._run("sysctl", "-n", "hw.physmem").strip()
+        page = cls._run("sysctl", "-n", "hw.pagesize").strip()
+        free = cls._run("sysctl", "-n", "vm.stats.vm.v_free_count").strip()
+        inactive = cls._run("sysctl", "-n", "vm.stats.vm.v_inactive_count").strip() or "0"
+        if total.isdigit() and page.isdigit() and free.isdigit() and inactive.isdigit():
+            return int(total), (int(free) + int(inactive)) * int(page)
+        return None
+
+    @staticmethod
+    def _mem_sysconf():
+        """(total, disponible) via sysconf (Unix) : repli, ne tient pas compte du cache récupérable."""
+        try:
+            page = os.sysconf("SC_PAGE_SIZE")
+            return page * os.sysconf("SC_PHYS_PAGES"), page * os.sysconf("SC_AVPHYS_PAGES")
+        except (ValueError, OSError, AttributeError):
+            return None
+
+    @staticmethod
+    def _mem_psutil():
+        """(total, disponible) via psutil s'il est installé (dernier recours, toutes plateformes), ou None."""
+        try:
+            import psutil
+            vm = psutil.virtual_memory()
+            return int(vm.total), int(vm.available)
+        except Exception:                                      # absent, ou plateforme non prise en charge
+            return None
+
+    @classmethod
+    def memory(cls):
+        """Mémoire de l'appareil (octets) ou None. « Libre » = mémoire disponible (cache récupérable inclus) :
+        MemAvailable sous Linux, GlobalMemoryStatusEx sous Windows, vm_stat sous macOS, sysctl sous BSD.
+        Chaque lecteur est essayé tour à tour : le premier qui répond l'emporte."""
+        for reader in (cls._mem_linux, cls._mem_windows, cls._mem_macos, cls._mem_bsd, cls._mem_sysconf, cls._mem_psutil):
+            try:
+                result = reader()
+            except Exception:                                  # un lecteur défaillant ne doit jamais casser la page
+                result = None
+            if result and result[0] and result[1] is not None:
+                total, avail = result
+                break
+        else:
             return None
         avail = max(0, min(avail, total))
         used = total - avail
