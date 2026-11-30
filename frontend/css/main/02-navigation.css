@@ -52,6 +52,7 @@ body:not(.show-hidden) .dot{display:none}
 .ico.image{background:var(--t3s); color:var(--t3)}
 .ico.pdf{background:var(--red-soft); color:var(--red)}
 .ico.text,.ico.binary{background:var(--gray-soft); color:var(--muted)}
+.ico.text{flex:0 0 auto}                          /* la classe « text » de la tuile ne doit pas hériter de .text (colonne de texte, flex:1) */
 .text{flex:1; min-width:0}
 .name{font-weight:600; font-size:15px; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
 .sub{font-size:12.5px; color:var(--muted); margin-top:2px}

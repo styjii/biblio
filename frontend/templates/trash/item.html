@@ -1,0 +1,8 @@
+<div class='titem' data-id='{{ id }}' data-name='{{ key }}' title='{{ title }}'>
+  <span class='ico {{ cls }}'>{{ icon_svg }}</span>
+  <span class='text'><span class='name'>{{ name }}</span><span class='sub'>{{ when }} · {{ where }}</span></span>
+  <span class='tact'>
+    <button class='pill sm' type='button' data-act='restore'>{{ restore_icon }}<span>Restaurer</span></button>
+    <button class='pill sm' type='button' data-act='purge' data-label='Supprimer'>{{ purge_icon }}<span>Supprimer</span></button>
+  </span>
+</div>

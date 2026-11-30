@@ -1,0 +1,19 @@
+/* ---------- Corbeille (page /trash) ---------- */
+#trash .toolrow{margin-top:18px; min-height:0}
+#trash .toolrow:empty{display:none}
+.tnote{margin:16px 0 0; padding:12px 16px; border-radius:var(--r-md); font-size:14px; color:var(--muted); background:var(--surface); border:1px solid var(--border)}
+#trerr{margin-top:12px}
+.tlist{display:flex; flex-direction:column; gap:10px; margin-top:20px}
+.titem{
+  display:flex; align-items:center; gap:14px; padding:12px 16px; border-radius:var(--r-lg);
+  background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow); transition:border-color .2s,box-shadow .2s;
+}
+.titem:hover{border-color:var(--accent); box-shadow:var(--shadow-hover)}
+.titem .sub{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.tact{display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; flex-shrink:0}
+.tact .pill.danger,#tr-empty.danger{background:var(--red); border-color:var(--red); color:#fff}
+@media(max-width:700px){
+  .titem{flex-wrap:wrap}
+  .titem .text{flex:1 1 calc(100% - 70px)}
+  .tact{width:100%; justify-content:flex-start}
+}

@@ -85,7 +85,9 @@ class ItemMenu {
   }
 
   #title(key, item) {
-    return key === 'fav' && item.hasAttribute('data-fav-on') ? 'Retirer des favoris' : ItemMenu.OPTIONS[key].t;
+    if (key === 'fav' && item.hasAttribute('data-fav-on')) return 'Retirer des favoris';
+    if (key === 'del' && cfg.trash) return 'Mettre à la corbeille';
+    return ItemMenu.OPTIONS[key].t;
   }
 
   #locked(key) {
@@ -129,7 +131,7 @@ class ItemMenu {
 
   #render(key, f, item) {
     const option = ItemMenu.OPTIONS[key];
-    const description = this.#locked(key) ? 'Accès verrouillé' : option.d;
+    const description = this.#locked(key) ? 'Accès verrouillé' : (key === 'del' && cfg.trash ? 'Restaurable depuis la corbeille' : option.d);
     const attribute = key === 'edit' ? ' data-edt="1"' : option.attr ? ` ${option.attr}="1"` : '';
     return `<a class="opt${option.danger ? ' danger' : ''}"${attribute} href="${option.u ? option.u(f) : '#'}"><span class="ico back">${ICO[option.ic]}</span><span class="text"><span class="name">${escapeHtml(this.#title(key, item))}</span><div class="sub">${escapeHtml(description)}</div></span><span class="go">${ICO.chevron}</span></a>`;
   }

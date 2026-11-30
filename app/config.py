@@ -50,6 +50,9 @@ PASSWORD = ""        # BIBLIO_PASSWORD (.env) : vide = suppression, renommage et
 DASH_PASSWORD = ""   # BIBLIO_DASHBOARD_PASSWORD (.env), à défaut BIBLIO_PASSWORD : vide = tableau de bord désactivé
 ENV_PATH = None      # fichier .env (jeton, mot de passe)
 PDFJS_DIR = None     # dossier contenant legacy/web/viewer.html (pdf.js), s'il est trouvé
+TRASH = True         # BIBLIO_TRASH (.env) : « 1 » (défaut) = la suppression déplace vers la corbeille ; « 0 » = suppression définitive
+TRASH_DAYS = 0       # BIBLIO_TRASH_DAYS (.env) : jours de conservation avant vidage automatique (0 = jamais)
+TRASH_DIR = ".corbeille"   # dossier caché, à la racine de chaque dossier d'entrée, qui contient la corbeille de ce dossier
 DISKS = []           # BIBLIO_DISKS=chemin=Nom;chemin=Nom (au moins un chemin, ou un dossier passé en argument)
 
 # =====================================================================================================
@@ -320,9 +323,22 @@ def find_pdfjs(cli=None):
     return None
 
 
+def parse_flag(raw, default, name="option"):
+    """Interrupteur du .env : 1 / true / oui / on / activé  ->  True ; 0 / false / non / off / désactivé  ->  False ; vide  ->  `default`."""
+    value = (raw or "").strip().casefold()
+    if not value:
+        return default
+    if value in ("1", "true", "yes", "oui", "on", "activé", "active", "activée"):
+        return True
+    if value in ("0", "false", "no", "non", "off", "désactivé", "desactive", "désactivée"):
+        return False
+    print(f"Attention : {name} = « {raw} » n'est pas reconnu (1 ou 0), valeur par défaut utilisée.")
+    return default
+
+
 def load(root, port, readonly=False, env_file=None, pdfjs=None):
     """Renseigne toute la configuration : dossier courant (ou None), port, .env, chemins, mots de passe, jeton, limites, pdf.js."""
-    global ROOT, ROOT_ID, PORT, READONLY, TOKEN, PASSWORD, DASH_PASSWORD, ENV_PATH, PDFJS_DIR, DISKS, MAX_UPLOAD
+    global ROOT, ROOT_ID, PORT, READONLY, TOKEN, PASSWORD, DASH_PASSWORD, ENV_PATH, PDFJS_DIR, DISKS, MAX_UPLOAD, TRASH, TRASH_DAYS
     PORT = port
     READONLY = bool(readonly)
     ENV_PATH = Path(env_file or os.environ.get("BIBLIO_ENV") or HERE / ".env").expanduser().resolve()
@@ -337,6 +353,12 @@ def load(root, port, readonly=False, env_file=None, pdfjs=None):
         MAX_UPLOAD = max(0, int(env.get("BIBLIO_MAX_UPLOAD_MB") or 4096)) * 1024 * 1024
     except ValueError:
         print("Attention : BIBLIO_MAX_UPLOAD_MB invalide, valeur par défaut (4096 Mo) utilisée.")
+    TRASH = parse_flag(env.get("BIBLIO_TRASH"), True, "BIBLIO_TRASH")
+    try:
+        TRASH_DAYS = max(0, int(env.get("BIBLIO_TRASH_DAYS") or 0))
+    except ValueError:
+        TRASH_DAYS = 0
+        print("Attention : BIBLIO_TRASH_DAYS invalide, la corbeille ne sera pas vidée automatiquement.")
     PDFJS_DIR = find_pdfjs(pdfjs)
 
 
@@ -484,6 +506,8 @@ class PathGuard:
         except ValueError:
             return None
         if self.is_env_file(p):
+            return None
+        if p.relative_to(root).parts[:1] == (TRASH_DIR,):      # la corbeille se lit et se vide par ses propres routes (app/trash.py)
             return None
         return p
 

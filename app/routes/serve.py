@@ -78,6 +78,8 @@ class ServeRoutes(BaseHandler):
                              allowZip64=True, strict_timestamps=False) as zf:
             for dirpath, dirnames, filenames in os.walk(p):     # les raccourcis vers des dossiers ne sont pas suivis
                 dirnames.sort(key=str.casefold)
+                if Path(dirpath) == config.library.current.path and config.TRASH_DIR in dirnames:
+                    dirnames.remove(config.TRASH_DIR)             # la corbeille n'est pas archivée avec le dossier d'entrée
                 here = Path(dirpath)
                 arc_dir = Path(top, *here.relative_to(p).parts).as_posix()
                 if not dirnames and not filenames:

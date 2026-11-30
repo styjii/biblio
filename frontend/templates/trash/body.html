@@ -1,0 +1,8 @@
+{# Page de la corbeille : bannière, avis, bouton « Vider », liste. `notice` : avis HTML ; `empty_button` : bouton ou vide. #}
+<main id='trash'>
+  {{ hero }}
+  {{ notice }}
+  <div class='toolrow'>{{ empty_button }}</div>
+  <div id='trerr' class='err' role='alert'></div>
+  {{ content }}
+</main>

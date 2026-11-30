@@ -38,6 +38,7 @@ HOVER_PREVIEW_JS = asset("js/hover-preview.js")
 LOCK_JS = asset("js/lock.js")
 # Coque (barre latérale) : tiroir mobile, favoris mémorisés dans le navigateur
 SHELL_JS = asset("js/shell.js")
+TRASH_JS = asset("js/trash.js")
 
 # Feuille de style commune
 CSS = asset("css/main")

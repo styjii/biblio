@@ -97,6 +97,8 @@ def list_dir(current):
         entries = sorted(current.iterdir(), key=natural_key)
     except (PermissionError, OSError):
         return None, None
+    if current == config.library.current.path:                     # la corbeille du dossier d'entrée n'est pas un dossier comme les autres
+        entries = [p for p in entries if p.name != config.TRASH_DIR]
     folders = [p for p in entries if p.is_dir()]  # is_dir() suit les liens symboliques
     files = [p for p in entries if p.is_file() and not config.paths.is_env_file(p)]
     return folders, files

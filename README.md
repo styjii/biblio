@@ -29,6 +29,7 @@ de compilation du front-end.
 
 | Domaine | Ce que fait Biblio |
 |---|---|
+| Corbeille (`/trash`) | Éléments supprimés du dossier d'entrée actif : restaurer, supprimer définitivement, vider (cadenas requis) |
 | Accueil | Choix du dossier d'entrée (dossier courant et disques du `.env`), fichiers récents, dossiers populaires, favoris (mémorisés dans le navigateur), lecteur multimédia local (glisser-déposer, sans envoi au serveur) |
 | Navigation | Dossiers et fichiers en cartes, fil d'Ariane, recherche dans le dossier, filtres par catégorie, modes d'affichage (grandes icônes, liste, détails…), tri (nom, date, taille, durée, type), miniatures des vidéos |
 | Texte et code | Lecture et édition avec CodeMirror, mode Vim, numéros de ligne, retour à la ligne, taille du texte réglable |
@@ -142,8 +143,11 @@ fichier.
 
 | Variable | Rôle | Défaut |
 |---|---|---|
+| _Modèle_ | Le fichier `.env.example` liste toutes les options, commentées : `cp .env.example .env && chmod 600 .env`, puis adapte-le | |
 | `BIBLIO_TOKEN` | Jeton d'accès (lien `?token=…`). Absent : généré et écrit dans le `.env` au premier démarrage | généré |
 | `BIBLIO_PASSWORD` | Mot de passe du cadenas : renommer, supprimer, envoyer des fichiers. Absent ou vide : ces actions sont désactivées | aucun |
+| `BIBLIO_TRASH` | Corbeille : `1` (défaut) = « supprimer » déplace l'élément dans la corbeille, restaurable ; `0` = suppression définitive immédiate | `1` |
+| `BIBLIO_TRASH_DAYS` | Jours de conservation avant vidage automatique de la corbeille (`0` = jamais) | `0` |
 | `BIBLIO_MAX_UPLOAD_MB` | Taille maximale d'un fichier envoyé, en Mo (`0` = illimitée) | `4096` |
 | `BIBLIO_DASHBOARD_PASSWORD` | Mot de passe du tableau de bord. Absent : `BIBLIO_PASSWORD` est utilisé ; sans aucun des deux, le tableau de bord est désactivé | `BIBLIO_PASSWORD` |
 | `BIBLIO_DISKS` | Dossiers d'entrée, `chemin=Nom` séparés par des points-virgules : autant que voulu, **au moins un** (ou un dossier passé en argument), chacun avec un nom explicite. Page d'accueil et tableau de bord | aucun |
@@ -545,3 +549,21 @@ Les composants tiers fournis avec le projet restent soumis à leur propre licenc
 |---|---|---|
 | [pdf.js](https://mozilla.github.io/pdf.js/) 4.10 (`legacy/`) | Visionneuse PDF | Apache 2.0 (`legacy/LICENSE`) |
 | [CodeMirror](https://codemirror.net/) et son mode Vim (`editor.bundle.js`) | Éditeur de texte | licences d'origine de ces projets |
+
+
+## Corbeille
+
+Réglage `BIBLIO_TRASH` du `.env` (activée par défaut ; `BIBLIO_TRASH=0` la désactive). Quand elle est active, « Supprimer » déplace le fichier,
+le dossier (avec son contenu) ou le raccourci dans la corbeille au lieu de l'effacer.
+
+- **Un dossier caché par dossier d'entrée** : `<dossier d'entrée>/.corbeille/`, sur le même volume, donc le déplacement est instantané même
+  pour un gros dossier. Chaque élément y devient `<id>` (l'élément) et `<id>.json` (nom, chemin et date d'origine).
+- **Page `/trash`** (entrée « Corbeille » de la barre latérale, avec le nombre d'éléments) : **Restaurer** remet l'élément à son
+  emplacement d'origine (dossiers parents recréés ; si le nom est pris, il devient « nom (restauré).ext »), **Supprimer** l'efface pour de bon,
+  **Vider la corbeille** efface tout. Les actions demandent le cadenas ; la suppression définitive se confirme par un second clic.
+- **Invisible ailleurs** : `.corbeille` n'apparaît ni dans la liste (même avec « Fichiers cachés »), ni dans les archives ZIP, et aucune route
+  de lecture, d'édition ou de suppression ne peut l'atteindre.
+- `BIBLIO_TRASH_DAYS=30` vide automatiquement les éléments de plus de 30 jours (au passage sur la page ou à chaque suppression).
+- Avec `BIBLIO_TRASH=0`, les suppressions redeviennent définitives ; les éléments déjà dans la corbeille restent restaurables
+  (l'entrée « Corbeille » reste visible tant qu'il en reste).
+- Les positions de lecture mémorisées d'un élément supprimé sont oubliées ; elles ne reviennent pas à la restauration.

@@ -1,0 +1,150 @@
+diff -ruN -x __pycache__ t/.env.example b/.env.example
+--- t/.env.example	1970-01-01 00:00:00.000000000 +0000
++++ b/.env.example	2026-11-30 01:28:04.000000000 +0000
+@@ -0,0 +1,47 @@
++# =====================================================================================================
++# Ma bibliothèque : exemple de configuration.
++# Copie ce fichier en « .env » (à côté de server.py, ou ailleurs avec -e / BIBLIO_ENV), puis adapte-le :
++#     cp .env.example .env && chmod 600 .env
++# Le .env contient le jeton d'accès et les mots de passe : ne le partage pas, ne le versionne pas
++# (le .gitignore du projet l'ignore déjà). Une ligne = CLE=valeur ; « # » = commentaire ; guillemets facultatifs.
++# Une variable d'environnement de même nom l'emporte sur le .env.
++# =====================================================================================================
++
++# ---------- Dossiers d'entrée (page d'accueil) ----------
++# Au moins un chemin ici, ou un dossier passé en argument au lancement (python3 server.py /mon/dossier).
++# Format : chemin=Nom, séparés par des points-virgules ; chaque chemin doit avoir un nom explicite.
++# Un chemin introuvable (disque non monté) reste affiché sur l'accueil, mais grisé.
++BIBLIO_DISKS=/home/utilisateur/Documents=Documents;/mnt/ext0=Disque externe;/sdcard=Disque interne
++
++# ---------- Accès ----------
++# Jeton d'accès : le lien à ouvrir est http://<adresse>:<port>/?token=<jeton>. Laisse vide ou supprime la ligne :
++# il est alors généré au premier démarrage et écrit ici. Choisis-en un long et aléatoire (python3 -c "import secrets; print(secrets.token_urlsafe(32))").
++BIBLIO_TOKEN=
++
++# Mot de passe du cadenas : renommer, supprimer, envoyer et éditer des fichiers, restaurer ou vider la corbeille.
++# Absent ou vide : toutes ces actions sont désactivées (bibliothèque en lecture seule de fait).
++BIBLIO_PASSWORD=change-moi
++
++# Mot de passe du tableau de bord. Absent : BIBLIO_PASSWORD est utilisé ; sans aucun des deux, le tableau de bord est désactivé.
++# BIBLIO_DASHBOARD_PASSWORD=change-moi-aussi
++
++# ---------- Corbeille ----------
++# 1 (défaut) : « Supprimer » déplace l'élément dans <dossier d'entrée>/.corbeille, restaurable depuis la page « Corbeille ».
++# 0 : suppression définitive immédiate. Valeurs acceptées : 1/0, true/false, oui/non, on/off.
++BIBLIO_TRASH=1
++
++# Jours de conservation avant le vidage automatique de la corbeille. 0 (défaut) : jamais.
++BIBLIO_TRASH_DAYS=0
++
++# ---------- Envois ----------
++# Taille maximale d'un fichier envoyé, en Mo. 0 : illimitée. Défaut : 4096.
++BIBLIO_MAX_UPLOAD_MB=4096
++
++# =====================================================================================================
++# Variables lues dans l'ENVIRONNEMENT uniquement (pas dans ce fichier) : à définir avant le lancement.
++#     BIBLIO_PORT=8088 BIBLIO_DOCS=/mon/dossier python3 server.py
++#   BIBLIO_PORT    Port d'écoute (défaut 8088) ; équivalent de -p / --port.
++#   BIBLIO_DOCS    Dossier courant quand aucun n'est passé en argument.
++#   BIBLIO_ENV     Chemin du fichier .env à utiliser ; équivalent de -e / --env.
++#   BIBLIO_PDFJS   Dossier contenant legacy/web/viewer.html (pdf.js) ; équivalent de -j / --pdfjs.
++# =====================================================================================================
+diff -ruN -x __pycache__ t/README.md b/README.md
+--- t/README.md	2026-11-30 01:22:00.189330305 +0000
++++ b/README.md	2026-11-30 01:28:13.000000000 +0000
+@@ -143,6 +143,7 @@
+ 
+ | Variable | Rôle | Défaut |
+ |---|---|---|
++| _Modèle_ | Le fichier `.env.example` liste toutes les options, commentées : `cp .env.example .env && chmod 600 .env`, puis adapte-le | |
+ | `BIBLIO_TOKEN` | Jeton d'accès (lien `?token=…`). Absent : généré et écrit dans le `.env` au premier démarrage | généré |
+ | `BIBLIO_PASSWORD` | Mot de passe du cadenas : renommer, supprimer, envoyer des fichiers. Absent ou vide : ces actions sont désactivées | aucun |
+ | `BIBLIO_TRASH` | Corbeille : `1` (défaut) = « supprimer » déplace l'élément dans la corbeille, restaurable ; `0` = suppression définitive immédiate | `1` |
+diff -ruN -x __pycache__ t/tests/test_env_example.py b/tests/test_env_example.py
+--- t/tests/test_env_example.py	1970-01-01 00:00:00.000000000 +0000
++++ b/tests/test_env_example.py	2026-11-30 01:28:04.000000000 +0000
+@@ -0,0 +1,84 @@
++"""Le .env.example livré reste valide : toutes ses clés sont connues, ses valeurs sont lisibles et le serveur démarre avec."""
++import http.client
++import os
++import re
++import subprocess
++import sys
++import tempfile
++import time
++import unittest
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++sys.path.insert(0, str(ROOT))
++
++from app.config import EnvFile, parse_disks, parse_flag  # noqa: E402
++
++# clés lues dans le .env (EnvFile.get) ; les autres (PORT, DOCS, ENV, PDFJS) ne viennent que de l'environnement
++FILE_KEYS = {"BIBLIO_DISKS", "BIBLIO_TOKEN", "BIBLIO_PASSWORD", "BIBLIO_DASHBOARD_PASSWORD", "BIBLIO_TRASH", "BIBLIO_TRASH_DAYS",
++             "BIBLIO_MAX_UPLOAD_MB"}
++ENV_ONLY = {"BIBLIO_PORT", "BIBLIO_DOCS", "BIBLIO_ENV", "BIBLIO_PDFJS"}
++EXAMPLE = ROOT / ".env.example"
++
++
++class EnvExampleTests(unittest.TestCase):
++    def test_cles_connues_et_valeurs_valides(self):
++        text = EXAMPLE.read_text(encoding="utf-8")
++        values = EnvFile.read(EXAMPLE)
++        self.assertTrue(values, "aucune clé active")
++        self.assertLessEqual(set(values), FILE_KEYS)
++        # toute clé citée (active ou en commentaire) est une clé que le programme lit vraiment
++        mentioned = set(re.findall(r"BIBLIO_[A-Z_]+", text))
++        self.assertLessEqual(mentioned, FILE_KEYS | ENV_ONLY)
++        # chaque clé lue dans le .env y est documentée
++        self.assertTrue(FILE_KEYS <= mentioned, FILE_KEYS - mentioned)
++        self.assertEqual(len(parse_disks(values["BIBLIO_DISKS"])), 3)
++        self.assertTrue(parse_flag(values["BIBLIO_TRASH"], True))
++        self.assertEqual(int(values["BIBLIO_TRASH_DAYS"]), 0)
++        self.assertEqual(int(values["BIBLIO_MAX_UPLOAD_MB"]), 4096)
++
++    def test_toutes_les_options_du_projet_sont_documentees(self):
++        sources = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "app").rglob("*.py"))
++        used = set(re.findall(r"BIBLIO_[A-Z_]+", sources))
++        self.assertLessEqual(used, FILE_KEYS | ENV_ONLY | {"BIBLIO_"}, "option absente de l'exemple : " + str(used - FILE_KEYS - ENV_ONLY))
++
++    def test_le_serveur_demarre_avec_l_exemple(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            tmp = Path(tmp)
++            (tmp / "docs").mkdir()
++            (tmp / "docs" / "a.txt").write_text("a", encoding="utf-8")
++            text = EXAMPLE.read_text(encoding="utf-8")
++            text = text.replace("/home/utilisateur/Documents", str(tmp / "docs")).replace("/mnt/ext0", str(tmp / "ext")).replace("/sdcard", str(tmp / "sd"))
++            text = re.sub(r"^BIBLIO_TOKEN=.*$", "BIBLIO_TOKEN=jeton-de-test", text, flags=re.M)
++            env = tmp / "test.env"
++            env.write_text(text, encoding="utf-8")
++            env.chmod(0o600)
++            proc = subprocess.Popen([sys.executable, "server.py", "-p", "18775", "-e", str(env)], cwd=ROOT,
++                                    env=dict(os.environ, XDG_CACHE_HOME=str(tmp / "c"), XDG_CONFIG_HOME=str(tmp / "g"), HOME=str(tmp)),
++                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++            try:
++                for _ in range(60):
++                    try:
++                        conn = http.client.HTTPConnection("127.0.0.1", 18775, timeout=1)
++                        conn.request("GET", "/?token=jeton-de-test")
++                        response = conn.getresponse()
++                        body = response.read().decode("utf-8", "replace")
++                        break
++                    except OSError:
++                        time.sleep(0.25)
++                else:
++                    self.fail("le serveur ne démarre pas avec .env.example")
++                self.assertIn(response.status, (200, 302))
++                cookie = response.getheader("Set-Cookie", "").split(";")[0]
++                conn = http.client.HTTPConnection("127.0.0.1", 18775, timeout=5)
++                conn.request("GET", "/", headers={"Cookie": cookie})
++                home = conn.getresponse().read().decode("utf-8", "replace")
++                for name in ("Documents", "Disque externe", "Disque interne"):
++                    self.assertIn(name, home)
++            finally:
++                proc.terminate()
++                proc.wait(timeout=5)
++
++
++if __name__ == "__main__":
++    unittest.main()

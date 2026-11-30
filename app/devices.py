@@ -252,6 +252,8 @@ class ActivityHistory:
             return "download", arg("f") or "/"
         if path in ("/save", "/delete", "/rename"):
             return "edit", arg("f")
+        if path.startswith("/trash/"):
+            return "edit", arg("id") or "/"
         if path == "/mkdir":
             return "edit", (arg("d") + "/" + arg("to")).strip("/")
         if path == "/upload":

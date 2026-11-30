@@ -3,7 +3,7 @@
 from html import escape
 from urllib.parse import quote
 
-from app import config
+from app import config, trash
 from app.assets import BROWSE_JS, DECORATE_JS, HOVER_PREVIEW_JS, THEME_JS
 from app.filesystem import card_kind, list_dir, rel_of
 from app.icons import ICONS, icon
@@ -93,7 +93,7 @@ class BrowseRoutes(BaseHandler):
 
         cfg = {"readonly": config.READONLY, "canDelete": bool(config.PASSWORD) and not config.READONLY,
                "unlocked": "files" in config.sessions.scopes(self.dash_session_id()), "protect": bool(config.PASSWORD),
-               "maxUpload": config.MAX_UPLOAD, "folder": relative.as_posix() if relative.parts else ""}
+               "maxUpload": config.MAX_UPLOAD, "trash": trash.enabled(), "folder": relative.as_posix() if relative.parts else ""}
         icons_js = {n: icon(n, 22) for n in ICONS}
         parts.append(doc_close(f"window.FLCFG = {js_json(cfg)}; window.ICO = {js_json(icons_js)};"
                                f"{THEME_JS}{DECORATE_JS}{HOVER_PREVIEW_JS}{BROWSE_JS}", after=lock_script(), shell=True))

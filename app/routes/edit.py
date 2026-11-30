@@ -5,7 +5,7 @@ import shutil
 import stat
 from pathlib import Path
 
-from app import config
+from app import config, trash
 from app.config import MAX_SAVE
 from app.filesystem import is_binary_file, playback_key, rel_of
 from app.playback import playback
@@ -106,11 +106,15 @@ class EditRoutes(BaseHandler):
         if not os.path.lexists(p):
             self.send_json({"ok": False, "error": "Fichier introuvable"}, 404)
             return
+        to_trash = trash.enabled()           # BIBLIO_TRASH : l'élément est déplacé dans la corbeille au lieu d'être effacé
         try:
-            if p.is_dir() and not p.is_symlink():      # vrai dossier : supprimé avec tout son contenu
-                if config.paths.holds_protected(p):
-                    self.send_json({"ok": False, "error": "Ce dossier contient le serveur ou son fichier .env"}, 403)
-                    return
+            if p.is_dir() and not p.is_symlink() and config.paths.holds_protected(p):
+                self.send_json({"ok": False, "error": "Ce dossier contient le serveur ou son fichier .env"}, 403)
+                return
+            if to_trash:
+                trash.purge_expired()
+                trash.send(p)
+            elif p.is_dir() and not p.is_symlink():      # vrai dossier : supprimé avec tout son contenu
                 shutil.rmtree(p)        # ne suit pas les liens symboliques contenus dans le dossier
             else:
                 os.unlink(p)            # fichier, ou raccourci : supprime le lien et non sa cible
@@ -118,7 +122,7 @@ class EditRoutes(BaseHandler):
             self.send_json({"ok": False, "error": e.strerror or "Suppression impossible"}, 500)
             return
         playback.drop(playback_key(p))        # les positions de lecture mémorisées pour ce fichier (ou ce dossier) n'ont plus lieu d'être
-        self.send_json({"ok": True})
+        self.send_json({"ok": True, "trashed": to_trash})
 
     def route_rename(self, q):
         """POST /rename?f=<chemin>&to=<nouveau nom> ; l'accès doit être déverrouillé (comme la suppression)."""

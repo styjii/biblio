@@ -3,7 +3,7 @@
 from html import escape
 from urllib.parse import quote
 
-from app import config
+from app import config, trash
 from app.assets import CSS, ERROR_BACK_JS, LOCK_JS, SHELL_JS, THEME_INIT, THEME_JS, TRANSFER_UI_JS, TRANSFER_VERSION
 from app.icons import FAVICON, icon
 from app.sysinfo import SystemInfo
@@ -84,14 +84,16 @@ def storage_card():
 
 
 def sidebar(active=""):
-    """`active` : « home », « files » ou « dash »."""
+    """`active` : « home », « files », « trash » ou « dash »."""
     nav = "".join((
         _nav_link("/", "home", "Accueil", active == "home"),
         _nav_link("/browse", "folder", "Mes fichiers", active == "files"),
         _nav_link("/#favoris", "star", "Favoris", extra="sl-hash"),
         _nav_link("/#recents", "clock", "Récents", extra="sl-hash"),
-        _nav_link("#", "trash", "Corbeille", off=True, tag="<span class='sl-tag'>Bientôt</span>"),
     ))
+    if trash.visible():                                  # réglage BIBLIO_TRASH actif, ou éléments restant à restaurer
+        n = trash.count()
+        nav += _nav_link("/trash", "trash", "Corbeille", active == "trash", tag=f"<span class='sl-tag'>{n}</span>" if n else "")
     cats = "".join(_nav_link(f"/browse?cat={key}", ic, label, extra=f"sl-cat {cls}").replace("<a ", f"<a data-cat='{key}' ", 1)
                    for key, label, ic, cls in SIDEBAR_CATS)
     return render("layout/sidebar", nav=nav, cats=cats, storage=storage_card())

@@ -19,8 +19,12 @@ class DeleteDialog {
   ask(item) {
     this.#target = item;
     const folder = item.dataset.kind === 'folder';
-    $('del-title').textContent = folder ? 'Supprimer ce dossier ?' : 'Supprimer ce fichier ?';
-    $('del-warn').hidden = !folder;
+    // corbeille active (BIBLIO_TRASH) : l'élément est déplacé, on peut le restaurer ; sinon la suppression est définitive
+    const what = folder ? 'ce dossier' : 'ce fichier';
+    $('del-title').textContent = cfg.trash ? `Mettre ${what} à la corbeille ?` : `Supprimer ${what} ?`;
+    $('del-warn').textContent = cfg.trash ? 'Il pourra être restauré depuis la corbeille.' : (folder ? 'Le dossier et tout ce qu\'il contient seront supprimés définitivement.' : '');
+    $('del-warn').hidden = !cfg.trash && !folder;
+    $('delok-label').textContent = cfg.trash ? 'Mettre à la corbeille' : 'Supprimer définitivement';
     $('del-locked').textContent = `Accès verrouillé : déverrouille l'accès (cadenas en haut de la page) pour supprimer ${folder ? 'ce dossier.' : 'ce fichier.'}`;
     $('del-name').textContent = item.dataset.title;
     $('delerr').textContent = '';
