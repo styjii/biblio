@@ -24,3 +24,6 @@ venv/
 *~
 .DS_Store
 Thumbs.db
+
+# FFmpeg binaries
+ffmpeg/bin/*.exe
