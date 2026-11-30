@@ -1,57 +1,69 @@
-{# Corps du tableau de bord : les zones vides sont remplies par frontend/js/dashboard/. #}
+{# Corps du tableau de bord : les zones vides sont remplies par frontend/js/dashboard/. `hero` : bannière (titre, appareil, mise à jour, cadenas). #}
 <main class='dash'>
-  <div class='dash-head'>
-    <div>
-      <h1 class='dash-title'>Tableau de bord</h1>
-      <div class='sub'>Appareil : 
-        <strong id='host'>…</strong> · 
-        <span id='upd'>chargement…</span>
-      </div>
+  {{ hero }}
+  <section class='section dsec' id='sec-mem' aria-labelledby='t-mem'>
+    <div class='sechead'>
+      <h2 id='t-mem'>Mémoire</h2>
     </div>
-    <button id='lock' class='pill' type='button'>{{ icon lock 16 }}Verrouiller</button>
-  </div>
-  <section class='section'>
-    <h2>Mémoire</h2>
     <div id='mem'>
-      <div class='stats'>
-        <div class='stat'>
-          <div class='label'>Utilisée</div>
-          <div class='value' id='m-used'>–</div>
-        </div>
-        <div class='stat'>
-          <div class='label'>Libre</div>
-          <div class='value' id='m-free'>–</div>
-        </div>
-        <div class='stat'>
-          <div class='label'>Totale</div>
-          <div class='value' id='m-total'>–</div>
-        </div>
-        <div class='stat wide'>
-          <div class='label'>Utilisation de la mémoire</div>
-          <div class='value' id='m-pct-val'>–</div>
-          <div class='meter'>
-            <span id='meter-bar'></span>
+      <div class='stats kpis'>
+        <div class='stat kpi k-blue'>
+          <span class='kico'>{{ icon box 24 }}</span>
+          <div class='kbody'>
+            <div class='label'>Utilisée</div>
+            <div class='value' id='m-used'>–</div>
           </div>
-          <div class='sub' id='m-pct'></div>
+        </div>
+        <div class='stat kpi k-green'>
+          <span class='kico'>{{ icon drive 24 }}</span>
+          <div class='kbody'>
+            <div class='label'>Libre</div>
+            <div class='value' id='m-free'>–</div>
+          </div>
+        </div>
+        <div class='stat kpi k-violet'>
+          <span class='kico'>{{ icon gauge 24 }}</span>
+          <div class='kbody'>
+            <div class='label'>Totale</div>
+            <div class='value' id='m-total'>–</div>
+          </div>
+        </div>
+        <div class='stat wide gauge'>
+          <div class='gring'>
+            <div class='value' id='m-pct-val'>–</div>
+          </div>
+          <div class='gauge-body'>
+            <div class='label'>Utilisation de la mémoire</div>
+            <div class='meter'>
+              <span id='meter-bar'></span>
+            </div>
+            <div class='sub' id='m-pct'></div>
+          </div>
         </div>
       </div>
     </div>
     <div class='empty' id='mem-na' hidden>Mémoire indisponible sur ce système.</div>
   </section>
-  <section class='section' id='disks-sec' hidden>
-    <h2>Stockage <span class='count' id='disks-count'>0</span></h2>
-    <div class='sub' id='disks-total'></div>
+  <section class='section dsec' id='disks-sec' aria-labelledby='t-disks' hidden>
+    <div class='sechead'>
+      <h2 id='t-disks'>Stockage <span class='count' id='disks-count'>0</span></h2>
+    </div>
+    <div class='sub dsub' id='disks-total'></div>
     <div class='stats disks' id='disks'></div>
   </section>
-  <section class='section'>
-    <h2>Appareils connectés 
-      <span class='count' id='n-active'>0</span>
-    </h2>
-    <div class='sub' id='dev-sub'></div>
-    <div class='list' id='devices' style='margin-top:12px'></div>
+  <section class='section dsec' id='sec-dev' aria-labelledby='t-dev'>
+    <div class='sechead'>
+      <h2 id='t-dev'>Appareils connectés 
+        <span class='count' id='n-active'>0</span>
+      </h2>
+    </div>
+    <div class='sub dsub' id='dev-sub'></div>
+    <div class='list devs' id='devices'></div>
   </section>
-  <section class='section' id='hist'>
-    <h2>Historique et analyse</h2>
+  <section class='section dsec' id='hist' aria-labelledby='t-hist'>
+    <div class='sechead'>
+      <h2 id='t-hist'>Historique et analyse</h2>
+    </div>
     <div class='hbar'>
       <select id='h-dev' aria-label='Appareil'>
         <option value='all'>Tous les appareils</option>
@@ -68,25 +80,23 @@
       </select>
     </div>
     <div class='empty' id='h-empty' hidden>Aucune activité enregistrée sur cette période.</div>
-    <div id='h-body' hidden>
-      <div class='hcard'>
+    <div id='h-body' class='hlayout' hidden>
+      <div class='hcard h-curvecard'>
         <h3>Activité dans le temps</h3>
         <div id='h-curve'></div>
         <div class='sub h-read' id='h-read'></div>
         <div class='h-legend' id='h-legend'></div>
       </div>
-      <div class='h-grid'>
-        <div class='hcard'>
-          <h3>Répartition</h3>
-          <div id='h-donut'></div>
-          <div class='share' id='h-share'></div>
-        </div>
-        <div class='hcard'>
-          <h3>Fichiers les plus consultés</h3>
-          <div id='h-top'></div>
-        </div>
+      <div class='hcard h-donutcard'>
+        <h3>Répartition</h3>
+        <div id='h-donut'></div>
+        <div class='share' id='h-share'></div>
       </div>
-      <div class='hcard'>
+      <div class='hcard h-topcard'>
+        <h3>Fichiers les plus consultés</h3>
+        <div id='h-top'></div>
+      </div>
+      <div class='hcard h-listcard'>
         <h3>Historique des actions</h3>
         <div class='h-list' id='h-list'></div>
       </div>

@@ -12,6 +12,7 @@ class SystemPanel {
     $('m-total').textContent = memory.total_h;
     const bar = $('meter-bar');
     bar.style.width = `${memory.percent}%`;
+    $('mem').querySelector('.gring')?.style.setProperty('--p', memory.percent);          // jauge circulaire (présentation)
     bar.className = SystemPanel.meterClass(memory.percent);
     $('m-pct-val').textContent = `${Format.percent(memory.percent)} %`;
     $('m-pct').textContent = 'Libre = mémoire disponible (cache récupérable inclus)';

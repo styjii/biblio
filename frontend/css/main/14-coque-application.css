@@ -9,7 +9,7 @@
 .sidebar{
   position:sticky; top:0; align-self:flex-start; width:var(--sw); height:100vh; height:100dvh; flex-shrink:0;
   display:flex; flex-direction:column; gap:6px; padding:22px 16px 18px; overflow-y:auto; overscroll-behavior:contain;
-  background:linear-gradient(180deg,var(--surface),var(--bg)); border-right:1px solid var(--border);
+  background:linear-gradient(180deg,var(--surface),var(--bg)); border-right:1px solid var(--border); box-shadow:1px 0 0 color-mix(in srgb,var(--accent) 12%,transparent);
 }
 .sidebar .brand{padding:0 6px 18px}
 .brand-text{display:flex; flex-direction:column; line-height:1.2; min-width:0}
@@ -23,7 +23,7 @@
 }
 .sl:hover{background:var(--accent-soft); color:var(--text)}
 .sl:active{transform:scale(.98)}
-.sl.on{color:#fff; background:var(--grad); box-shadow:0 8px 20px rgba(70,90,240,.38)}
+.sl.on{color:#fff; background:var(--grad); box-shadow:0 10px 26px rgba(70,90,240,.45),inset 0 1px 0 rgba(255,255,255,.22)}
 .sl.on:hover{color:#fff}
 .sl > span:not(.sl-tag){flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .sl .i{transition:transform .2s}
@@ -42,18 +42,26 @@
 .sl-cat.on:hover{color:var(--text)}
 .sfill{flex:1; min-height:12px}
 .storage{
-  display:flex; flex-direction:column; gap:7px; padding:14px 14px 13px; border-radius:var(--r-lg);
-  background:var(--surface-2); border:1px solid var(--border); box-shadow:var(--shadow); transition:border-color .2s,transform .2s;
+  display:grid; grid-template-columns:auto 1fr; grid-template-areas:'ring label' 'ring sub' 'ring free' 'bar bar'; align-items:center; gap:2px 14px;
+  padding:14px; border-radius:var(--r-lg); background:linear-gradient(160deg,var(--surface-2),var(--surface)); border:1px solid var(--border);
+  box-shadow:var(--shadow); transition:border-color .2s,transform .2s;
 }
 .storage:hover{border-color:var(--accent); transform:translateY(-1px)}
-.st-top{display:flex; align-items:center; gap:9px; font-size:13px; font-weight:600; color:var(--muted)}
-.st-top b{margin-left:auto; font-size:20px; letter-spacing:-.02em; color:var(--text)}
-.st-bar{height:8px; border-radius:99px; background:var(--bg-2); overflow:hidden}
+.st-top{display:contents}
+.st-top .i{display:none}
+.st-top > span{grid-area:label; font-size:13px; font-weight:600; color:var(--muted)}
+.st-top b{
+  grid-area:ring; width:68px; height:68px; display:grid; place-items:center; border-radius:50%; font-size:15px; letter-spacing:-.02em; color:var(--text);
+  background:radial-gradient(closest-side,var(--surface-2) 78%,transparent 80%),conic-gradient(var(--accent) calc(var(--p,0)*1%),color-mix(in srgb,var(--muted) 24%,transparent) 0);
+}
+.storage.warn .st-top b{background:radial-gradient(closest-side,var(--surface-2) 78%,transparent 80%),conic-gradient(var(--orange) calc(var(--p,0)*1%),color-mix(in srgb,var(--muted) 24%,transparent) 0)}
+.storage.crit .st-top b{background:radial-gradient(closest-side,var(--surface-2) 78%,transparent 80%),conic-gradient(var(--red) calc(var(--p,0)*1%),color-mix(in srgb,var(--muted) 24%,transparent) 0)}
+.st-bar{grid-area:bar; height:6px; margin-top:12px; border-radius:99px; background:var(--bg-2); overflow:hidden}
 .st-bar i{display:block; height:100%; min-width:6px; border-radius:99px; background:linear-gradient(90deg,#3a6df0,var(--cyan)); transform-origin:left; animation:grow .8s cubic-bezier(.2,.8,.2,1)}
 .storage.warn .st-bar i{background:linear-gradient(90deg,var(--orange),var(--folder))}
 .storage.crit .st-bar i{background:linear-gradient(90deg,var(--red),var(--pink))}
-.st-sub{font-size:13px; font-weight:600}
-.st-free{margin-top:-4px; font-size:12px; color:var(--muted)}
+.st-sub{grid-area:sub; font-size:13px; font-weight:700}
+.st-free{grid-area:free; font-size:12px; color:var(--muted)}
 .sl-dash{margin-top:6px}
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .scrim{position:fixed; inset:0; z-index:59; background:rgba(5,8,18,.6); backdrop-filter:blur(2px); animation:fade .2s}
