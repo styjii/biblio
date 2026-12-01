@@ -2,7 +2,7 @@
 
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from app import config
+from app import catalog, config
 from app.assets import TRANSFER_ENGINE_JS, TRANSFER_WORKER_JS
 from app.routes.auth import AuthRoutes
 from app.routes.browse import BrowseRoutes
@@ -20,6 +20,7 @@ from app.routes.viewer import ViewerRoutes
 POSTS = ("/save", "/delete", "/rename", "/mkdir", "/progress", "/upload-auth", "/upload", "/unlock", "/lock",
          "/trash/restore", "/trash/purge", "/trash/empty")
 DASH_POSTS = ("/dashboard/block", "/dashboard/unblock")
+FILE_CHANGES = ("/save", "/delete", "/rename", "/mkdir", "/upload", "/trash/restore", "/trash/purge", "/trash/empty")   # changent les fichiers : catalogue des catégories à refaire
 
 
 class FileHandler(HomeRoutes, GalleryRoutes, BrowseRoutes, ViewerRoutes, PlayerRoutes, ProgressRoutes, ServeRoutes, EditRoutes, TrashRoutes, UploadRoutes,
@@ -64,7 +65,7 @@ class FileHandler(HomeRoutes, GalleryRoutes, BrowseRoutes, ViewerRoutes, PlayerR
             elif path == "/image":
                 self.page_image(arg("f"))
             elif path == "/browse":
-                self.page_browse(arg("folder"))
+                self.page_browse(arg("folder"), arg("cat"))
             elif path == "/open":
                 self.route_open(arg("root"), arg("to"))
             elif path == "/view":
@@ -154,3 +155,6 @@ class FileHandler(HomeRoutes, GalleryRoutes, BrowseRoutes, ViewerRoutes, PlayerR
                 self.route_save(q)
         except (BrokenPipeError, ConnectionResetError):
             pass
+        finally:
+            if req.path in FILE_CHANGES:
+                catalog.invalidate()

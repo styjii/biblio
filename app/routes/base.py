@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from app import config
 from app.devices import ActivityHistory, monitor
+from app.filesystem import CATEGORIES
 from app.views.layout import error_page, message_page
 
 
@@ -129,7 +130,9 @@ class BaseHandler(BaseHTTPRequestHandler):
         self._entry = None
         mount, problem = config.library.pick(self._explicit_root(req), self._referer_root(req.path), self.root_cookie())
         config.library.use(mount)                       # dossier d'entrée de CETTE requête (avant tout calcul de chemin)
-        if authed and self._depends_on_root(req.path) and self._reject_root(mount, problem):
+        # La page d'une catégorie (« /browse?cat=… ») parcourt tous les dossiers d'entrée : un seul disque débranché ne doit pas la refuser.
+        by_category = req.path == "/browse" and parse_qs(req.query).get("cat", [""])[0] in CATEGORIES
+        if authed and self._depends_on_root(req.path) and not by_category and self._reject_root(mount, problem):
             return False
         if not req.path.startswith("/dashboard"):
             if req.path.startswith("/s/"):     # les aperçus web s'authentifient par le jeton dans l'URL

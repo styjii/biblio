@@ -11,12 +11,30 @@ from app.templating import render
 from app.utils import js_json
 from app.media import media
 from app.views.cards import GROUPS, columns, file_card, folder_count, group_of, sort_attrs, tone_of, video_card
+from app.views.category import CATEGORY_INFO, category_content, is_category
 from app.views.layout import doc_close, doc_open, hero, lock_script, shell_close, shell_open
 from app.routes.base import BaseHandler
 
 
 class BrowseRoutes(BaseHandler):
-    def page_browse(self, folder):
+    def page_category(self, cat):
+        """GET /browse?cat=docs|images|videos|music|other : les fichiers de la catégorie, dans tous les dossiers d'entrée accessibles."""
+        label = CATEGORY_INFO[cat][0]
+        content, total, _ = category_content(cat)
+        views = render("layout/view_toggle") if total else ""
+        page = (doc_open(f"{label} — Ma bibliothèque") + shell_open("", "Rechercher un fichier…" if total else None, views=views, cat=cat)
+                + render("browse/main", content=content) + shell_close())
+        cfg = {"readonly": config.READONLY, "canDelete": bool(config.PASSWORD) and not config.READONLY,
+               "unlocked": "files" in config.sessions.scopes(self.dash_session_id()), "protect": bool(config.PASSWORD),
+               "maxUpload": config.MAX_UPLOAD, "trash": trash.enabled(), "folder": "", "category": cat}
+        icons_js = {n: icon(n, 22) for n in ICONS}
+        self.send_html(page + render("browse/sheet")
+                       + doc_close(f"window.FLCFG = {js_json(cfg)}; window.ICO = {js_json(icons_js)};"
+                                   f"{THEME_JS}{DECORATE_JS}{HOVER_PREVIEW_JS}{BROWSE_JS}", after=lock_script(), shell=True))
+
+    def page_browse(self, folder, cat=""):
+        if is_category(cat):                                   # catégorie de la barre latérale : liste serveur, tous emplacements confondus
+            return self.page_category(cat)
         current = config.paths.resolve(folder)
         if current is None:
             self.send_error(403, "Dossier non autorisé")

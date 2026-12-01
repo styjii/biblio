@@ -71,6 +71,14 @@ def _nav_link(href, icon_name, label, active=False, extra="", off=False, tag="")
     return render("layout/nav_link", cls=cls, href=href, attrs=attrs, icon_svg=icon(icon_name, 20), label=label, tag=tag)
 
 
+def _cat_link(key, label, icon_name, cls, active):
+    """Lien d'une catégorie. Actif : un second clic retire le filtre (retour à « Mes fichiers »)."""
+    link = _nav_link("/browse" if active else f"/browse?cat={key}", icon_name, label, active, extra=f"sl-cat {cls}")
+    if active:
+        link = link.replace("<a ", "<a title='Retirer le filtre' ", 1)
+    return link.replace("<a ", f"<a data-cat='{key}' ", 1)
+
+
 def storage_card():
     """Espace utilisé du volume du dossier d'entrée actif (vide si illisible)."""
     v = SystemInfo.volume(config.library.current.path)
@@ -83,8 +91,8 @@ def storage_card():
                   percent=shown, used=v["used_h"], total=v["total_h"], free=v["free_h"])
 
 
-def sidebar(active=""):
-    """`active` : « home », « files », « trash » ou « dash »."""
+def sidebar(active="", cat=""):
+    """`active` : « home », « files », « trash » ou « dash ». `cat` : catégorie affichée (« docs », « videos »…), repérée dans la liste."""
     nav = "".join((
         _nav_link("/", "home", "Accueil", active == "home"),
         _nav_link("/browse", "folder", "Mes fichiers", active == "files"),
@@ -94,19 +102,19 @@ def sidebar(active=""):
     if trash.visible():                                  # réglage BIBLIO_TRASH actif, ou éléments restant à restaurer
         n = trash.count()
         nav += _nav_link("/trash", "trash", "Corbeille", active == "trash", tag=f"<span class='sl-tag'>{n}</span>" if n else "")
-    cats = "".join(_nav_link(f"/browse?cat={key}", ic, label, extra=f"sl-cat {cls}").replace("<a ", f"<a data-cat='{key}' ", 1)
-                   for key, label, ic, cls in SIDEBAR_CATS)
+    cats = "".join(_cat_link(key, label, ic, cls, key == cat) for key, label, ic, cls in SIDEBAR_CATS)
     return render("layout/sidebar", nav=nav, cats=cats, storage=storage_card())
 
 
-def shell_open(active, search=None, lock=True, views=""):
+def shell_open(active, search=None, lock=True, views="", cat=""):
     """Début d'une page à barre latérale. `search` : texte d'invite de la recherche (None : pas de recherche).
+    `cat` : catégorie de la barre latérale affichée (page « /browse?cat=… »).
     À fermer avec shell_close() ; le contenu (<main>) se place entre les deux."""
     head = render("layout/app_header",
                   search=render("layout/app_search", placeholder=escape(search, quote=True)) if search else "<div class='head-fill'></div>",
                   views=views, theme_button=theme_button(),
                   lock_button=render("layout/lock_button") if lock else "")
-    return "<div class='app'>" + sidebar(active) + "<div class='app-main'>" + head
+    return "<div class='app'>" + sidebar(active, cat) + "<div class='app-main'>" + head
 
 
 def shell_close():

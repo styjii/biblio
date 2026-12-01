@@ -40,6 +40,8 @@
 :root[data-theme='dark'] .c-videos .i{background:#2c1d56; color:#b48cff} :root[data-theme='dark'] .c-music .i{background:#3a1c2e; color:#f472b6} :root[data-theme='dark'] .c-other .i{background:#1b2542; color:#8f9cbd}
 .sl-cat.on{background:var(--accent-soft); color:var(--text); box-shadow:inset 3px 0 0 var(--accent)}
 .sl-cat.on:hover{color:var(--text)}
+.sl-cat.loading{opacity:.7}
+body.cat-loading .app-main{cursor:progress; opacity:.55; transition:opacity .2s .15s}
 .sfill{flex:1; min-height:12px}
 .storage{
   display:grid; grid-template-columns:auto 1fr; grid-template-areas:'ring label' 'ring sub' 'ring free' 'bar bar'; align-items:center; gap:2px 14px;

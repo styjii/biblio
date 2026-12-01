@@ -33,9 +33,12 @@ class MediaLibrary:
 
     # --- utilitaires ---
     @staticmethod
-    def key(p):
-        """Clé stable d'un média (dossier servi + chemin), utilisée côté navigateur pour mémoriser la lecture."""
-        return escape(f"{config.library.root_id}:{rel_of(p)}", quote=True)
+    def key(p, mount=None):
+        """Clé stable d'un média (dossier servi + chemin), utilisée côté navigateur pour mémoriser la lecture.
+        `mount` : dossier d'entrée du fichier, s'il n'est pas le dossier actif (vue par catégorie)."""
+        if mount is None:
+            return escape(f"{config.library.root_id}:{rel_of(p)}", quote=True)
+        return escape(f"{mount.id}:{p.relative_to(mount.path).as_posix()}", quote=True)
 
     @staticmethod
     def _signature(path):

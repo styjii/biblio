@@ -47,8 +47,9 @@ const menu = new ItemMenu(sheet, {
 
 // favoris : chaque carte sait quel lien « /open?… » la rouvre (dossier d'entrée actif + page de la carte)
 document.querySelectorAll('.item[data-kind]').forEach((card) => {
-  if (!window.FLROOT) return;
-  card.dataset.favOpen = `/open?root=${encodeURIComponent(window.FLROOT)}&to=${encodeURIComponent(card.getAttribute('href'))}`;
+  const root = card.dataset.root || window.FLROOT;      // vue par catégorie : chaque carte vient de son propre dossier d'entrée
+  if (!root) return;
+  card.dataset.favOpen = `/open?root=${encodeURIComponent(root)}&to=${encodeURIComponent(card.getAttribute('href'))}`;
   card.dataset.favName = card.dataset.title;
   card.dataset.favKind = card.dataset.kind === 'folder' ? 'folder' : 'file';
 });

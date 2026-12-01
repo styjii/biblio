@@ -4,8 +4,8 @@ import mimetypes
 
 from app import config
 from app.config import MAX_TEXT
-from app.filetypes import (AMBIGUOUS_VIDEO_EXT, AUDIO_EXT, BINARY_EXT, CODE_EXT, EXTRA_MIME, IMAGE_EXT, MPEGTS_MIME, TEXT_EXT,
-                           TYPESCRIPT_MIME, VIDEO_EXT, WEB_EXT)
+from app.filetypes import (AMBIGUOUS_VIDEO_EXT, AUDIO_EXT, BINARY_EXT, CODE_EXT, DOCUMENT_EXT, EXTRA_MIME, IMAGE_EXT, MPEGTS_MIME,
+                           TEXT_EXT, TYPESCRIPT_MIME, VIDEO_EXT, WEB_EXT)
 from app.utils import natural_key
 
 
@@ -90,6 +90,29 @@ def card_kind(p):
     if kind == "text" and p.suffix.lower() not in CODE_EXT | TEXT_EXT and is_binary_file(p):
         return "binary"
     return kind
+
+
+# Catégories de la barre latérale (clé -> libellé dans app/views/layout.py). Une seule règle de classement pour toute l'application.
+CATEGORIES = ("docs", "images", "videos", "music", "other")
+
+
+def category_of(p):
+    """Catégorie de la barre latérale d'un fichier : « docs », « images », « videos », « music » ou « other ».
+    Part de `kind_of` (donc du même verdict que les lecteurs, y compris « .ts » tranché d'après le contenu) ; les formats bureautiques,
+    que `kind_of` range avec les binaires ou le texte, sont reconnus par DOCUMENT_EXT. Chaque fichier a exactement une catégorie."""
+    kind = kind_of(p)
+    ext = p.suffix.lower()
+    if kind == "video":
+        return "videos"
+    if kind == "audio":
+        return "music"
+    if kind == "image":
+        return "images"
+    if kind == "web":                                # .svg est une image vectorielle ; .html / .htm / .xhtml, une page à lire
+        return "images" if ext == ".svg" else "docs"
+    if kind == "pdf" or ext in DOCUMENT_EXT:
+        return "docs"
+    return "other"
 
 
 def list_dir(current):

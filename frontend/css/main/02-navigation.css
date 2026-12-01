@@ -67,6 +67,9 @@ body:not(.show-hidden) .dot{display:none}
 .msgcard{border-style:solid}
 .msgcard h1{margin:0 0 8px; font-size:20px; color:var(--text)}
 .msgcard .pill{margin:14px 6px 0}
+.cat-note{display:flex; align-items:center; gap:10px; margin:0 0 12px; padding:10px 14px; border-radius:12px; font-size:13.5px; background:var(--surface-2); border:1px solid var(--border); color:var(--muted)}
+.cat-note svg{flex:none}
+.cat-note.warn{border-color:var(--warn, #e0a030); color:var(--text)}
 .empty .ico{margin:0 auto 12px; width:56px; height:56px; border-radius:16px}
 
 

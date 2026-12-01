@@ -95,11 +95,24 @@ def columns(size, kind_label):
     return render("components/cols", size=size, type=escape(kind_label))
 
 
-def file_card(p, kind, order=0):
+def card_ref(p, mount=None):
+    """-> (q, attribut data-root, lieu). `q` s'insère dans `?f=<q>` (liens, vignettes, actions du menu).
+    Vue d'un seul dossier (mount=None) : le chemin relatif au dossier d'entrée actif. Vue par catégorie (`mount` donné) : le chemin
+    relatif à CE dossier d'entrée, suivi de `&r=<id>` : chaque requête de la carte retrouve son dossier, quel que soit celui de la page.
+    `lieu` : dossier du fichier sous le dossier d'entrée (« Cours/2024 »), vide à la racine ou hors vue par catégorie."""
+    if mount is None:
+        return quote(rel_of(p), safe=""), "", ""
+    rel = p.relative_to(mount.path)
+    parent = rel.parent.as_posix()
+    return (f"{quote(rel.as_posix(), safe='')}&r={quote(mount.id, safe='')}", f" data-root='{escape(mount.id, quote=True)}'",
+            "" if parent == "." else f" · {escape(parent)}")
+
+
+def file_card(p, kind, order=0, mount=None, group=None):
     ic, cls = icon_for(p, kind)
     if kind == "pdf":
         cls = "pdf"
-    q = quote(rel_of(p), safe="")
+    q, root, where = card_ref(p, mount)
     size = _size_of(p)
     href = {"text": f"/view?f={q}", "web": f"/view?f={q}", "pdf": f"/pdf?f={q}",
             "image": f"/image?f={q}", "audio": f"/listen?f={q}", "binary": f"/raw?dl=1&f={q}"}[kind]
@@ -110,7 +123,8 @@ def file_card(p, kind, order=0):
                   dot=" dot" if p.name.startswith(".") else "",
                   href=href, q=q, kind=kind,
                   md=" data-md='1'" if p.suffix.lower() in MD_EXT else "",
-                  direct=1 if direct else 0, ic=ic, cls=cls, group=group_of(kind), sort=sort_attrs(p, order),
+                  direct=1 if direct else 0, ic=ic, cls=cls, group=group or group_of(kind), sort=sort_attrs(p, order),
+                  root=root, where=where,
                   title=escape(p.name, quote=True), size=size, ext=ext,
                   name_key=escape(p.name.casefold(), quote=True),
                   icon_svg=icon(ic, 22), name=escape(p.name),
@@ -119,11 +133,12 @@ def file_card(p, kind, order=0):
                   right=render("components/more_button" if has_menu else "components/go_chevron"))
 
 
-def video_card(p, order=0):
-    q = quote(rel_of(p), safe="")
+def video_card(p, order=0, mount=None, group=None):
+    q, root, where = card_ref(p, mount)
     return render("components/video_card",
                   dot=" dot" if p.name.startswith(".") else "",
-                  q=q, key=media.key(p), title=escape(p.name, quote=True), sort=sort_attrs(p, order),
+                  root=root, where=where, group=group or "video",
+                  q=q, key=media.key(p, mount), title=escape(p.name, quote=True), sort=sort_attrs(p, order),
                   size=_size_of(p), ext=p.suffix[1:].upper(),
                   name_key=escape(p.name.casefold(), quote=True),
                   cols=columns(_size_of(p), p.suffix[1:].upper()),

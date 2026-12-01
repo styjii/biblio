@@ -88,4 +88,14 @@
   };
   window.addEventListener('hashchange', paint);
   paint();
+
+  // catégories (Documents, Vidéos…) : le clic charge la liste du serveur, qui peut parcourir plusieurs disques -> état « chargement »
+  const cats = document.querySelectorAll('.sl-cat');
+  const idle = () => { document.body.classList.remove('cat-loading'); cats.forEach((a) => a.classList.remove('loading')); };
+  cats.forEach((link) => link.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.button) return;
+    link.classList.add('loading');
+    document.body.classList.add('cat-loading');
+  }));
+  window.addEventListener('pageshow', idle);      // retour arrière depuis le cache du navigateur : plus de chargement en cours
 })();
