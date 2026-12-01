@@ -38,6 +38,7 @@ CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / 
 BLOCKLIST_PATH = CONFIG_DIR / "blocked_devices.json"   # appareils bloqués (tableau de bord)
 HISTORY_PATH = CONFIG_DIR / "history.json"             # historique d'activité (tableau de bord)
 PLAYBACK_PATH = CONFIG_DIR / "playback.json"           # dernière position de lecture de chaque appareil
+INDEX_PATH = CONFIG_DIR / "index.json"                 # index des fichiers détectés dans les dossiers d'entrée (voir app/catalog.py)
 
 # =====================================================================================================
 # Renseignés au démarrage par load()

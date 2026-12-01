@@ -24,7 +24,7 @@ class BaseHandler(BaseHTTPRequestHandler):
 
     # Ressources chargées par la page elle-même (vignettes, sous-titres, scripts…) : erreur brute, sans page HTML.
     _PLAIN_ERROR_PREFIXES = ("/thumb", "/cover", "/meta", "/variants", "/sub", "/progress", "/static/", "/docs/", "/legacy/",
-                             "/build/", "/web/", "/dashboard/", "/s/")
+                             "/build/", "/web/", "/dashboard/", "/index/", "/s/")
 
     def send_error(self, code, message=None, explain=None):
         """Réponse d'erreur : page HTML aux couleurs de l'application pour une navigation (GET),
@@ -145,7 +145,7 @@ class BaseHandler(BaseHTTPRequestHandler):
         return True
 
     # Adresses qui n'ont pas besoin d'un dossier d'entrée (accueil, tableau de bord, ressources du programme).
-    _ROOT_FREE = ("/", "/open", "/dashboard", "/lock-state", "/lock", "/unlock", "/static/", "/legacy/", "/build/", "/web/", "/docs/")
+    _ROOT_FREE = ("/", "/open", "/dashboard", "/lock-state", "/lock", "/unlock", "/index", "/static/", "/legacy/", "/build/", "/web/", "/docs/")
 
     @classmethod
     def _depends_on_root(cls, path):

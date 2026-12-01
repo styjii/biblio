@@ -1,0 +1,7 @@
+{# Mise à jour de l'index des fichiers (barre latérale). `info` : résumé de l'index ; `running` : attribut data-running si un parcours est en cours. #}
+<div class='idx' id='idx'{{ running }}>
+  <button class='sl sl-idx' id='idx-btn' type='button' title='Parcourt de nouveau les dossiers configurés et actualise la liste des fichiers'>{{ icon refresh 20 }}<span>Mettre à jour les fichiers</span></button>
+  <div class='idx-bar' id='idx-bar' hidden><i></i></div>
+  <div class='idx-info' id='idx-info' role='status' aria-live='polite'>{{ info }}</div>
+</div>
+<div class='idx-toast' id='idx-toast' role='status' aria-live='polite' hidden></div>

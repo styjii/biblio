@@ -1,9 +1,11 @@
 """Briques HTML communes : en-tête de page, barre du haut, pages d'information et de verrouillage."""
 
+import time
 from html import escape
 from urllib.parse import quote
 
 from app import config, trash
+from app.catalog import index as file_index
 from app.assets import CSS, ERROR_BACK_JS, LOCK_JS, SHELL_JS, THEME_INIT, THEME_JS, TRANSFER_UI_JS, TRANSFER_VERSION
 from app.icons import FAVICON, icon
 from app.sysinfo import SystemInfo
@@ -79,6 +81,14 @@ def _cat_link(key, label, icon_name, cls, active):
     return link.replace("<a ", f"<a data-cat='{key}' ", 1)
 
 
+def index_block():
+    """Bouton « Mettre à jour les fichiers » et résumé de l'index (nombre de fichiers, date de la dernière mise à jour)."""
+    total, updated = file_index.summary()
+    info = (f"{total:,} fichiers · mis à jour le {time.strftime('%d/%m à %H:%M', time.localtime(updated))}".replace(",", "\u202f")
+            if updated else "Index des fichiers pas encore créé")
+    return render("layout/index_update", info=escape(info), running=" data-running='1'" if file_index.status().get("running") else "")
+
+
 def storage_card():
     """Espace utilisé du volume du dossier d'entrée actif (vide si illisible)."""
     v = SystemInfo.volume(config.library.current.path)
@@ -103,7 +113,7 @@ def sidebar(active="", cat=""):
         n = trash.count()
         nav += _nav_link("/trash", "trash", "Corbeille", active == "trash", tag=f"<span class='sl-tag'>{n}</span>" if n else "")
     cats = "".join(_cat_link(key, label, ic, cls, key == cat) for key, label, ic, cls in SIDEBAR_CATS)
-    return render("layout/sidebar", nav=nav, cats=cats, storage=storage_card())
+    return render("layout/sidebar", nav=nav, cats=cats, index=index_block(), storage=storage_card())
 
 
 def shell_open(active, search=None, lock=True, views="", cat=""):

@@ -8,6 +8,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from app import config
+from app.catalog import index
 from app.devices import monitor
 from app.handler import FileHandler
 from app.playback import playback
@@ -107,6 +108,7 @@ class Application:
         self.configure()
         monitor.start()
         playback.start()
+        index.start()                    # charge l'index JSON des fichiers ; le crée (en arrière-plan) seulement s'il n'existe pas encore
         signal.signal(signal.SIGTERM, self._on_sigterm)
         self.print_status()
         self.server = ThreadingHTTPServer(("0.0.0.0", config.PORT), FileHandler)

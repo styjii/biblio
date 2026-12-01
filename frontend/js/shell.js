@@ -98,4 +98,73 @@
     document.body.classList.add('cat-loading');
   }));
   window.addEventListener('pageshow', idle);      // retour arrière depuis le cache du navigateur : plus de chargement en cours
+
+  // « Mettre à jour les fichiers » : nouveau parcours des dossiers configurés (côté serveur, en arrière-plan) puis index JSON actualisé
+  const box = document.getElementById('idx');
+  const button = document.getElementById('idx-btn');
+  if (box && button) {
+    const info = document.getElementById('idx-info');
+    const bar = document.getElementById('idx-bar');
+    const toast = document.getElementById('idx-toast');
+    const idleText = info.textContent;
+    let timer = 0;
+    const number = (n) => Number(n).toLocaleString('fr-FR');
+    const plural = (n, one, many) => `${number(n)} ${n === 1 ? one : many}`;
+    const say = (text, error = false) => {
+      toast.textContent = text;
+      toast.classList.toggle('err', error);
+      toast.hidden = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => { toast.hidden = true; }, 7000);
+    };
+    const busy = (on) => {
+      button.disabled = on;
+      button.classList.toggle('busy', on);
+      button.setAttribute('aria-busy', String(on));
+      bar.hidden = !on;
+    };
+    const stamp = (seconds) => {
+      const d = new Date(seconds * 1000);
+      const two = (v) => String(v).padStart(2, '0');
+      return `${two(d.getDate())}/${two(d.getMonth() + 1)} à ${two(d.getHours())}:${two(d.getMinutes())}`;
+    };
+    const finish = (state) => {
+      busy(false);
+      if (!state.ok) {
+        info.textContent = idleText;
+        say(`La mise à jour a échoué : ${state.error || 'erreur inconnue'}`, true);
+        return;
+      }
+      info.textContent = `${number(state.indexed)} fichiers · mis à jour le ${stamp(state.updated)}`;
+      const changes = state.first ? '' : ` (${plural(state.added, 'nouveau', 'nouveaux')}, ${plural(state.removed, 'supprimé', 'supprimés')}, ${plural(state.moved, 'déplacé', 'déplacés')})`;
+      say(`${state.first ? 'Index des fichiers créé' : 'Index des fichiers actualisé'} : ${plural(state.total, 'fichier', 'fichiers')}${changes}.`);
+      if (/^\/browse$/.test(location.pathname) && new URLSearchParams(location.search).has('cat')) setTimeout(() => location.reload(), 1600);   // la catégorie affichée relit l'index
+    };
+    const follow = async () => {
+      busy(true);
+      for (;;) {
+        let state;
+        try { state = await (await fetch('/index/status', {cache: 'no-store'})).json(); } catch { state = null; }
+        if (!state) { busy(false); say('Connexion perdue pendant la mise à jour.', true); return; }
+        if (!state.running) { finish(state); return; }
+        info.textContent = `Analyse en cours… ${plural(state.files, 'fichier', 'fichiers')}${state.current ? ` · ${state.current}` : ''}`;
+        await new Promise((resolve) => setTimeout(resolve, 600));
+      }
+    };
+    button.addEventListener('click', async () => {
+      busy(true);
+      info.textContent = 'Analyse en cours…';
+      try {
+        const r = await fetch('/index/refresh', {method: 'POST', headers: {'X-Requested-With': 'biblio'}});
+        if (!r.ok) throw new Error(String(r.status));
+      } catch {
+        busy(false);
+        info.textContent = idleText;
+        say('Impossible de lancer la mise à jour.', true);
+        return;
+      }
+      follow();
+    });
+    if (box.dataset.running === '1') follow();      // une indexation est déjà en cours (premier démarrage, autre onglet) : on la suit
+  }
 })();

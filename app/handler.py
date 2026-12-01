@@ -2,7 +2,7 @@
 
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from app import catalog, config
+from app import config
 from app.assets import TRANSFER_ENGINE_JS, TRANSFER_WORKER_JS
 from app.routes.auth import AuthRoutes
 from app.routes.browse import BrowseRoutes
@@ -10,6 +10,7 @@ from app.routes.dashboard import DashboardRoutes
 from app.routes.edit import EditRoutes
 from app.routes.gallery import GalleryRoutes
 from app.routes.home import HomeRoutes
+from app.routes.index import IndexRoutes
 from app.routes.player import PlayerRoutes
 from app.routes.progress import ProgressRoutes
 from app.routes.serve import ServeRoutes
@@ -17,14 +18,13 @@ from app.routes.trash import TrashRoutes
 from app.routes.upload import UploadRoutes
 from app.routes.viewer import ViewerRoutes
 
-POSTS = ("/save", "/delete", "/rename", "/mkdir", "/progress", "/upload-auth", "/upload", "/unlock", "/lock",
+POSTS = ("/index/refresh", "/save", "/delete", "/rename", "/mkdir", "/progress", "/upload-auth", "/upload", "/unlock", "/lock",
          "/trash/restore", "/trash/purge", "/trash/empty")
 DASH_POSTS = ("/dashboard/block", "/dashboard/unblock")
-FILE_CHANGES = ("/save", "/delete", "/rename", "/mkdir", "/upload", "/trash/restore", "/trash/purge", "/trash/empty")   # changent les fichiers : catalogue des catégories à refaire
 
 
 class FileHandler(HomeRoutes, GalleryRoutes, BrowseRoutes, ViewerRoutes, PlayerRoutes, ProgressRoutes, ServeRoutes, EditRoutes, TrashRoutes, UploadRoutes,
-                  AuthRoutes, DashboardRoutes):
+                  AuthRoutes, DashboardRoutes, IndexRoutes):
     """Un gestionnaire = une famille de routes par module de `app/routes/`. Chacune hérite du socle HTTP
     `BaseHandler` (send_html, send_json…), ce qui permet à l'éditeur de connaître ces méthodes."""
 
@@ -104,6 +104,8 @@ class FileHandler(HomeRoutes, GalleryRoutes, BrowseRoutes, ViewerRoutes, PlayerR
                 self.route_pdf(arg("f"))
             elif path == "/zip":
                 self.route_zip(arg("f"))
+            elif path == "/index/status":
+                self.route_index_status()
             elif path == "/trash":
                 self.page_trash()
             elif path == "/dashboard":
@@ -137,6 +139,8 @@ class FileHandler(HomeRoutes, GalleryRoutes, BrowseRoutes, ViewerRoutes, PlayerR
                 self.route_unlock()
             elif req.path == "/lock":
                 self.route_lock()
+            elif req.path == "/index/refresh":
+                self.route_index_refresh()
             elif req.path == "/delete":
                 self.route_delete(q)
             elif req.path == "/rename":
@@ -155,6 +159,4 @@ class FileHandler(HomeRoutes, GalleryRoutes, BrowseRoutes, ViewerRoutes, PlayerR
                 self.route_save(q)
         except (BrokenPipeError, ConnectionResetError):
             pass
-        finally:
-            if req.path in FILE_CHANGES:
-                catalog.invalidate()
+

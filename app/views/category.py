@@ -1,13 +1,14 @@
 """Page « /browse?cat=… » : les fichiers d'une catégorie de la barre latérale, tous dossiers d'entrée accessibles confondus.
 
 Réutilise la liste de la page « Mes fichiers » (mêmes cartes, mêmes sections, même recherche, même tri, même menu d'actions) : seule
-change la source des fichiers, fournie par `app.catalog` (parcours récursif + règle de classement commune `filesystem.category_of`).
+change la source des fichiers, l'index JSON de `app.catalog` (aucun parcours du disque ici ; le classement vient de `filesystem.category_of`).
 Une section par dossier d'entrée ; les filtres de la barre sont les extensions les plus fréquentes."""
 
 from collections import Counter
 from html import escape
 
-from app import catalog, config
+from app import config
+from app.catalog import index
 from app.filesystem import card_kind
 from app.icons import icon
 from app.templating import render
@@ -56,14 +57,18 @@ def category_content(cat):
     """-> (contenu HTML de <main>, nombre de fichiers listés, nombre de dossiers d'entrée concernés)."""
     label, ic, cls = CATEGORY_INFO[cat]
     notes, found = [], []                         # found : [(mount, [fichiers])]
+    state = index.status()
+    summary = index.summary()
+    if state.get("running") and not summary[1]:
+        notes.append(_note("Première indexation en cours : les fichiers apparaîtront ici dès qu'elle sera terminée.", warn=True))
     for mount in config.library.mounts:
         if not mount.available:
             notes.append(_note(f"« {mount.name} » est inaccessible : disque débranché, démonté ou en veille ? Ses fichiers ne sont pas listés.", warn=True))
             continue
-        try:
-            result = catalog.scan(mount)
-        except OSError:
-            notes.append(_note(f"« {mount.name} » n'a pas pu être lu : ses fichiers ne sont pas listés.", warn=True))
+        result = index.scan(mount)
+        if not result.indexed:
+            if summary[1]:
+                notes.append(_note(f"« {mount.name} » n'est pas encore dans l'index : clique sur « Mettre à jour les fichiers ».", warn=True))
             continue
         if result.denied:
             notes.append(_note(f"{_plural(result.denied, 'dossier illisible ignoré', 'dossiers illisibles ignorés')} dans « {mount.name} » (accès refusé)."))
@@ -74,7 +79,12 @@ def category_content(cat):
 
     total = sum(len(files) for _, files in found)
     shown = [(mount, p) for mount, files in found for p in files][:MAX_CARDS]
-    if total > len(shown):
+    present = [(mount, p) for mount, p in shown if p.is_file()]          # l'index peut dater : seuls les fichiers affichés sont vérifiés
+    if len(present) < len(shown):
+        notes.append(_note(f"{_plural(len(shown) - len(present), 'fichier de l’index a disparu', 'fichiers de l’index ont disparu')} "
+                           "depuis la dernière mise à jour : clique sur « Mettre à jour les fichiers ».", warn=True))
+    shown = present
+    if total > MAX_CARDS:
         notes.append(_note(f"Affichage limité aux {MAX_CARDS} premiers fichiers sur {total} : affine avec un dossier précis dans « Mes fichiers ».", warn=True))
 
     parts = [render("layout/hero", cls=" compact", icon_svg=icon(ic, 34), title=escape(label),
