@@ -26,4 +26,4 @@ venv/
 Thumbs.db
 
 # FFmpeg binaries
-ffmpeg/bin/*.exe
+ffmpeg/

@@ -1,17 +1,40 @@
-# Biblio
+<div align="center">
 
-[![Licence : MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
+# 📚 Biblio
 
-Bibliothèque web légère et auto-hébergée : on pointe un dossier, et Biblio le rend consultable depuis n'importe quel
-navigateur du réseau local (ordinateur, téléphone, tablette). Navigation, lecture et édition de texte et de code
-(mode Vim), aperçu Markdown et pages web, lecteurs vidéo et audio, visionneuse PDF, envoi de fichiers et tableau de
-bord de supervision.
+**Votre bibliothèque personnelle, légère et auto-hébergée.**<br>
+Pointez un dossier : Biblio le rend consultable depuis n'importe quel navigateur du réseau local.
 
-**Aucune dépendance Python** au-delà de la bibliothèque standard : pas de `pip install`, pas de base de données, pas
-de compilation du front-end.
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-22c55e?style=flat-square)](LICENSE)
+[![Python 3.12 | 3.13](https://img.shields.io/badge/python-3.12%20%7C%203.13-3776ab?style=flat-square&logo=python&logoColor=white)](#prérequis)
+[![Aucune dépendance](https://img.shields.io/badge/d%C3%A9pendances-aucune-8b5cf6?style=flat-square)](#prérequis)
+[![Windows | macOS | Linux | Android](https://img.shields.io/badge/plateformes-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-0ea5e9?style=flat-square)](#compatibilité-par-système)
+[![Front-end JavaScript vanilla](https://img.shields.io/badge/front--end-JavaScript%20vanilla-f7df1e?style=flat-square&logo=javascript&logoColor=black)](#frontend--html-css-javascript)
+[![Thème clair et sombre](https://img.shields.io/badge/th%C3%A8me-clair%20%2F%20sombre-1e293b?style=flat-square)](#aperçu)
+[![Tests unittest](https://img.shields.io/badge/tests-unittest-4f8cff?style=flat-square)](#lancer-les-tests)
+[![Interface en français](https://img.shields.io/badge/interface-fran%C3%A7ais-ec4899?style=flat-square)](#fonctionnalités)
+[![Dernier commit](https://img.shields.io/github/last-commit/styjii/biblio?style=flat-square)](https://github.com/styjii/biblio/commits)
+[![Étoiles](https://img.shields.io/github/stars/styjii/biblio?style=flat-square)](https://github.com/styjii/biblio/stargazers)
+
+[**Démarrage rapide**](#démarrage-rapide) · [**Fonctionnalités**](#fonctionnalités) · [**Configuration**](#configuration) · [**Sécurité**](#sécurité) · [**Dépannage**](#dépannage)
+
+<br>
+
+<img src="docs/screenshots/tableau-de-bord-sombre.png" alt="Tableau de bord de Biblio en thème sombre" width="860">
+
+</div>
+
+Navigation, lecture et édition de texte et de code (mode Vim), aperçu Markdown et pages web, lecteurs vidéo et audio, visionneuse
+d'images et de PDF, envoi de fichiers, corbeille et tableau de bord de supervision, le tout dans une interface moderne qui
+s'adapte au téléphone comme à l'ordinateur.
+
+> **Aucune dépendance Python** au-delà de la bibliothèque standard : pas de `pip install`, pas de base de données, pas de
+> compilation du front-end.
 
 ## Sommaire
 
+- [Pourquoi Biblio](#pourquoi-biblio)
+- [Aperçu](#aperçu)
 - [Fonctionnalités](#fonctionnalités)
 - [Prérequis](#prérequis)
 - [Installation](#installation)
@@ -23,13 +46,36 @@ de compilation du front-end.
 - [Architecture](#architecture)
 - [Développement](#développement)
 - [Dépannage](#dépannage)
-- [Composants tiers et licences](#composants-tiers-et-licences)
+- [Licence et composants tiers](#licence-et-composants-tiers)
+
+## Pourquoi Biblio
+
+| | |
+|---|---|
+| **Simple à lancer** | Un fichier `.env`, une commande : `python3 server.py`. Rien à installer ni à compiler. |
+| **Tout dans le navigateur** | Vidéo, audio, images, PDF, texte, code, Markdown et pages web s'ouvrent avec le bon lecteur, sur n'importe quel appareil. |
+| **Pensé pour le mobile** | Lecteur vidéo à gestes, zone fixe en portrait, listes tactiles, thème clair ou sombre. |
+| **Prudent par défaut** | Jeton d'accès, cadenas à mot de passe, mode lecture seule, anti force brute, chemins verrouillés, bac à sable pour les pages web. |
+| **Supervisable** | Tableau de bord : mémoire, disques, appareils connectés, historique d'activité, blocage par adresse IP. |
+| **Multiplateforme** | Linux, macOS, Windows et Android (Termux). |
+
+## Aperçu
+
+<table>
+  <tr>
+    <td align="center"><b>Thème clair</b></td>
+    <td align="center"><b>Mobile</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/tableau-de-bord-clair.png" alt="Tableau de bord en thème clair"></td>
+    <td><img src="docs/screenshots/tableau-de-bord-mobile.png" alt="Tableau de bord sur téléphone" width="260"></td>
+  </tr>
+</table>
 
 ## Fonctionnalités
 
 | Domaine | Ce que fait Biblio |
 |---|---|
-| Corbeille (`/trash`) | Éléments supprimés du dossier d'entrée actif : restaurer, supprimer définitivement, vider (cadenas requis) |
 | Accueil | Choix du dossier d'entrée (dossier courant et disques du `.env`), fichiers récents, dossiers populaires, favoris (mémorisés dans le navigateur), lecteur multimédia local (glisser-déposer, sans envoi au serveur) |
 | Navigation | Dossiers et fichiers en cartes, fil d'Ariane, recherche dans le dossier, filtres par catégorie, modes d'affichage (grandes icônes, liste, détails…), tri (nom, date, taille, durée, type), miniatures des vidéos |
 | Texte et code | Lecture et édition avec CodeMirror, mode Vim, numéros de ligne, retour à la ligne, taille du texte réglable |
@@ -41,12 +87,23 @@ de compilation du front-end.
 | PDF | Visionneuse pdf.js (ou lecteur du navigateur si pdf.js est absent) |
 | Fichiers | Création de fichiers et de dossiers, renommage, suppression, envoi de fichiers et de dossiers, téléchargement d'un dossier en ZIP |
 | Accès | Jeton d'accès dans le lien, cadenas protégé par mot de passe pour les actions d'écriture, mode lecture seule |
-| Supervision | Tableau de bord : mémoire, espace libre de chaque disque, appareils connectés, historique d'activité, blocage par adresse IP |
-| Interface | Thème clair et sombre, adaptée au téléphone comme à l'ordinateur, textes en français |
+| Supervision | Tableau de bord : mémoire (Windows, macOS, Linux), espace libre de chaque disque, appareils connectés, historique d'activité, blocage par adresse IP |
+| Corbeille (`/trash`) | Éléments supprimés du dossier d'entrée actif : restaurer, supprimer définitivement, vider (cadenas requis) |
+| Interface | Thème clair et sombre, adaptée au téléphone comme à l'ordinateur, sans aucune étape de compilation, textes en français |
+
+### Compatibilité par système
+
+| | Linux | macOS | Windows | Android (Termux) |
+|---|---|---|---|---|
+| Serveur Biblio | oui | oui | oui | oui |
+| Mémoire du tableau de bord | `/proc/meminfo` | `vm_stat` | `GlobalMemoryStatusEx` | `/proc/meminfo` |
+| Installer `ffmpeg` | `sudo apt install ffmpeg` | `brew install ffmpeg` | `winget install Gyan.FFmpeg` (ou dossier `ffmpeg\bin`) | `pkg install ffmpeg` |
+| Protéger le `.env` | `chmod 600 .env` | `chmod 600 .env` | droits NTFS du dossier (pas d'avertissement) | `chmod 600 .env` |
+| Lancement en service | systemd | `launchd` ou terminal | Planificateur de tâches | `termux-wake-lock` |
 
 ## Prérequis
 
-- Python 3 récent (développé avec Python 3.13). Linux, macOS, Windows, et aussi Android via Termux.
+- Python 3 récent (développé avec Python 3.13, testé aussi avec 3.12). Linux, macOS, Windows, et aussi Android via Termux.
 - Un navigateur moderne (Chrome, Firefox, Safari, Edge, Samsung Internet).
 - Facultatif :
   - `ffmpeg` et `ffprobe` : miniatures des vidéos et des images, durées des vidéos, pochettes et tags audio. Sans eux, Biblio fonctionne,
@@ -57,12 +114,27 @@ de compilation du front-end.
 
 ## Installation
 
+### Linux, macOS, Termux
+
 ```bash
 git clone https://github.com/styjii/biblio.git
 cd biblio
 cp .env.example .env
 chmod 600 .env
 ```
+
+### Windows (PowerShell)
+
+```powershell
+git clone https://github.com/styjii/biblio.git
+cd biblio
+Copy-Item .env.example .env
+notepad .env        # renseigner BIBLIO_DISKS, par exemple : BIBLIO_DISKS=D:\Films=Films;E:\Musique=Musique
+python server.py
+```
+
+Sous Windows, il n'y a pas de `chmod` : l'accès au `.env` dépend des droits NTFS de votre dossier utilisateur. Pour les miniatures
+des vidéos, installez `ffmpeg` (voir [Prérequis](#prérequis) et [Dépannage](#dépannage)).
 
 Le dépôt contient tout ce qu'il faut : l'éditeur de texte (`editor.bundle.js`) et pdf.js (`legacy/`) sont fournis.
 
@@ -118,7 +190,9 @@ python3 server.py ~/Documents -e /etc/biblio.env
 
 Arrêt : `Ctrl+C` (ou signal `SIGTERM`). L'historique d'activité et les positions de lecture sont alors enregistrés.
 
-### Lancer en service (systemd)
+### Lancer en service
+
+**Linux (systemd)**
 
 ```ini
 # ~/.config/systemd/user/biblio.service
@@ -136,6 +210,11 @@ WantedBy=default.target
 ```bash
 systemctl --user enable --now biblio
 ```
+
+**Windows** : créer une tâche dans le *Planificateur de tâches* (déclencheur « À l'ouverture de session », action « Démarrer un
+programme » : `python`, argument `C:\chemin\biblio\server.py`, dossier de démarrage `C:\chemin\biblio`).
+
+**Android (Termux)** : `termux-wake-lock` avant de lancer `python3 server.py` empêche le téléphone de mettre le serveur en veille.
 
 ## Configuration
 
@@ -396,9 +475,12 @@ Toutes ces actions exigent d'avoir déverrouillé l'accès avec le cadenas, et s
 
 ### Tableau de bord (`/dashboard`)
 
-Activé si `BIBLIO_DASHBOARD_PASSWORD` ou `BIBLIO_PASSWORD` est défini.
+Activé si `BIBLIO_DASHBOARD_PASSWORD` ou `BIBLIO_PASSWORD` est défini. Bannière, tuiles de mémoire, cartes de disques et
+d'appareils, graphiques en grille : l'affichage s'adapte du grand écran au téléphone, en thème clair comme en thème sombre.
 
-- **Mémoire** : utilisée, libre, totale, avec jauge.
+- **Mémoire** : utilisée, libre, totale, avec jauge circulaire et barre d'utilisation. La lecture fonctionne sous Linux
+  (`/proc/meminfo`), Windows (`GlobalMemoryStatusEx`), macOS (`vm_stat`) et BSD (`sysctl`) ; « libre » désigne la mémoire
+  disponible, cache récupérable inclus.
 - **Stockage** : un bloc par chemin de `BIBLIO_DISKS`, avec l'**espace libre** en premier, puis l'utilisation du
   volume. Sans double comptage : deux chemins sur le même volume sont signalés et l'espace libre total ne les compte
   qu'une fois ; le dossier courant, déjà rattaché à l'un de ces chemins, n'est pas ajouté comme un volume de plus : sa
@@ -409,6 +491,23 @@ Activé si `BIBLIO_DASHBOARD_PASSWORD` ou `BIBLIO_PASSWORD` est défini.
   téléchargements, avec courbes sur plusieurs durées.
 - **Blocage** et déblocage d'un appareil par adresse IP.
 
+### Corbeille (`/trash`)
+
+Réglage `BIBLIO_TRASH` du `.env` (activée par défaut ; `BIBLIO_TRASH=0` la désactive). Quand elle est active, « Supprimer » déplace le fichier,
+le dossier (avec son contenu) ou le raccourci dans la corbeille au lieu de l'effacer.
+
+- **Un dossier caché par dossier d'entrée** : `<dossier d'entrée>/.corbeille/`, sur le même volume, donc le déplacement est instantané même
+  pour un gros dossier. Chaque élément y devient `<id>` (l'élément) et `<id>.json` (nom, chemin et date d'origine).
+- **Page `/trash`** (entrée « Corbeille » de la barre latérale, avec le nombre d'éléments) : **Restaurer** remet l'élément à son
+  emplacement d'origine (dossiers parents recréés ; si le nom est pris, il devient « nom (restauré).ext »), **Supprimer** l'efface pour de bon,
+  **Vider la corbeille** efface tout. Les actions demandent le cadenas ; la suppression définitive se confirme par un second clic.
+- **Invisible ailleurs** : `.corbeille` n'apparaît ni dans la liste (même avec « Fichiers cachés »), ni dans les archives ZIP, et aucune route
+  de lecture, d'édition ou de suppression ne peut l'atteindre.
+- `BIBLIO_TRASH_DAYS=30` vide automatiquement les éléments de plus de 30 jours (au passage sur la page ou à chaque suppression).
+- Avec `BIBLIO_TRASH=0`, les suppressions redeviennent définitives ; les éléments déjà dans la corbeille restent restaurables
+  (l'entrée « Corbeille » reste visible tant qu'il en reste).
+- Les positions de lecture mémorisées d'un élément supprimé sont oubliées ; elles ne reviennent pas à la restauration.
+
 ## Architecture
 
 ```
@@ -417,8 +516,20 @@ editor.bundle.js          éditeur de texte (bundle JavaScript tiers, servi sur 
 legacy/                   pdf.js (visionneuse PDF)
 app/                      code Python
 frontend/                 tout le front-end : CSS, JS et HTML
-tests/                    tests
+tests/                    tests (unittest)
+docs/screenshots/         captures d'écran du README
+ffmpeg/bin/               (facultatif) ffmpeg et ffprobe « portables », détectés automatiquement
 .env.example              modèle de configuration
+```
+
+```mermaid
+flowchart LR
+    A["config.py<br/>réglages et sécurité"] --> B["services<br/>media · devices · playback · sysinfo"]
+    B --> C["views/<br/>briques HTML"]
+    C --> D["routes/<br/>une famille par fichier"]
+    D --> E["handler.py<br/>FileHandler"]
+    E --> F["cli.py<br/>démarrage"]
+    G["frontend/<br/>HTML · CSS · JS"] -. lu au démarrage .-> C
 ```
 
 ### Routes
@@ -453,7 +564,7 @@ tests/                    tests
 | `views/` | briques HTML : `layout` (page, barre du haut, messages), `cards` (cartes de fichiers), `home`, `dashboard` |
 | `devices.py` | appareils connectés, blocage par IP, historique d'activité |
 | `playback.py` | dernière position de lecture de chaque appareil |
-| `media.py`, `sysinfo.py` | miniatures, durées, tags, sous-titres (ffmpeg) ; mémoire et disques |
+| `media.py`, `sysinfo.py` | miniatures, durées, tags, sous-titres (ffmpeg) ; mémoire (Linux, Windows, macOS, BSD) et disques |
 | `filesystem.py`, `filetypes.py`, `utils.py`, `envfile.py`, `icons.py` | accès disque, types de fichiers, utilitaires, `.env`, icônes SVG |
 | `templating.py`, `assets.py` | moteur de gabarits ; chargement des CSS/JS/HTML de `frontend/` |
 
@@ -503,7 +614,7 @@ numéros de ligne (`fl:num`), mode Vim (`fl:vim`), barre de touches (`fl:keys`),
 ### Lancer les tests
 
 ```bash
-python3 -m unittest discover -s tests -t .
+python3 -m unittest discover -s tests
 ```
 
 Les tests vérifient notamment que chaque appel `render(…)` fournit exactement les variables du gabarit, qu'aucun
@@ -516,6 +627,13 @@ gabarit n'est orphelin, que le comportement mobile du lecteur vidéo (zone fixe,
 2. Déclarer les constantes dans `app/assets.py` (`MA_PAGE_JS = asset("js/ma_page.js")`).
 3. Dans une route (`app/routes/…`) : `render("ma/page", valeur=…)`, entourée de `doc_open(…)` et `doc_close(…)`.
 4. Ajouter la route dans `FileHandler.do_GET` (`app/handler.py`).
+
+### Contribuer
+
+1. Créer une branche, modifier le code, **relancer le serveur** (le front-end est lu au démarrage).
+2. Ajouter ou adapter les tests dans `tests/`, puis lancer toute la suite.
+3. Ouvrir une *pull request* qui décrit le changement. Toute nouvelle option du `.env` doit être documentée ici et dans
+   `.env.example` (un test le vérifie).
 
 ### Conventions
 
@@ -532,6 +650,8 @@ gabarit n'est orphelin, que le comportement mobile du lecteur vidéo (zone fixe,
 | Impossible de joindre le serveur depuis un autre appareil | Même réseau requis ; vérifier le pare-feu et le port (`-p`) |
 | Suppression, renommage ou envoi refusés | `BIBLIO_PASSWORD` absent du `.env`, mode lecture seule (`-r`), ou accès verrouillé (utiliser le cadenas) |
 | Pas de miniatures ni de durées pour les vidéos | Installer `ffmpeg` (Windows : `winget install Gyan.FFmpeg`, puis rouvrir le terminal) ; s'il est installé mais non trouvé, `BIBLIO_FFMPEG=C:\\chemin\\ffmpeg.exe` dans le `.env` |
+| `winget install Gyan.FFmpeg` échoue (« Accès refusé ») | Souvent l'antivirus. Télécharger une version *essentials* de ffmpeg, la décompresser dans `biblio\ffmpeg\` (donc `ffmpeg\bin\ffmpeg.exe`) : Biblio la détecte seul. Au besoin, exclure ce dossier de l'antivirus |
+| « Mémoire indisponible sur ce système » | Mise à jour récente : Windows, macOS et BSD sont pris en charge. Si le message persiste, noter le système et ouvrir un ticket |
 | Les PDF s'ouvrent avec le lecteur du navigateur | pdf.js introuvable : vérifier `legacy/` ou l'option `-j` |
 | Lecture et édition de texte indisponibles | `editor.bundle.js` absent à côté de `server.py` |
 | « Trop d'essais » | Cinq mots de passe erronés : attendre 60 secondes |
@@ -539,7 +659,43 @@ gabarit n'est orphelin, que le comportement mobile du lecteur vidéo (zone fixe,
 | « Aucun dossier configuré » au démarrage | Définir `BIBLIO_DISKS=/chemin=Nom` dans le `.env` ou passer un dossier en argument |
 | `BIBLIO_DISKS : … doit s'écrire chemin=Nom` | Chaque chemin doit avoir un nom : `/mnt/ext0=Disque externe` |
 | Tableau de bord désactivé | Définir `BIBLIO_DASHBOARD_PASSWORD` ou `BIBLIO_PASSWORD` |
-| Avertissement sur les droits du `.env` | `chmod 600 .env` |
+| Avertissement sur les droits du `.env` | `chmod 600 .env` (Linux, macOS, Termux ; jamais affiché sous Windows) |
+
+Pour des questions plus larges :
+
+<details>
+<summary><b>Puis-je rendre Biblio accessible depuis Internet ?</b></summary>
+
+Pas directement : le serveur parle en HTTP non chiffré. Passez par un VPN (WireGuard, Tailscale…) ou un proxy inverse HTTPS.
+</details>
+
+<details>
+<summary><b>Mes fichiers sont-ils copiés ou indexés quelque part ?</b></summary>
+
+Non. Biblio sert les fichiers directement depuis le disque, sans base de données. Seuls des petits fichiers de fonctionnement
+(historique, positions de lecture, caches de miniatures) sont écrits dans `~/.config/biblio/` et `~/.cache/biblio/`
+(sous Windows : `C:\Users\<nom>\.config\biblio\`). Le lecteur local de la page d'accueil ne téléverse rien : le navigateur lit le fichier
+sur place.
+</details>
+
+<details>
+<summary><b>Comment changer le jeton d'accès ?</b></summary>
+
+Supprimez la ligne `BIBLIO_TOKEN=…` du `.env` et relancez : un nouveau jeton est généré et affiché au démarrage. Les anciens liens
+cessent de fonctionner.
+</details>
+
+<details>
+<summary><b>Plusieurs appareils peuvent-ils l'utiliser en même temps ?</b></summary>
+
+Oui, le serveur traite les requêtes en parallèle ; le tableau de bord montre les appareils connectés et leur activité.
+</details>
+
+<details>
+<summary><b>Faut-il Node.js ou une étape de compilation ?</b></summary>
+
+Non. Node n'est utile qu'aux tests, pour vérifier que les scripts assemblés sont du JavaScript valide.
+</details>
 
 ## Licence et composants tiers
 
@@ -552,21 +708,3 @@ Les composants tiers fournis avec le projet restent soumis à leur propre licenc
 |---|---|---|
 | [pdf.js](https://mozilla.github.io/pdf.js/) 4.10 (`legacy/`) | Visionneuse PDF | Apache 2.0 (`legacy/LICENSE`) |
 | [CodeMirror](https://codemirror.net/) et son mode Vim (`editor.bundle.js`) | Éditeur de texte | licences d'origine de ces projets |
-
-
-## Corbeille
-
-Réglage `BIBLIO_TRASH` du `.env` (activée par défaut ; `BIBLIO_TRASH=0` la désactive). Quand elle est active, « Supprimer » déplace le fichier,
-le dossier (avec son contenu) ou le raccourci dans la corbeille au lieu de l'effacer.
-
-- **Un dossier caché par dossier d'entrée** : `<dossier d'entrée>/.corbeille/`, sur le même volume, donc le déplacement est instantané même
-  pour un gros dossier. Chaque élément y devient `<id>` (l'élément) et `<id>.json` (nom, chemin et date d'origine).
-- **Page `/trash`** (entrée « Corbeille » de la barre latérale, avec le nombre d'éléments) : **Restaurer** remet l'élément à son
-  emplacement d'origine (dossiers parents recréés ; si le nom est pris, il devient « nom (restauré).ext »), **Supprimer** l'efface pour de bon,
-  **Vider la corbeille** efface tout. Les actions demandent le cadenas ; la suppression définitive se confirme par un second clic.
-- **Invisible ailleurs** : `.corbeille` n'apparaît ni dans la liste (même avec « Fichiers cachés »), ni dans les archives ZIP, et aucune route
-  de lecture, d'édition ou de suppression ne peut l'atteindre.
-- `BIBLIO_TRASH_DAYS=30` vide automatiquement les éléments de plus de 30 jours (au passage sur la page ou à chaque suppression).
-- Avec `BIBLIO_TRASH=0`, les suppressions redeviennent définitives ; les éléments déjà dans la corbeille restent restaurables
-  (l'entrée « Corbeille » reste visible tant qu'il en reste).
-- Les positions de lecture mémorisées d'un élément supprimé sont oubliées ; elles ne reviennent pas à la restauration.

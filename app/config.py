@@ -190,7 +190,7 @@ class EnvFile:
 
     def permissions_warning(self):
         """Message d'avertissement si le fichier est lisible par d'autres utilisateurs, sinon chaîne vide."""
-        if self.path is None:
+        if self.path is None or os.name == "nt":              # Windows : pas de bits de droits Unix (les ACL gèrent l'accès), l'avertissement serait toujours faux
             return ""
         try:
             if self.path.stat().st_mode & 0o077:
