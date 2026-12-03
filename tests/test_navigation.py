@@ -1,0 +1,168 @@
+"""Bouton « Retour » : historique du navigateur d'abord (même dossier, même défilement, même filtre), dossier parent seulement en repli.
+Dossier précédent disparu : on ouvre le dossier existant le plus proche."""
+import json
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from app import assets, config
+from app.routes.browse import BrowseRoutes
+from app.views.layout import doc_close, sidebar
+from app.templating import render
+
+ROOT = Path(__file__).resolve().parent.parent
+
+HARNESS = r"""
+const fs = require('fs'), vm = require('vm');
+const code = fs.readFileSync(process.argv[1], 'utf8');
+const run = (opts) => {
+  const calls = {back: 0, href: null, scrolls: [], replaced: []};
+  const listeners = {doc: {}, win: {}};
+  const history = {length: opts.length ?? 3, state: opts.state ?? null, scrollRestoration: 'auto',
+    back() { calls.back++; }, replaceState(s) { this.state = s; calls.replaced.push(s); }};
+  const win = {
+    scrollY: opts.scrollY ?? 0, location: {origin: 'http://h', set href(v) { calls.href = v; }, get href() { return calls.href; }},
+    addEventListener: (t, f) => { (listeners.win[t] ??= []).push(f); },
+    scrollTo: (x, y) => { win.scrollY = y; calls.scrolls.push(y); }, setTimeout: (f) => { f(); return 1; }, clearTimeout() {},
+    requestAnimationFrame: (f) => f(),
+  };
+  const document = {referrer: opts.referrer ?? '', hidden: false,
+    addEventListener: (t, f) => { (listeners.doc[t] ??= []).push(f); }};
+  const ctx = {window: win, document, history, location: win.location, URL, Number, Math, setTimeout: win.setTimeout, clearTimeout() {},
+    requestAnimationFrame: win.requestAnimationFrame, addEventListener: win.addEventListener, scrollTo: win.scrollTo, JSON, Object};
+  Object.defineProperty(ctx, 'scrollY', {get: () => win.scrollY});
+  vm.createContext(ctx); vm.runInContext(code, ctx);
+  return {nav: ctx.window.BiblioNav, calls, listeners, history};
+};
+const out = {};
+const APP = 'http://h/browse?folder=a';
+{ const r = run({referrer: APP}); r.nav.back('/browse?folder=parent'); out.appPrecedente = {back: r.calls.back, href: r.calls.href}; }
+{ const r = run({referrer: ''}); r.nav.back('/browse?folder=parent'); out.sansReferent = {back: r.calls.back, href: r.calls.href}; }
+{ const r = run({referrer: 'http://autre/page'}); r.nav.back('/browse?folder=parent'); out.autreSite = {back: r.calls.back, href: r.calls.href}; }
+{ const r = run({referrer: APP, length: 1}); r.nav.back('/browse?folder=parent'); out.nouvelOnglet = {back: r.calls.back, href: r.calls.href}; }
+{ const r = run({}); r.nav.save({g: 'pdf', q: 'abc'}); r.nav.save({y: 640});
+  out.etat = r.history.state; out.relu = r.nav.saved(); }
+{ const r = run({state: {autre: 1}}); r.nav.save({g: 'x'}); out.fusion = r.history.state; }
+{ const r = run({state: {nav: {y: 700}}}); r.nav.track(); r.nav.restore(); out.restore = {scrolls: r.calls.scrolls, manual: r.history.scrollRestoration}; }
+{ const r = run({state: {nav: {}}}); r.nav.restore(); out.sansPosition = r.calls.scrolls; }
+{ const r = run({state: {nav: {y: 700}}}); r.nav.restore(); r.listeners.win.wheel[0](); r.calls.scrolls.length = 0; r.listeners.win.load[0]();
+  out.utilisateurReprendLaMain = r.calls.scrolls; }
+{ const r = run({referrer: APP});
+  const link = {getAttribute: () => '/browse?folder=parent'}; let prevented = false;
+  r.listeners.doc.click[0]({target: {closest: (s) => (s === '[data-back]' ? link : null)}, preventDefault() { prevented = true; }, button: 0});
+  out.clic = {prevented, back: r.calls.back};
+  const plain = run({referrer: APP}); let p2 = false;
+  plain.listeners.doc.click[0]({target: {closest: () => link}, ctrlKey: true, preventDefault() { p2 = true; }, button: 0});
+  out.ctrlClic = {prevented: p2, back: plain.calls.back}; }
+console.log(JSON.stringify(out));
+"""
+
+
+class NavJsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        out = subprocess.run(["node", "-e", HARNESS, str(ROOT / "frontend/js/nav.js")], capture_output=True, text=True, timeout=30)
+        assert out.returncode == 0, out.stderr
+        cls.r = json.loads(out.stdout)
+
+    def test_page_precedente_de_l_application_retour_navigateur(self):
+        self.assertEqual(self.r["appPrecedente"], {"back": 1, "href": None})        # history.back() : même état qu'au départ
+
+    def test_sans_page_precedente_de_l_application_repli_sur_le_lien(self):
+        for case in ("sansReferent", "autreSite", "nouvelOnglet"):
+            with self.subTest(case=case):
+                self.assertEqual(self.r[case], {"back": 0, "href": "/browse?folder=parent"})
+
+    def test_l_etat_de_la_liste_est_fusionne_dans_l_entree_d_historique(self):
+        self.assertEqual(self.r["etat"], {"nav": {"g": "pdf", "q": "abc", "y": 640}})
+        self.assertEqual(self.r["relu"], {"g": "pdf", "q": "abc", "y": 640})
+        self.assertEqual(self.r["fusion"], {"autre": 1, "nav": {"g": "x"}})          # l'état d'autres modules est conservé
+
+    def test_defilement_restaure_une_fois_la_liste_prete(self):
+        self.assertEqual(self.r["restore"]["manual"], "manual")                      # le navigateur ne restaure pas trop tôt
+        self.assertIn(700, self.r["restore"]["scrolls"])
+        self.assertEqual(self.r["sansPosition"], [])                                 # rien à restaurer : pas de défilement parasite
+
+    def test_ne_lutte_pas_contre_l_utilisateur(self):
+        self.assertEqual(self.r["utilisateurReprendLaMain"], [])
+
+    def test_clic_sur_un_retour(self):
+        self.assertEqual(self.r["clic"], {"prevented": True, "back": 1})
+        self.assertEqual(self.r["ctrlClic"], {"prevented": False, "back": 0})        # ctrl+clic : nouvel onglet, lien d'origine
+
+
+class MarquageTests(unittest.TestCase):
+    def test_nav_js_est_charge_sur_toutes_les_pages(self):
+        self.assertIn("window.BiblioNav", assets.NAV_JS)
+        self.assertTrue(doc_close("").count("BiblioNav") >= 1)
+        self.assertTrue(doc_close("", shell=True).count("BiblioNav") >= 1)
+
+    def test_les_boutons_retour_passent_par_l_historique(self):
+        self.assertIn("data-back", render("viewer/header", back="/browse", title="t", dirty="", small_attrs="", subtitle="", save_button="", theme_button="", tools=""))
+        self.assertIn("data-back", render("components/pill_back", href="/browse"))
+        self.assertIn("data-back", render("browse/back_link", parent="a"))
+
+    def test_les_liens_vers_un_dossier_ne_sont_pas_des_retours(self):
+        self.assertNotIn("data-back", sidebar("files"))
+
+    def test_les_pages_de_lecture_utilisent_nav_js(self):
+        for rel in ("frontend/js/viewer.js", "frontend/js/image/02-visionneuse.js"):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("BiblioNav.back", text, rel)
+            self.assertNotIn("location.href = C.back", text)
+            self.assertNotIn("location.href = cfg.back", text)
+
+    def test_le_lecteur_video_n_empile_pas_d_entrees_d_historique(self):
+        text = (ROOT / "frontend/js/watch/04-commandes.js").read_text(encoding="utf-8")
+        self.assertNotIn("pushState", text)
+        self.assertIn("replaceState", text)
+        self.assertIn("{replace: true}", text)
+
+    def test_filtre_et_recherche_suivent_l_entree_d_historique(self):
+        text = "".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "frontend/js/browse").glob("*.js")))
+        for part in ("BiblioNav?.saved()", "BiblioNav?.save({g:", "BiblioNav.track()", "BiblioNav.restore()"):
+            self.assertIn(part, text)
+
+
+class DossierDisparuTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.t = Path(self.tmp.name).resolve()
+        (self.t / "a" / "b").mkdir(parents=True)
+        self.lib = config.Library()
+        self.lib.build(str(self.t), [])
+        self.patch = mock.patch.object(config, "library", self.lib)
+        self.patch.start()
+        self.sent = []
+        self.handler = BrowseRoutes.__new__(BrowseRoutes)
+        self.handler.send_response = lambda code: self.sent.append(("status", code))
+        self.handler.send_header = lambda k, v: self.sent.append((k, v))
+        self.handler.end_headers = lambda: None
+
+    def tearDown(self):
+        self.patch.stop()
+        self.tmp.cleanup()
+
+    def location(self):
+        return dict(self.sent[1:])["Location"]
+
+    def test_redirige_vers_le_parent_existant_le_plus_proche(self):
+        self.handler._redirect_to_nearest_folder(self.t / "a" / "b" / "supprime" / "profond")
+        self.assertEqual(self.sent[0], ("status", 302))
+        self.assertTrue(self.location().startswith("/browse?folder=a%2Fb&gone=supprime&r="), self.location())   # nomme le premier dossier absent
+
+    def test_remonte_jusqu_a_la_racine(self):
+        self.handler._redirect_to_nearest_folder(self.t / "disparu")
+        self.assertTrue(self.location().startswith("/browse?folder=&gone=disparu&r="), self.location())
+
+    def test_dossier_deplace(self):
+        shutil.move(str(self.t / "a" / "b"), str(self.t / "b2"))
+        self.handler._redirect_to_nearest_folder(self.t / "a" / "b")
+        self.assertTrue(self.location().startswith("/browse?folder=a&gone=b&r="), self.location())
+
+
+if __name__ == "__main__":
+    unittest.main()

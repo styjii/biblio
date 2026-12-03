@@ -38,7 +38,7 @@ def render_calls():
 class RenderTests(unittest.TestCase):
     def test_variable_et_collapse(self):
         out = render("components/pill_back", href="/x")
-        self.assertTrue(out.startswith("<a class='pill' href='/x'><svg"))
+        self.assertTrue(out.startswith("<a class='pill' href='/x' data-back><svg"))      # « Retour » : historique d'abord, lien en repli
         self.assertNotIn("\n", out)
 
     def test_valeur_manquante(self):

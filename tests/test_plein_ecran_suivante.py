@@ -15,7 +15,7 @@ class PleinEcranSuivanteTests(unittest.TestCase):
     def test_chargement_sur_place_et_repli_par_navigation(self):
         self.assertIn("#loadInPlace(target)", self.js)
         self.assertIn(".catch(() => this.#leaveTo(target))", self.js)     # échec réseau : navigation classique
-        self.assertIn("history.pushState", self.js)                       # l'adresse suit la vidéo
+        self.assertIn("history.replaceState", self.js)                       # l'adresse suit la vidéo
 
     def test_etat_remis_a_zero_pour_la_nouvelle_video(self):
         for needle in ("this.#guard.reset()", "this.#resume.reset()", "this.#resume.leave()", "this.#ui.reload()", "this.#order.restore("):

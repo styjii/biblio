@@ -166,7 +166,7 @@ class ImageViewer {
     else this.#stage.requestFullscreen?.().catch(() => { /* plein écran refusé */ });
   }
 
-  back() { location.href = cfg.back; }
+  back() { window.BiblioNav.back(cfg.back); }       // page d'où l'on vient (liste, catégorie…) ; dossier parent en repli
 
   /* ----- commandes ----- */
   #bindButtons() {

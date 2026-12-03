@@ -32,12 +32,30 @@ class BrowseRoutes(BaseHandler):
                        + doc_close(f"window.FLCFG = {js_json(cfg)}; window.ICO = {js_json(icons_js)};"
                                    f"{THEME_JS}{DECORATE_JS}{HOVER_PREVIEW_JS}{BROWSE_JS}", after=lock_script(), shell=True))
 
-    def page_browse(self, folder, cat=""):
+    def _redirect_to_nearest_folder(self, missing):
+        """Dossier introuvable (supprimé, déplacé, disque débranché) : on ouvre le dossier existant le plus proche (le parent, puis le parent du
+        parent…) avec un message, au lieu d'une page d'erreur. La redirection remplace l'entrée d'historique : « Retour » ne reboucle pas dessus."""
+        root, near = config.library.root, missing.parent
+        while near != root and not near.is_dir():
+            near = near.parent
+        rel = near.relative_to(root).as_posix() if near != root else ""
+        gone = missing.relative_to(near).parts[0]               # le premier dossier qui n'existe plus (pas le dernier de l'adresse demandée)
+        query = f"folder={quote(rel, safe='')}&gone={quote(gone, safe='')}&r={quote(config.library.root_id, safe='')}"
+        self.send_response(302)
+        self.send_header("Location", f"/browse?{query}")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def page_browse(self, folder, cat="", gone=""):
         if is_category(cat):                                   # catégorie de la barre latérale : liste serveur, tous emplacements confondus
             return self.page_category(cat)
         current = config.paths.resolve(folder)
         if current is None:
             self.send_error(403, "Dossier non autorisé")
+            return
+        if not current.exists() and current != config.library.root:
+            self._redirect_to_nearest_folder(current)
             return
         if not current.is_dir():
             self.send_error(404, "Dossier introuvable")
@@ -57,6 +75,10 @@ class BrowseRoutes(BaseHandler):
             counts[group_of(kind)] = counts.get(group_of(kind), 0) + 1
         has_content = bool(folders or files)
         parts = [hero("Mes fichiers", "Explorez facilement vos fichiers et dossiers", "folder", compact=True)]
+        if gone:                                               # arrivée par une redirection : le dossier demandé n'existe plus
+            parts.append(render("browse/category_note", tone="warn", icon_svg=icon("alert", 18),
+                                text=escape(f"Le dossier « {gone[:120]} » n'existe plus (supprimé, déplacé ou inaccessible) : "
+                                            "voici le dossier existant le plus proche.")))
 
         crumbs = [render("browse/crumb_home", cls="" if relative.parts else "current",
                          name=escape(config.library.current.name))]

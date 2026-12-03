@@ -166,9 +166,11 @@
       return !!(this.#view?.running && (this.#mode === 'page' || (this.#mode === 'worker' && this.#clients <= 1)));
     }
 
-    /** Ouvre une page sans interrompre l'envoi : dans un nouvel onglet si besoin. */
-    open(url) {
+    /** Ouvre une page sans interrompre l'envoi : dans un nouvel onglet si besoin. `replace` : remplace l'entrée d'historique au lieu d'en ajouter
+        une (lecteur vidéo : d'une vidéo à l'autre, « Retour » doit quitter le lecteur). */
+    open(url, {replace = false} = {}) {
       if (this.busy()) window.open(url, '_blank', 'noopener');
+      else if (replace) location.replace(url);
       else location.href = url;
     }
 

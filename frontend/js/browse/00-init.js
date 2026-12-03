@@ -54,11 +54,18 @@ class Listing {
         this.refresh();
       });
     }
-    this.#search?.addEventListener('input', () => {
-      const query = this.#search.value.trim().toLowerCase();
-      document.querySelectorAll('[data-name]').forEach((el) => { el.hidden = !el.dataset.name.includes(query); });
-      this.refresh();
-    });
+    this.#search?.addEventListener('input', () => this.#applySearch());
+    // retour à cette page (bouton Retour, « précédent » du navigateur, rechargement) : filtre et recherche d'avant le départ
+    const before = window.BiblioNav?.saved() ?? {};
+    if (before.g && document.querySelector(`.fchip[data-g="${CSS.escape(before.g)}"]`)) this.#active = before.g;
+    if (before.q && this.#search) { this.#search.value = before.q; this.#applySearch(); }
+    this.refresh();
+  }
+
+  /** Recherche par nom : masque les éléments qui ne contiennent pas le texte saisi. */
+  #applySearch() {
+    const query = this.#search.value.trim().toLowerCase();
+    document.querySelectorAll('[data-name]').forEach((el) => { el.hidden = !el.dataset.name.includes(query); });
     this.refresh();
   }
 
@@ -88,5 +95,6 @@ class Listing {
     });
     const none = $('no-result');
     if (none) none.hidden = shown !== 0;
+    window.BiblioNav?.save({g: this.#active, q: this.#search?.value ?? ''});      // l'état de la liste suit son entrée d'historique
   }
 }

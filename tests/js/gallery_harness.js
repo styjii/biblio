@@ -37,6 +37,7 @@ const out = {};
   const ctx = {document: doc, window: {ICFG: {items, current: 'a.png', back: '/browse?folder=x', key: 'k'}, IICO: {}}, location: {href: '/image'},
     history: {replaceState: (a, b, url) => replaced.push(url)}, localStorage: {getItem: (k) => store[k] ?? null},
     ResizeObserver: class { observe() {} }, Image: class { set src(v) { sizes.push(v); } }, Math, Number, Object, Array, Map, Set, setTimeout, clearTimeout, encodeURIComponent, RegExp};
+  ctx.window.BiblioNav = {back: (url) => { ctx.location.href = url; }};      // nav.js sans page précédente de l'application : repli sur le dossier
   run(bundle('image'), ctx);
   const state = () => ({zoom: get('iv-zoom').textContent, name: get('iv-name').textContent, count: get('iv-count').textContent, transform: img.style.transform,
     prevOff: get('iv-prev').disabled, nextOff: get('iv-next').disabled, src: img.src, zin: get('iv-zin').disabled, zout: get('iv-zout').disabled});

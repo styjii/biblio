@@ -11,7 +11,6 @@ class VideoPlayer {
   #sleep;                                                // minuterie d'arrêt (sleep-timer.js)
   #variants = [];                                        // autres résolutions de la vidéo ouverte (fichiers du même dossier, voir /variants) ; vide : aucun choix
   #switching = false;                                    // une vidéo est en train d'être chargée sur place : les clics suivants sont ignorés
-  #historyBound = false;
   #autoNext = prefs.get('autonext', '1') !== '0';        // lecture automatique : enchaîner la vidéo suivante à la fin
   #shuffle = prefs.get('shuffle', '0') === '1';
   #pendingUrl = null;                                    // vidéo à ouvrir dès que le réseau revient
@@ -181,7 +180,7 @@ class VideoPlayer {
   }
 
   #leaveTo(target) {
-    if (window.Transfers) window.Transfers.open(items[target].u);     // pendant un envoi, nouvel onglet : l'envoi n'est pas interrompu
+    if (window.Transfers) window.Transfers.open(items[target].u, {replace: true});     // pendant un envoi, nouvel onglet : l'envoi n'est pas interrompu
     else {
       this.#navigate(items[target].u);
     }
@@ -218,11 +217,7 @@ class VideoPlayer {
     this.#ui.reload();
     play();
     this.#loadVariants();                                  // résolutions de la nouvelle vidéo
-    history.pushState(null, '', item.u);                   // l'adresse de la page suit la vidéo (partage, rechargement)
-    if (!this.#historyBound) {
-      this.#historyBound = true;
-      window.addEventListener('popstate', () => location.reload());       // « précédent » du navigateur : on recharge la vidéo de l'adresse
-    }
+    history.replaceState(history.state, '', item.u);       // l'adresse suit la vidéo (partage, rechargement) SANS nouvelle entrée d'historique : « Retour » quitte le lecteur
   }
 
   /** Reporte sur la page ouverte ce qui change d'une vidéo à l'autre : titre, informations, sous-titres, vidéo en cours dans la liste. */
@@ -275,9 +270,9 @@ class VideoPlayer {
 
   /** Ouvre la page d'une vidéo ; hors connexion, attend le retour du réseau (sinon le navigateur afficherait sa page d'erreur et la liste de lecture serait perdue). */
   #navigate(url) {
-    if (navigator.onLine !== false) { location.href = url; return; }
+    if (navigator.onLine !== false) { location.replace(url); return; }      // replace : d'une vidéo à l'autre, aucune entrée d'historique en plus (« Retour » quitte le lecteur)
     say('Hors connexion : la vidéo suivante démarrera au retour du réseau.');
-    if (!this.#pendingUrl) window.addEventListener('online', () => { const target = this.#pendingUrl; this.#pendingUrl = null; if (target) location.href = target; }, {once: true});
+    if (!this.#pendingUrl) window.addEventListener('online', () => { const target = this.#pendingUrl; this.#pendingUrl = null; if (target) location.replace(target); }, {once: true});
     this.#pendingUrl = url;
   }
 

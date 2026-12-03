@@ -1,7 +1,7 @@
 {# Visionneuse d'images : retour à la liste, précédente / suivante, zoom. Animée par frontend/js/image/ (window.ICFG : liste des images du dossier). #}
 <main class='iv' id='iv'>
   <div class='iv-bar'>
-    <a class='pill' id='iv-back' href='{{ folder_href }}' title='Retour à la liste (Échap)' aria-label='Retour à la liste'>{{ icon arrow_left 16 }}<span class='iv-lbl'>Liste</span></a>
+    <a class='pill' id='iv-back' href='{{ folder_href }}' data-back title='Retour à la liste (Échap)' aria-label='Retour à la liste'>{{ icon arrow_left 16 }}<span class='iv-lbl'>Liste</span></a>
     <div class='iv-title'><div class='iv-name' id='iv-name'>{{ name }}</div><div class='sub' id='iv-count'>{{ pos }}</div></div>
     <div class='iv-tools' role='toolbar' aria-label='Navigation et zoom'>
       <button type='button' class='iv-btn' id='iv-prev' title='Image précédente (←)' aria-label='Image précédente'>{{ icon chevron_left 20 }}</button>

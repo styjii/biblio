@@ -65,7 +65,7 @@ class FileHandler(HomeRoutes, GalleryRoutes, BrowseRoutes, ViewerRoutes, PlayerR
             elif path == "/image":
                 self.page_image(arg("f"))
             elif path == "/browse":
-                self.page_browse(arg("folder"), arg("cat"))
+                self.page_browse(arg("folder"), arg("cat"), arg("gone"))
             elif path == "/open":
                 self.route_open(arg("root"), arg("to"))
             elif path == "/view":

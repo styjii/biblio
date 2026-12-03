@@ -132,7 +132,7 @@
   function quit(force) {
     if (!force && ctrl.isDirty()) return flash('Modifications non enregistrées (:q! pour quitter quand même)');
     leaving = true;
-    location.href = C.back;
+    window.BiblioNav.back(C.back);              // retour à la page d'où l'on vient (liste, catégorie…), dossier parent en repli
   }
 
   window.addEventListener('beforeunload', (e) => {

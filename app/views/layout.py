@@ -6,7 +6,7 @@ from urllib.parse import quote
 
 from app import config, trash
 from app.catalog import index as file_index
-from app.assets import CSS, ERROR_BACK_JS, LOCK_JS, SHELL_JS, THEME_INIT, THEME_JS, TRANSFER_UI_JS, TRANSFER_VERSION
+from app.assets import CSS, ERROR_BACK_JS, LOCK_JS, NAV_JS, SHELL_JS, THEME_INIT, THEME_JS, TRANSFER_UI_JS, TRANSFER_VERSION
 from app.icons import FAVICON, icon
 from app.sysinfo import SystemInfo
 from app.templating import render
@@ -48,7 +48,7 @@ def transfer_script():
 def doc_close(script, before="", after="", shell=False):
     """Fin de page : script en ligne (+ balises avant / après) puis fermeture de <body>.
     `shell=True` : page avec barre latérale (ajoute le script de la coque : tiroir mobile, favoris)."""
-    return render("layout/document_end", script=transfer_script() + (SHELL_JS if shell else "") + script,
+    return render("layout/document_end", script=NAV_JS + transfer_script() + (SHELL_JS if shell else "") + script,
                   before=before, after=after)
 
 

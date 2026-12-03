@@ -79,3 +79,9 @@ if (window.Transfers) window.Transfers.currentFolder = cfg.folder || '';      //
 if ($('uploadbtn') && window.Transfers) new UploadDialog(sheet);
 if ($('newdir')) new MkdirDialog(sheet);
 if ($('newfile')) new NewFileDialog(sheet);
+
+// historique : le défilement de cette liste est mémorisé, puis remis au retour (après tri, filtre et mode d'affichage, déjà appliqués plus haut)
+if (window.BiblioNav) {
+  window.BiblioNav.track();
+  window.BiblioNav.restore();
+}
