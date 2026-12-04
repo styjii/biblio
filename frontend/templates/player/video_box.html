@@ -17,6 +17,12 @@
     </div>
     <div class='vp-ui' id='vp-ui'>
       <div class='vp-top'>{{ title }}</div>
+      <div class='vp-tr'>
+        <span class='vp-q' id='vp-q' hidden></span>
+        <button class='vp-b vp-fs2' type='button' data-act='fs' title='Plein écran (F)' aria-label='Plein écran'>{{ icon expand 20 }}</button>
+      </div>
+      <button class='vp-b vp-edge l' type='button' data-act='prev' title='Vidéo précédente (P)' aria-label='Vidéo précédente'>{{ icon chevron_left 28 }}</button>
+      <button class='vp-b vp-edge r' type='button' data-act='next' title='Vidéo suivante (N)' aria-label='Vidéo suivante'>{{ icon chevron 28 }}</button>
       <button class='vp-b vp-big' type='button' data-act='play' data-state='play' title='Lecture (K)' aria-label='Lecture'>{{ icon play 36 }}</button>
       <div class='vp-mid'>
         <button class='vp-b' type='button' data-act='prev' title='Vidéo précédente (P)' aria-label='Vidéo précédente'>{{ icon prev 28 }}</button>

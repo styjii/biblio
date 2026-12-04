@@ -147,7 +147,6 @@ def video_card(p, order=0, mount=None, group=None):
 
 def video_row(p, current):
     q = quote(rel_of(p), safe="")
-    size = _size_of(p)
     return render("components/video_row",
                   cur=" cur" if p == current else "", q=q, key=media.key(p),
-                  name=escape(p.stem), sub="En lecture" if p == current else size)
+                  name=escape(p.stem), sub=_size_of(p))

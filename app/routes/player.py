@@ -1,5 +1,6 @@
 """Lecteurs vidéo et audio, miniatures, pochettes, métadonnées et sous-titres."""
 
+import time
 from html import escape
 from urllib.parse import quote
 
@@ -13,8 +14,9 @@ from app.resolution import find_variants
 from app.templating import render
 from app.utils import fmt_size, js_json
 from app.views.cards import video_row
-from app.views.layout import EDIT_LOCKED_HINT, doc_close, doc_open, folder_url, topbar
-from app.views.player import player_icons, shortcuts_hint, video_box
+from app.views.home import open_url
+from app.views.layout import EDIT_LOCKED_HINT, doc_close, doc_open, folder_url, shell_close, shell_open
+from app.views.player import player_icons, shortcuts_hint, similar_blocks, similar_videos, video_box
 from app.routes.base import BaseHandler
 
 
@@ -43,11 +45,12 @@ class PlayerRoutes(BaseHandler):
         folder_rel = p.parent.relative_to(config.library.root)
         folder_name = folder_rel.name if folder_rel.parts else (config.library.current.name)
 
-        tracks, sub_chips = "", ""
+        tracks, sub_chips, sub_names = "", "", []
         for f, tag in media.find_subtitles(p):
             code = tag.lower()
             label = MediaLibrary.LANGS.get(code, tag or "Sous-titres")
             lang = code if code.isalpha() and 2 <= len(code) <= 3 else "fr"
+            sub_names.append(label)
             fq = quote(rel_of(f), safe="")
             tracks += render("player/track", q=fq, lang=lang, label=escape(label, quote=True))
             if not config.READONLY:
@@ -59,17 +62,32 @@ class PlayerRoutes(BaseHandler):
 
         title = escape(p.stem)
         box = video_box(f" src='/raw?f={q}'", tracks, title)
+        try:
+            modified = time.strftime("%d/%m/%Y à %H:%M", time.localtime(p.stat().st_mtime))
+        except OSError:
+            modified = "—"
+        ext = p.suffix[1:].upper()
+        desc = f"Fichier {ext} du dossier « {folder_name} », modifié le {modified}."
+        if sub_names:
+            desc += " Sous-titres : " + ", ".join(sub_names) + "."
+        similar_card, similar_pane = similar_blocks(similar_videos(p, siblings))
         page = render("player/watch", box=box, hint=shortcuts_hint(), title=title,
                       folder_href=folder_url(p.parent), folder_name=escape(folder_name),
-                      size=size, ext=p.suffix[1:].upper(),
-                      sub_chips=sub_chips, pos=f"{idx + 1} / {len(siblings)}", rows="".join(video_row(v, p) for v in siblings))
+                      meta_chips=render("player/meta_chips", ext=ext, size=size), sub_chips=sub_chips,
+                      actions=render("player/actions", fav_open=escape(open_url(config.library.root_id, f"/watch?f={q}"), quote=True),
+                                     fav_name=title, dl=f"/raw?dl=1&f={q}"),
+                      details=render("player/details", desc=escape(desc), size=size),
+                      activity=render("player/activity", modified=modified, folder=escape(folder_name)),
+                      suggestions=similar_pane, similar=similar_card,
+                      pos=f"{idx + 1} / {len(siblings)}", rows="".join(video_row(v, p) for v in siblings))
         cfg = {"key": f"{config.library.root_id}:{rel_of(p)}", "folder": f"{config.library.root_id}:{rel_of(p.parent)}",
                "index": idx, "download": f"/raw?dl=1&f={q}",
                "items": [{"f": rel_of(x), "u": watch_url(x)} for x in siblings]}
-        wico = player_icons()
-        self.send_html(doc_open(f"{p.stem} — Ma bibliothèque") + topbar(False) + page
+        wico = player_icons("folder", "external")
+        self.send_html(doc_open(f"{p.stem} — Ma bibliothèque") + shell_open("files", search="Rechercher dans ce dossier…", lock=False)
+                       + page + shell_close()
                        + doc_close(f"window.WCFG = {js_json(cfg)}; window.WICO = {js_json(wico)}; "
-                                   f"{THEME_JS}{DECORATE_JS}{HOVER_PREVIEW_JS}{PROGRESS_JS}{SLEEP_JS}{WATCH_JS}"))
+                                   f"{THEME_JS}{DECORATE_JS}{HOVER_PREVIEW_JS}{PROGRESS_JS}{SLEEP_JS}{WATCH_JS}", shell=True))
 
     def page_listen(self, rel):
         p = config.paths.resolve(rel)

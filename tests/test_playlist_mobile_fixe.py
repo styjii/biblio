@@ -30,7 +30,7 @@ class DockMobileFixeTests(unittest.TestCase):
         dock = re.search(r"\.dock\{([^}]*)\}", block).group(1)
         for part in ("position:sticky", "top:var(--tb)", "display:block", "background:var(--bg)"):
             self.assertIn(part, dock)
-        self.assertIn('grid-template-areas:"dock" "next"', block)
+        self.assertIn('grid-template-areas:"dock" "tabs" "next"', block)
 
     def test_le_mode_fixe_est_la_complementaire_exacte_du_paysage_bas(self):
         self.assertIn("@media(max-width:999px) and (max-height:500px){", self.css)     # inchangé

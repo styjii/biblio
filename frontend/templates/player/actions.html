@@ -1,0 +1,6 @@
+{# Actions sous le titre : favoris (mémorisés par ce navigateur, voir shell.js), téléchargement, autres actions. #}
+<span class='vfav' data-fav-open='{{ fav_open }}' data-fav-name='{{ fav_name }}' data-fav-kind='file'>
+<button class='star vbtn' type='button' aria-pressed='false' aria-label='Ajouter aux favoris' title='Ajouter aux favoris'>{{ icon heart 18 }}<span class='lbl lbl-add'>Ajouter aux favoris</span><span class='lbl lbl-del'>Dans les favoris</span></button>
+</span>
+<a class='vbtn' href='{{ dl }}' download aria-label='Télécharger' title='Télécharger'>{{ icon download 18 }}<span class='lbl'>Télécharger</span></a>
+<button class='vbtn icon' type='button' data-vmore aria-haspopup='menu' aria-label='Plus d’actions' title='Plus d’actions'>{{ icon more 18 }}</button>

@@ -239,3 +239,33 @@
   .vp-spin svg{animation-duration:2.5s}
   .vp-ui,.vp-cap,.vp-rail,.vp-thumb,.vp-rng,.vp-lock{transition:none}
 }
+
+/* ---------- Habillage « maquette » : accent indigo, flèches latérales, badge de qualité et plein écran en haut à droite, cadenas en haut à gauche ---------- */
+.player{--vp-accent:#8b7bff}
+.vp-played{background:linear-gradient(90deg,#6d7cff,#a78bfa)}
+.vp-thumb{background:#fff; box-shadow:0 0 0 4px rgba(139,123,255,.45)}
+.vp-tr{position:absolute; top:12px; right:12px; display:flex; align-items:center; gap:8px; pointer-events:none}
+.vp-q{padding:7px 12px; border-radius:10px; background:var(--vp-glass-soft); border:1px solid var(--vp-line); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:.01em; text-shadow:none}
+.vp-q[hidden]{display:none}
+.vp-fs2{width:38px; height:38px; border-radius:11px; background:var(--vp-glass-soft); border:1px solid var(--vp-line); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px)}
+.vp-fs2 svg{width:20px; height:20px}
+.vp-lock{right:auto; left:max(12px,env(safe-area-inset-left)); top:12px}
+.vp-lock[data-tip]::after{left:0; right:auto}
+.player:fullscreen .vp-lock,.player:-webkit-full-screen .vp-lock{right:auto; left:max(22px,env(safe-area-inset-left)); top:16px}
+.player:fullscreen .vp-tr{top:16px; right:max(22px,env(safe-area-inset-right))}
+.player:fullscreen .vp-top{padding-left:88px; padding-right:200px}
+/* flèches latérales (souris, lecteur large) : vidéo précédente / suivante ; sur écran tactile ou petit lecteur, ce sont les boutons du centre */
+.vp-edge{display:none}
+@media(pointer:fine){
+  .vp-edge{display:grid; position:absolute; top:50%; width:46px; height:46px; margin-top:-23px; background:var(--vp-glass-soft); border:1px solid var(--vp-line); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px)}
+  .vp-edge.l{left:14px}
+  .vp-edge.r{right:14px}
+  .vp-edge svg{width:28px; height:28px}
+  .vp-edge:hover{background:var(--vp-accent)}
+}
+@container vp (max-width:640px){
+  .vp-edge,.vp-fs2{display:none}
+  .vp-tr{top:8px; right:8px}
+  .vp-lock{top:8px; left:max(8px,env(safe-area-inset-left))}
+  .vp-q{padding:5px 9px; font-size:12px}
+}

@@ -795,6 +795,7 @@ class PlayerUI {
       const full = (document.fullscreenElement ?? document.webkitFullscreenElement) === this.#box;
       const button = $('vp-fs');
       setIcon(button, full ? 'shrink' : 'expand');
+      for (const extra of this.#box.querySelectorAll('.vp-fs2')) setIcon(extra, full ? 'shrink' : 'expand');      // bouton en haut à droite
       button.setAttribute('aria-label', full ? 'Quitter le plein écran' : 'Plein écran');
       button.title = full ? 'Quitter le plein écran (F)' : 'Plein écran (F)';
       if (full) this.#applyOrientation(); else screen.orientation?.unlock?.();

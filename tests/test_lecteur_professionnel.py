@@ -57,7 +57,7 @@ class TouchesMultimediaTests(unittest.TestCase):
 
     def test_titre_dossier_et_vignette(self):
         meta = self.js.split("#updateMediaTitle(title) {")[1].split("\n  }\n")[0]
-        self.assertIn("metadata.artist = document.querySelector('.chips .chip')?.textContent", meta)       # dossier : fichiers de la bibliothèque
+        self.assertIn("metadata.artist = $('watch')?.dataset.folder", meta)       # dossier : fichiers de la bibliothèque
         self.assertIn("/thumb?f=${encodeURIComponent(items[index].f)}", meta)
 
 

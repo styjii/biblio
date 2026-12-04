@@ -228,6 +228,10 @@ class VideoPlayer {
     document.querySelector('.vtitle').textContent = title;
     document.querySelector('.vp-top').textContent = title;
     document.querySelector('.chips').innerHTML = page.querySelector('.chips')?.innerHTML ?? '';
+    for (const selector of ['.vactions', '#pane-det', '#pane-act', '#pane-sug', '#wsimwrap']) {      // actions, onglets et vidéos similaires (page de lecture)
+      const target = document.querySelector(selector);
+      if (target) target.innerHTML = page.querySelector(selector)?.innerHTML ?? '';
+    }
     document.querySelector('.next h2').innerHTML = page.querySelector('.next h2')?.innerHTML ?? '';      // « Dans ce dossier » et la position (3 / 12)
     document.title = page.title;
     const current = page.querySelector('.list .row.cur')?.dataset.f;
@@ -236,6 +240,7 @@ class VideoPlayer {
     if (list === 'fixed') this.#revealCurrent(!this.#isFullscreen());
     else if (list === 'aside') document.querySelector('.list .row.cur')?.scrollIntoView({block: 'nearest'});
     this.#updateMediaTitle(title);
+    document.dispatchEvent(new Event('biblio:watch-swap'));      // 05-interface-de-page.js : favoris, durées, activité
   }
 
   /** Où est la liste, et doit-elle suivre la vidéo en cours ?
@@ -393,7 +398,7 @@ class VideoPlayer {
     if (!('mediaSession' in navigator)) return;
     const metadata = {title, album: 'Ma bibliothèque'};
     if (!local) {                                           // dossier et vignette : fichiers de la bibliothèque seulement
-      metadata.artist = document.querySelector('.chips .chip')?.textContent?.trim() ?? '';
+      metadata.artist = $('watch')?.dataset.folder ?? '';
       metadata.artwork = [{src: `/thumb?f=${encodeURIComponent(items[index].f)}`}];
     }
     try { navigator.mediaSession.metadata = new MediaMetadata(metadata); } catch { /* titre non affiché sur l'écran de verrouillage */ }
