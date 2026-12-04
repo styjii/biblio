@@ -19,7 +19,7 @@ class MediaLibrary:
     COVER_NAMES = {"cover", "folder", "front", "album", "albumart", "artwork"}
     COVER_EXT = {".jpg", ".jpeg", ".png", ".webp"}
     MAX_AUDIO_CACHE = 5000
-    EMPTY_AUDIO = {"duration": None, "title": "", "artist": "", "album": "", "embedded": False}
+    EMPTY_AUDIO = {"duration": None, "title": "", "artist": "", "album": "", "embedded": False, "bitrate": None}
 
     def __init__(self, cache_dir, ffmpeg, ffprobe, max_parallel=2):
         self.cache_dir = cache_dir
@@ -160,7 +160,7 @@ class MediaLibrary:
 
     # --- audio ---
     def audio_info(self, path):
-        """Durée, titre, artiste, album d'un fichier audio (ffprobe), mis en cache.
+        """Durée, titre, artiste, album, débit d'un fichier audio (ffprobe), mis en cache.
         Sans ffprobe ou si le fichier est illisible : valeurs vides, le lecteur se rabat sur le nom du fichier."""
         if not self.ffprobe:
             return dict(self.EMPTY_AUDIO)
@@ -185,12 +185,19 @@ class MediaLibrary:
         except (TypeError, ValueError):
             pass
         tags = dict(fmt.get("tags") or {})
+        raw_rate = fmt.get("bit_rate")                                     # repli : débit du conteneur (pochette incluse)
         for stream in j.get("streams") or []:
             if stream.get("codec_type") == "audio":
+                raw_rate = stream.get("bit_rate") or raw_rate                 # débit du flux audio : 320 kbit/s et non 321
                 for k, v in (stream.get("tags") or {}).items():     # ogg / opus : tags portés par le flux
                     tags.setdefault(k, v)
             elif stream.get("codec_type") == "video" and (stream.get("disposition") or {}).get("attached_pic"):
                 info["embedded"] = True
+        try:
+            kbps = round(float(raw_rate or 0) / 1000)                         # kbit/s
+            info["bitrate"] = kbps if kbps > 0 else None
+        except (TypeError, ValueError):
+            pass
         info["title"] = self._tag(tags, "title")
         info["artist"] = self._tag(tags, "artist", "album_artist", "albumartist")
         info["album"] = self._tag(tags, "album")

@@ -1,16 +1,28 @@
-{# Lecteur audio (responsive : mise en page adaptée par frontend/css/listen.css selon la largeur ET la hauteur de l'écran). La liste des pistes est remplie par frontend/js/listen/ à partir de window.LCFG. #}
-<main class='listen'>
-  <section class='lplayer'>
-    <div class='cover' id='l-cover'>
-      <span class='cover-ico'>{{ icon music 72 }}</span>
-      <img id='l-img' alt='Pochette' hidden>
-    </div>
-    <div class='ltitle'>
-      <h1 id='l-title'>…</h1>
-      <p class='lartist' id='l-artist' hidden></p>
-      <div class='lmeta'>
-        <a class='chip' href='{{ folder_href }}'>{{ icon folder 16 }}{{ folder_name }}</a>
-        <span class='sub' id='l-count'></span>
+{# Lecteur audio (maquette « carte du lecteur + playlist + à propos »). Mise en page adaptée par frontend/css/listen.css selon la largeur ET la hauteur de l'écran : carte du lecteur, playlist et « À propos » en colonne sur grand écran ; lecteur compact collé sous l'en-tête sur téléphone. La liste des pistes est remplie par frontend/js/listen/ à partir de window.LCFG ; la recherche de l'en-tête (#search) filtre les pistes. #}
+<main class='listen' id='listen' data-folder='{{ folder_name }}'>
+  <section class='lplayer' id='l-player'>
+    <div class='lhead'>
+      <div class='lart'>
+        <span class='vinyl' aria-hidden='true'></span>
+        <div class='cover' id='l-cover'>
+          <span class='cover-ico'>{{ icon music 72 }}</span>
+          <img id='l-img' alt='Pochette' hidden>
+          <span class='cbadge' aria-hidden='true'>{{ icon music 16 }}</span>
+        </div>
+      </div>
+      <div class='ltitle'>
+        <h1 id='l-title'>…</h1>
+        <p class='lartist' hidden>{{ icon user 18 }}<span id='l-artist'></span></p>
+        <div class='lmeta'>
+          <span class='chip lchip' id='l-fmt'>{{ icon music 16 }}<span></span></span>
+          <span class='chip lchip' id='l-kbps' hidden>{{ icon audio_lines 16 }}<span></span></span>
+          <span class='chip lchip' id='l-len' hidden>{{ icon clock 16 }}<span></span></span>
+        </div>
+      </div>
+      <div class='lviz' aria-hidden='true'><canvas id='l-viz'></canvas></div>
+      <div class='lacts'>
+        <span class='lfav' id='l-fav' data-fav-open='' data-fav-name='' data-fav-kind='file'><button class='star abtn' type='button' aria-pressed='false' aria-label='Ajouter aux favoris' title='Ajouter aux favoris'>{{ icon heart 22 }}</button></span>
+        <button id='b-more' class='abtn' type='button' aria-haspopup='menu' aria-label='Plus d’actions' title='Plus d’actions'>{{ icon more 22 }}</button>
       </div>
     </div>
     <div class='seek'>
@@ -19,16 +31,16 @@
       <span id='l-dur' class='time'>0:00</span>
     </div>
     <div class='ctrls'>
+      <button id='b-shuffle' class='abtn' type='button' title='Lecture aléatoire (S)' aria-label='Lecture aléatoire' aria-pressed='false'>{{ icon shuffle 24 }}</button>
       <button id='b-prev' class='abtn' type='button' title='Piste précédente (P)' aria-label='Piste précédente'>{{ icon prev 24 }}</button>
-      <button id='b-back' class='abtn' type='button' title='Reculer de 10 s (J)' aria-label='Reculer de 10 secondes'>{{ icon back10 24 }}</button>
       <button id='b-play' class='abtn big' type='button' title='Lecture / pause (espace)' aria-label='Lecture'>{{ icon play 24 }}</button>
-      <button id='b-fwd' class='abtn' type='button' title='Avancer de 10 s (L)' aria-label='Avancer de 10 secondes'>{{ icon fwd10 24 }}</button>
       <button id='b-next' class='abtn' type='button' title='Piste suivante (N)' aria-label='Piste suivante'>{{ icon next 24 }}</button>
+      <button id='b-repeat' class='abtn' type='button' title='Répétition (R)' aria-label='Répétition : désactivée' aria-pressed='false'>{{ icon repeat 24 }}</button>
     </div>
     <div class='ltools'>
       <div class='modes'>
-        <button id='b-shuffle' class='abtn' type='button' title='Lecture aléatoire (S)' aria-label='Lecture aléatoire' aria-pressed='false'>{{ icon shuffle 24 }}</button>
-        <button id='b-repeat' class='abtn' type='button' title='Répétition (R)' aria-label='Répétition : désactivée' aria-pressed='false'>{{ icon repeat 24 }}</button>
+        <button id='b-back' class='abtn sm' type='button' title='Reculer de 10 s (J)' aria-label='Reculer de 10 secondes'>{{ icon back10 24 }}</button>
+        <button id='b-fwd' class='abtn sm' type='button' title='Avancer de 10 s (L)' aria-label='Avancer de 10 secondes'>{{ icon fwd10 24 }}</button>
         <button id='b-rate' class='pill sm' type='button' title='Vitesse de lecture (&lt; et &gt;)' aria-label='Vitesse de lecture'>1×</button>
         <button id='b-sleep' class='pill sm' type='button' title='Minuterie d&#39;arrêt (T)' aria-label='Minuterie d&#39;arrêt : désactivée' aria-pressed='false'>Minuterie</button>
         <a class='pill sm' id='l-dl' href='#' title='Télécharger la piste' aria-label='Télécharger la piste'>{{ icon download 16 }}<span class='lbl'>Télécharger</span></a>
@@ -36,6 +48,7 @@
       <div class='vol'>
         <button id='b-mute' class='abtn sm' type='button' title='Muet (M)' aria-label='Muet' aria-pressed='false'>{{ icon volume 18 }}</button>
         <input id='l-vol' class='rng' type='range' min='0' max='100' value='100' step='1' aria-label='Volume'>
+        <button id='b-full' class='abtn sm' type='button' title='Plein écran' aria-label='Plein écran'>{{ icon expand 18 }}</button>
       </div>
     </div>
     <div id='l-msg' class='sub lmsg' role='status'></div>
@@ -66,10 +79,19 @@
       </p>
     </details>
   </section>
-  <aside class='lqueue'>
-    <h2>{{ icon queue 18 }}Dans ce dossier</h2>
-    <input id='l-filter' class='lfilter' type='search' placeholder='Filtrer les pistes' aria-label='Filtrer les pistes' autocomplete='off'>
+  <section class='lqueue'>
+    <h2><span class='lhico'>{{ icon queue 20 }}</span>Playlist<button class='lcollapse' id='l-collapse' type='button' aria-expanded='true' aria-controls='l-list'><span id='l-count'></span>{{ icon chevron 18 }}</button></h2>
     <div id='l-list' class='llist'></div>
-  </aside>
+  </section>
+  <section class='labout'>
+    <h2>{{ icon star_fill 22 }}À propos de ce morceau</h2>
+    <dl class='lfacts'>
+      <div class='lfact'><span class='lfi'>{{ icon eq 26 }}</span><div><dt>Format</dt><dd id='f-fmt'>—</dd></div></div>
+      <div class='lfact'><span class='lfi'>{{ icon audio_lines 26 }}</span><div><dt>Débit</dt><dd id='f-kbps'>—</dd></div></div>
+      <div class='lfact'><span class='lfi'>{{ icon clock 26 }}</span><div><dt>Durée</dt><dd id='f-len'>—</dd></div></div>
+      <div class='lfact'><span class='lfi'>{{ icon folder 26 }}</span><div><dt>Taille</dt><dd id='f-size'>—</dd></div></div>
+    </dl>
+    <a class='pill lopen' id='l-open' href='#' target='_blank' rel='noopener'>{{ icon external 18 }}Ouvrir dans un nouvel onglet</a>
+  </section>
 </main>
 <audio id='l-audio' preload='metadata'></audio>

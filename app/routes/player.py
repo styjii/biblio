@@ -103,17 +103,21 @@ class PlayerRoutes(BaseHandler):
             start = 0
         folder_rel = p.parent.relative_to(config.library.root)
         folder_name = folder_rel.name if folder_rel.parts else (config.library.current.name)
-        tracks = [{"f": rel_of(f), "q": quote(rel_of(f), safe=""), "n": f.stem, "e": f.suffix[1:].upper()}
+        tracks = [{"f": rel_of(f), "q": quote(rel_of(f), safe=""), "n": f.stem, "e": f.suffix[1:].upper(),
+                   "o": open_url(config.library.root_id, f"/listen?f={quote(rel_of(f), safe='')}")}        # adresse mémorisée par les favoris
                   for f in siblings]
         cfg = {"tracks": tracks, "start": start, "folder": folder_name,
                "back": folder_url(p.parent), "key": config.library.root_id}
 
         lico = {n: icon(n, 24) for n in ("play", "pause", "repeat", "repeat1", "volume", "mute",
-                                         "music", "loader", "eq")}
+                                         "music", "loader", "eq", "more", "expand", "shrink",
+                                         "download", "external", "folder")}
         self.send_html(
-            doc_open(f"{p.stem} — Lecteur audio", "", LISTEN_CSS) + topbar(False)
-            + render("player/listen", folder_href=folder_url(p.parent), folder_name=escape(folder_name))
-            + doc_close(f"window.LCFG = {js_json(cfg)}; window.LICO = {js_json(lico)}; {THEME_JS}{PROGRESS_JS}{SLEEP_JS}{LISTEN_JS}"))
+            doc_open(f"{p.stem} — Lecteur audio", "", LISTEN_CSS)
+            + shell_open("files", search="Filtrer les pistes…", lock=False, cat="music")
+            + render("player/listen", folder_name=escape(folder_name))
+            + shell_close()
+            + doc_close(f"window.LCFG = {js_json(cfg)}; window.LICO = {js_json(lico)}; {THEME_JS}{PROGRESS_JS}{SLEEP_JS}{LISTEN_JS}", shell=True))
 
     def serve_thumb(self, rel):
         p = config.paths.resolve(rel)
@@ -133,8 +137,13 @@ class PlayerRoutes(BaseHandler):
         if kind == "audio":
             with media.semaphore:
                 info = media.audio_info(p)
+            try:
+                size = p.stat().st_size
+            except OSError:
+                size = None
             self.send_json({"duration": info["duration"], "title": info["title"], "artist": info["artist"],
-                            "album": info["album"], "cover": media.has_cover(p, info)})
+                            "album": info["album"], "cover": media.has_cover(p, info),
+                            "bitrate": info.get("bitrate"), "size": size})
             return
         with media.semaphore:
             dur = media.duration(p)

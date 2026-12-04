@@ -20,6 +20,7 @@ class PlayerView {
     button.setAttribute('aria-busy', String(this.loading));
     button.setAttribute('aria-label', playing ? 'Pause' : 'Lecture');
     this.#cover.classList.toggle('playing', playing && !this.loading);
+    $('l-player').classList.toggle('playing', playing && !this.loading);      // disque vinyle qui tourne
   }
 
   renderModes(shuffle, repeat) {
@@ -86,7 +87,7 @@ class PlayerView {
     const subtitle = [info?.artist, info?.album].filter(Boolean).join(' · ');
     $('l-title').textContent = title;
     $('l-artist').textContent = subtitle;
-    $('l-artist').hidden = !subtitle;
+    $('l-artist').parentElement.hidden = !subtitle;
     document.title = `${title} — Lecteur audio`;
     this.#updateSession(title, info, index);
   }

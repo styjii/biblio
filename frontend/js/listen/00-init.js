@@ -30,6 +30,16 @@ const say = (() => {
   };
 })();
 
+/** Octets -> « 145 Mo » (unités du reste de l'application). */
+const formatSize = (bytes) => {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '—';
+  const units = ['o', 'Ko', 'Mo', 'Go', 'To'];
+  let i = 0;
+  let value = bytes;
+  while (value >= 1024 && i < units.length - 1) { value /= 1024; i++; }
+  return `${value >= 100 || i === 0 ? Math.round(value) : value.toFixed(1).replace('.', ',')} ${units[i]}`;
+};
+
 const setIcon = (button, name) => { button.innerHTML = icons[name] ?? ''; };
 const isReady = () => Number.isFinite(audio.duration) && audio.duration > 0;
 const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];

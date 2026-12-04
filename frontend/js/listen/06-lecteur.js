@@ -3,7 +3,9 @@
 class AudioPlayer {
   #view = new PlayerView();
   #info = new TrackInfo();
-  #list = new TrackList(this.#info, (index) => this.playIndex(index));
+  #chrome = new PageChrome();
+  #spectrum = new Spectrum($('l-viz'));
+  #list = new TrackList(this.#info, (index) => this.playIndex(index), (anchor, index) => this.#chrome.openTrackMenu(anchor, index));
   #sleep = new SleepTimer(audio, {
     endLabel: 'Fin de piste',
     onChange: () => this.#view.renderSleep(this.#sleep),
@@ -50,6 +52,7 @@ class AudioPlayer {
     const playing = !audio.paused;
     this.#view.renderPlay(playing);
     this.#list.setPlaying(!audio.paused && !audio.ended);
+    this.#spectrum.setPlaying(playing && !this.#view.loading);
   }
 
   play() {
@@ -73,8 +76,9 @@ class AudioPlayer {
     clearTimeout(this.#errorTimer);
     this.#index = index;
     const track = tracks[index];
-    $('l-count').textContent = `Piste ${index + 1} sur ${tracks.length}`;
     $('l-dl').href = `/raw?dl=1&f=${track.q}`;
+    this.#chrome.setTrack(index);
+    this.#spectrum.reseed(index);
     try { history.replaceState(null, '', `/listen?f=${track.q}${window.FLROOT ? `&r=${encodeURIComponent(window.FLROOT)}` : ''}`); } catch { /* adresse inchangée */ }
     this.#view.applyTitle(null, index);
     this.#view.setCover(null, index);
@@ -97,7 +101,8 @@ class AudioPlayer {
     if (index !== this.#index) return;                           // une autre piste a été choisie entre-temps
     this.#view.applyTitle(info, index);
     this.#view.setCover(info, index);
-    this.#list.showDuration(index, info?.duration);
+    this.#list.showInfo(index, info);
+    this.#chrome.setInfo(info);
   }
 
   /** Clic sur une piste de la liste. La piste déjà chargée n'est pas rechargée (elle repartirait du début) : si elle est en pause, on la relance. */
@@ -195,6 +200,7 @@ class AudioPlayer {
     audio.addEventListener('loadedmetadata', () => {
       this.#errorRun = 0;
       this.#list.showDuration(this.#index, audio.duration);
+      this.#chrome.setDuration(audio.duration);
       this.#position.onMetadata();
       view.renderSeek();
       this.#updatePositionState();
@@ -284,7 +290,7 @@ class AudioPlayer {
       const lower = key.toLowerCase();
       if (tag === 'textarea' || (tag === 'input' && type !== 'range' && type !== 'checkbox')) {
         if (key === 'Escape') {
-          if (e.target.id === 'l-filter') { e.target.value = ''; this.#list.applyFilter(); }
+          if (e.target.id === 'search') { e.target.value = ''; this.#list.applyFilter(); }
           e.target.blur();
         }
         return;
@@ -315,7 +321,7 @@ class AudioPlayer {
         t: () => this.cycleSleep(),
         Home: () => { audio.currentTime = 0; },
         End: () => { if (Number.isFinite(audio.duration)) audio.currentTime = audio.duration; },
-        '/': () => $('l-filter').focus(),
+        '/': () => $('search')?.focus(),
       };
       let action = actions[key] ?? actions[lower];
       if (!action && /^[0-9]$/.test(key)) {                      // 0 à 9 : saute à 0 %, 10 %… 90 % de la piste
