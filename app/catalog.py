@@ -90,9 +90,19 @@ class FileIndex:
                     scans[mount.id] = MountScan(denied=int(meta.get("denied", 0)), truncated=bool(meta.get("truncated")),
                                                 indexed=bool(meta.get("available")), scanned=float(meta.get("scanned", 0)))
             bases = {m.id: _realpath(m.path) for m in config.library.mounts}
+            real_dirs = {}                                        # dossier -> chemin réel : un « realpath » par dossier et non par fichier (démarrage très long sur un gros index)
+
+            def real_of(path):
+                parent, name = os.path.split(str(path))
+                real = real_dirs.get(parent)
+                if real is None:
+                    real = real_dirs[parent] = _realpath(parent)
+                candidate = os.path.join(real, name)
+                return _realpath(candidate) if os.path.islink(candidate) else candidate       # un fichier qui est lui-même un lien est résolu
+
             for e in entries:
                 scan = scans.get(e["root"])
-                if scan is None or e["category"] not in scan.files or not _inside(_realpath(e["path"]), bases[e["root"]]):
+                if scan is None or e["category"] not in scan.files or not _inside(real_of(e["path"]), bases[e["root"]]):
                     continue                                      # entrée étrangère ou JSON modifié à la main : ignorée
                 scan.files[e["category"]].append(Path(e["path"]))
             updated = float(data["updated"])
