@@ -45,11 +45,13 @@ const menu = new ItemMenu(sheet, {
   edit: (item) => editDialog.ask(item),
 });
 
-// favoris : chaque carte sait quel lien « /open?… » la rouvre (dossier d'entrée actif + page de la carte)
-document.querySelectorAll('.item[data-kind]').forEach((card) => {
+// favoris : chaque carte (dossier, fichier, vidéo) sait quel lien « /open?… » la rouvre (dossier d'entrée actif + page de la carte)
+document.querySelectorAll('.item[data-kind], .vcard[data-kind]').forEach((card) => {
   const root = card.dataset.root || window.FLROOT;      // vue par catégorie : chaque carte vient de son propre dossier d'entrée
   if (!root) return;
-  card.dataset.favOpen = `/open?root=${encodeURIComponent(root)}&to=${encodeURIComponent(card.getAttribute('href'))}`;
+  const page = new URL(card.getAttribute('href'), location.href);
+  page.searchParams.delete('r');                         // le dossier d'entrée est déjà dans « root » : même adresse depuis la vue par catégorie
+  card.dataset.favOpen = `/open?root=${encodeURIComponent(root)}&to=${encodeURIComponent(page.pathname + page.search)}`;
   card.dataset.favName = card.dataset.title;
   card.dataset.favKind = card.dataset.kind === 'folder' ? 'folder' : 'file';
 });

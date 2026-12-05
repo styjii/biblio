@@ -1,0 +1,37 @@
+/* ---------- Favoris : repère sur les cartes de la liste (dossiers, fichiers, vidéos), confirmation ----------
+   Chaque carte porte <span class="favmark"> ; la coque (js/shell.js) pose [data-fav-on] sur les cartes en favori.
+   Le repère ne prend jamais de place dans la carte (position absolue) : les modes d'affichage et leurs colonnes ne bougent pas. */
+.folder-card,.fcard,.vcard{position:relative}
+.favmark{
+  display:none; position:absolute; top:6px; right:8px; z-index:2; width:20px; height:20px; border-radius:50%; place-items:center;
+  color:var(--t1); background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow); pointer-events:none;
+}
+.favmark .i{width:11px; height:11px}
+:is(.folder-card,.fcard,.vcard)[data-fav-on] > .favmark{display:grid; animation:favpop .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes favpop{from{opacity:0; transform:scale(.4)}to{opacity:1; transform:none}}
+
+/* sur une image (vignettes de vidéo, grandes et petites icônes) : même pastille, côté opposé au bouton « ⋯ » */
+.vcard > .favmark,
+main[data-view='large'] :is(.grid,.files) > .item > .favmark,
+main[data-view='small'] :is(.grid,.files) > .item > .favmark{top:8px; left:8px; right:auto; width:22px; height:22px; background:rgba(255,255,255,.94); border-color:transparent}
+main[data-view='large'] :is(.grid,.files) > .item > .favmark{top:16px; left:16px}
+main[data-view='small'] :is(.grid,.files) > .item > .favmark{top:12px; left:12px}
+.vcard > .favmark .i,main[data-view='large'] .item > .favmark .i,main[data-view='small'] .item > .favmark .i{width:12px; height:12px}
+
+/* liste et détails : lignes compactes -> petite pastille sur le coin de l'icône */
+main[data-view='list'] :is(.grid,.files) > :is(.item,.vcard) > .favmark,
+main[data-view='details'] :is(.grid,.files) > :is(.item,.vcard) > .favmark{top:1px; left:2px; right:auto; width:16px; height:16px; color:var(--t1); background:var(--surface); border-color:var(--border); box-shadow:none}
+main[data-view='list'] .favmark .i,main[data-view='details'] .favmark .i{width:9px; height:9px}
+
+/* confirmation brève (ajout / retrait), sous le contenu de la feuille du bas mais au-dessus des pages */
+.fav-toast{
+  position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom,0px)); z-index:60; max-width:min(92vw,420px);
+  display:flex; align-items:center; gap:10px; padding:11px 16px; border-radius:999px; font-size:14px; font-weight:600;
+  color:var(--text); background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow-hover);
+  transform:translate(-50%,0); animation:favtoast 2.4s cubic-bezier(.2,.8,.2,1) forwards; pointer-events:none;
+}
+.fav-toast .i{flex:none; width:16px; height:16px; color:var(--t1)}
+.fav-toast span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+@keyframes favtoast{0%{opacity:0; transform:translate(-50%,12px)}10%,85%{opacity:1; transform:translate(-50%,0)}100%{opacity:0; transform:translate(-50%,8px)}}
+@media(prefers-reduced-motion:reduce){.fav-toast{animation:favtoast-rm 2.4s forwards}.favmark{animation:none!important}}
+@keyframes favtoast-rm{0%,90%{opacity:1}100%{opacity:0}}

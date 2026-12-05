@@ -76,8 +76,4 @@ main[data-view='details'] video.pv{display:none}
 /* carte de dossier : icône pleine, plus grande en mode « moyennes » ; la tuile de couleur suit la teinte du dossier */
 main[data-view='medium'] .folder-card .ico,main:not([data-view]) .folder-card .ico{width:56px; height:56px; border-radius:16px}
 main[data-view='medium'] .folder-card .ico svg,main:not([data-view]) .folder-card .ico svg{width:34px; height:34px}
-.folder-card .favmark{top:8px; left:auto; right:50px}
-main[data-view='large'] .folder-card .favmark,main[data-view='small'] .folder-card .favmark{left:14px; right:auto; top:14px; z-index:2}
-main[data-view='list'] .folder-card .favmark,main[data-view='details'] .folder-card .favmark{display:none!important}
-.item.folder-card{position:relative}
 main.switching :is(.grid,.files) > *{animation:rise .3s cubic-bezier(.2,.8,.2,1) backwards}

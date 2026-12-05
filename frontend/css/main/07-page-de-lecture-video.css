@@ -75,7 +75,7 @@ a.chip:hover,a.btn:hover{background:var(--accent-soft); border-color:var(--accen
   .dock .vmeta{flex-wrap:nowrap; margin-top:8px; gap:8px}
   .dock .vmeta .chips{flex:1}
   .dock .vactions{gap:6px}
-  .dock .vactions .lbl{display:none}
+  .dock .vactions .lbl,.dock .vfav[data-fav-on] .lbl-del{display:none}      /* barre compacte : icônes seules (même quand « Dans les favoris » est affiché hors barre) */
   .dock .vbtn{width:34px; height:34px; padding:0}
   .dock .chips{margin-top:0; gap:8px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none}
   .dock .chips::-webkit-scrollbar{display:none}
@@ -111,8 +111,8 @@ a.wcr:hover{color:var(--accent)}
 .vmeta .chips{margin-top:0; min-width:0}
 .chip .i{color:var(--accent)}
 .chip.muted{background:var(--surface-2)}
-.vactions{display:flex; align-items:center; gap:10px; flex:none}
-.vbtn{display:inline-flex; align-items:center; justify-content:center; gap:8px; height:40px; padding:0 16px; border-radius:99px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:14px; font-weight:600; cursor:pointer; transition:background .15s,border-color .15s,color .15s}
+.vactions{display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:10px; flex:none; max-width:100%}
+.vbtn{display:inline-flex; align-items:center; justify-content:center; gap:8px; height:40px; padding:0 16px; border-radius:99px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:14px; font-weight:600; white-space:nowrap; flex:none; cursor:pointer; transition:background .15s,border-color .15s,color .15s}
 .vbtn:hover{background:var(--accent-soft); border-color:var(--accent); color:var(--accent)}
 .vbtn.icon{width:40px; padding:0}
 .vfav .lbl-del{display:none}

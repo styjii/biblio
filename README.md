@@ -76,7 +76,7 @@ s'adapte au téléphone comme à l'ordinateur.
 
 | Domaine | Ce que fait Biblio |
 |---|---|
-| Accueil | Choix du dossier d'entrée (dossier courant et disques du `.env`), fichiers récents, dossiers populaires, favoris (mémorisés dans le navigateur), lecteur multimédia local (glisser-déposer, sans envoi au serveur) |
+| Accueil | Choix du dossier d'entrée (dossier courant et disques du `.env`), fichiers récents, dossiers populaires, favoris (dossiers, fichiers et vidéos, ajoutés depuis le menu « ⋯ » ou l'étoile ; mémorisés dans le navigateur), lecteur multimédia local (glisser-déposer, sans envoi au serveur) |
 | Navigation | Dossiers et fichiers en cartes, fil d'Ariane, recherche dans le dossier, filtres par catégorie, modes d'affichage (grandes icônes, liste, détails…), tri (nom, date, taille, durée, type), miniatures des vidéos |
 | Texte et code | Lecture et édition avec CodeMirror, mode Vim, numéros de ligne, retour à la ligne, taille du texte réglable |
 | Markdown | Aperçu rendu dans le navigateur : sommaire, progression de lecture, réglages de lecture, copie du code, impression |

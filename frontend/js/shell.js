@@ -1,10 +1,14 @@
 /* Coque de l'application (pages à barre latérale) : tiroir de navigation sur petit écran, favoris, entrée active du menu.
    Les favoris sont propres à ce navigateur (localStorage « fl:fav ») : liste de {open, name, kind}, où `open` est un lien
-   « /open?root=<id>&to=<page> » qui active le bon dossier d'entrée avant d'ouvrir l'élément. */
+   « /open?root=<id>&to=<page> » qui active le bon dossier d'entrée avant d'ouvrir l'élément.
+   Deux adresses qui désignent le même élément (encodage différent entre le serveur et le navigateur, paramètre « r » de la vue par
+   catégorie, accueil / liste / lecteur) ont la même clé (`key`) : un élément n'est jamais enregistré deux fois et son état reste
+   identique sur toutes les pages. */
 (() => {
   const KEY = 'fl:fav';
   const OPEN_PREFIX = '/open?root=';
   const listeners = new Set();
+  const STAR = '<svg class="i" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.53L12 17.5l-5.87 3.07 1.12-6.53L2.5 9.41l6.56-.95z"/></svg>';
 
   const read = () => {
     try {
@@ -14,11 +18,36 @@
   };
   const write = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* favoris non mémorisés */ } };
 
+  /** Clé d'un favori : dossier d'entrée + page visée, sans le paramètre « r » et avec un encodage unique. */
+  const key = (open) => {
+    try {
+      const url = new URL(open, location.origin);
+      const target = new URL(url.searchParams.get('to') || '/', location.origin);
+      const query = [...target.searchParams].filter(([name]) => name !== 'r').map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join('&');
+      return `${url.searchParams.get('root')}|${target.pathname}${query ? `?${query}` : ''}`;
+    } catch { return String(open); }
+  };
+
+  /** Annonce brève et accessible d'un ajout / retrait (visible quelle que soit la page, feuille du bas fermée ou non). */
+  const notify = (name, on) => {
+    document.querySelector('.fav-toast')?.remove();
+    const toast = document.createElement('div');
+    toast.className = 'fav-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    const label = document.createElement('span');
+    label.textContent = `${name ? `« ${name} » ` : ''}${on ? 'ajouté aux favoris' : 'retiré des favoris'}`;
+    toast.insertAdjacentHTML('beforeend', STAR);
+    toast.append(label);
+    document.body.append(toast);
+    toast.addEventListener('animationend', () => toast.remove());
+  };
+
   /** Reporte l'état « favori » sur les éléments de la page (étoiles, repères). */
   const sync = () => {
-    const open = new Set(read().map((f) => f.open));
+    const open = new Set(read().map((f) => key(f.open)));
     document.querySelectorAll('[data-fav-open]').forEach((el) => {
-      const on = open.has(el.dataset.favOpen);
+      const on = !!el.dataset.favOpen && open.has(key(el.dataset.favOpen));
       el.toggleAttribute('data-fav-on', on);
       const star = el.querySelector('.star');
       if (star) {
@@ -33,17 +62,22 @@
 
   window.BiblioFavs = {
     all: read,
-    has: (open) => read().some((f) => f.open === open),
+    key,
+    has: (open) => read().some((f) => key(f.open) === key(open)),
     sync,
     onChange: (cb) => { listeners.add(cb); },
     /** Ajoute ou retire un favori -> vrai s'il est maintenant dans les favoris. */
     toggle({open, name, kind}) {
+      if (!open) return false;
+      const wanted = key(open);
       const list = read();
-      const i = list.findIndex((f) => f.open === open);
-      if (i >= 0) list.splice(i, 1); else list.unshift({open, name, kind});
-      write(list.slice(0, 200));
+      const known = list.filter((f) => key(f.open) === wanted).length > 0;
+      const next = list.filter((f) => key(f.open) !== wanted);
+      if (!known) next.unshift({open, name, kind});
+      write(next.slice(0, 200));
       changed();
-      return i < 0;
+      notify(name, !known);
+      return !known;
     },
   };
 

@@ -78,6 +78,3 @@ body:not(.show-hidden) .dot{display:none}
 .grid > .item:nth-child(-n+16),.files > :nth-child(-n+24){animation:rise .38s cubic-bezier(.2,.8,.2,1) backwards}
 .grid > .item:nth-child(2),.files > :nth-child(2){animation-delay:.03s} .grid > .item:nth-child(3),.files > :nth-child(3){animation-delay:.06s}
 .grid > .item:nth-child(4),.files > :nth-child(4){animation-delay:.09s} .grid > .item:nth-child(n+5),.files > :nth-child(n+5){animation-delay:.12s}
-.favmark{display:none; position:absolute; top:10px; left:12px; color:var(--t1)}
-.favmark .i{fill:var(--t1)}
-.item[data-fav-on] .favmark{display:block}

@@ -58,6 +58,9 @@ class ItemMenu {
     del:      {ic: 'trash',    t: 'Supprimer',          d: 'Supprimer définitivement',             u: null, protected: true, danger: true, attr: 'data-del'},
   };
 
+  /** Entrée « favoris » quand l'élément y est déjà : retrait, étoile pleine. */
+  static FAV_ON = {ic: 'star_fill', t: 'Retirer des favoris', d: 'Ne plus l’afficher sur l’accueil'};
+
   /** Actions proposées selon le type de l'élément. */
   static BY_KIND = {
     video: ['watch', 'open', 'download'], pdf: ['pdf', 'open', 'download'], text: ['view', 'edit', 'download'],
@@ -84,10 +87,15 @@ class ItemMenu {
     return keys;
   }
 
+  /** Définition de l'action pour cet élément (l'entrée « favoris » dépend de l'état de l'élément). */
+  #option(key, item) {
+    const option = ItemMenu.OPTIONS[key];
+    return key === 'fav' && item.hasAttribute('data-fav-on') ? {...option, ...ItemMenu.FAV_ON} : option;
+  }
+
   #title(key, item) {
-    if (key === 'fav' && item.hasAttribute('data-fav-on')) return 'Retirer des favoris';
     if (key === 'del' && cfg.trash) return 'Mettre à la corbeille';
-    return ItemMenu.OPTIONS[key].t;
+    return this.#option(key, item).t;
   }
 
   #locked(key) {
@@ -103,8 +111,9 @@ class ItemMenu {
     });
     root.querySelector('[data-fav]')?.addEventListener('click', (e) => {
       e.preventDefault();
-      done();
       window.BiblioFavs.toggle({open: item.dataset.favOpen, name: item.dataset.favName, kind: item.dataset.favKind});
+      done();
+      if (this.#sheet.isOpen) this.#sheet.close();      // petit écran : la feuille du bas se referme (le message de confirmation prend le relais)
     });
   }
 
@@ -130,7 +139,7 @@ class ItemMenu {
   }
 
   #render(key, f, item) {
-    const option = ItemMenu.OPTIONS[key];
+    const option = this.#option(key, item);
     const description = this.#locked(key) ? 'Accès verrouillé' : (key === 'del' && cfg.trash ? 'Restaurable depuis la corbeille' : option.d);
     const attribute = key === 'edit' ? ' data-edt="1"' : option.attr ? ` ${option.attr}="1"` : '';
     return `<a class="opt${option.danger ? ' danger' : ''}"${attribute} href="${option.u ? option.u(f) : '#'}"><span class="ico back">${ICO[option.ic]}</span><span class="text"><span class="name">${escapeHtml(this.#title(key, item))}</span><div class="sub">${escapeHtml(description)}</div></span><span class="go">${ICO.chevron}</span></a>`;
@@ -144,7 +153,7 @@ class ItemMenu {
     el.setAttribute('role', 'menu');
     el.setAttribute('aria-label', item.dataset.title ?? 'Actions');
     el.innerHTML = keys.map((key) => {
-      const option = ItemMenu.OPTIONS[key];
+      const option = this.#option(key, item);
       const attribute = key === 'edit' ? ' data-edt="1"' : option.attr ? ` ${option.attr}="1"` : '';
       const divider = key === 'rename' || (key === 'del' && !keys.includes('rename')) ? '<div class="ctx-sep" role="separator"></div>' : '';
       const lock = this.#locked(key) ? '<span class="ctx-lock">Verrouillé</span>' : '';
