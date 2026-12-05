@@ -1,5 +1,7 @@
-"""Lecteur vidéo : en pause, les commandes se masquent après un moment d'inactivité et reviennent au moindre mouvement,
-comme pendant la lecture ; la vidéo elle-même n'est pas touchée."""
+"""Lecteur vidéo : pendant la lecture, les commandes se masquent après un moment d'inactivité et reviennent au moindre mouvement ;
+en pause, elles restent affichées (seul un geste explicite les masque : tape sur l'écran, double tape). Vidéo terminée : toujours affichées.
+Le comportement est vérifié en conditions réelles (minuteries simulées) par tests/js/local_player_harness.js (voir test_watch_guard.py)."""
+import re
 import unittest
 
 from app import assets
@@ -11,30 +13,35 @@ class CommandesEnPauseTests(unittest.TestCase):
     def _method(self, signature):
         return self.js.split(signature)[1].split("\n")[0]
 
-    def test_masquage_possible_en_pause(self):
-        hide = self._method("#hideUI() {")
-        self.assertNotIn("video.paused", hide)                 # plus réservé à la lecture
-        self.assertIn("!video.ended", hide)                    # mais pas quand la vidéo est terminée (Revoir, suivante)
+    def test_le_delai_d_inactivite_ne_court_qu_en_lecture(self):
         schedule = self.js.split("#schedule(delay = PlayerUI.HIDE_AFTER) {")[1].split("\n  }\n")[0]
-        self.assertNotIn("video.paused", schedule)
-        self.assertIn("video.ended", schedule)
+        self.assertIn("video.paused", schedule)                # en pause : aucun délai de masquage
+        self.assertIn("video.ended", schedule)                 # vidéo terminée : idem (Revoir, suivante)
 
-    def test_la_pause_lance_le_delai_d_inactivite(self):
-        self.assertIn("on('pause', () => this.#pokeUnlessQuiet());", self.js)       # « pause » = #poke, sauf juste après un double tape sur une vidéo en pause
+    def test_un_geste_peut_toujours_masquer_les_commandes(self):
+        hide = self._method("#hideUI() {")
+        self.assertNotIn("video.paused", hide)                 # tape sur l'écran, double tape : masquage possible aussi en pause
+        self.assertIn("!video.ended", hide)
+
+    def test_la_pause_affiche_les_commandes(self):
+        self.assertIn("pause: [() => this.#renderPlay(), () => this.#pokeUnlessQuiet()],", self.js)
         self.assertIn("#pokeUnlessQuiet() { if (Date.now() < this.#quietUntil) this.#quiet(); else this.#poke(); }", self.js)
-        self.assertIn("on('ended', () => this.#showUI());", self.js)
+        self.assertIn("ended: [() => this.#renderPlay(), () => this.#showUI()],", self.js)
+
+    def test_la_fin_d_un_glissement_relance_le_delai(self):
+        finish = self.js.split("const finish = (e, commit) => {")[1].split("\n    };")[0]
+        self.assertIn("this.#schedule();", finish)
 
     def test_le_masquage_ne_touche_pas_a_la_video(self):
         for name in ("#hideUI() {", "#schedule(delay = PlayerUI.HIDE_AFTER) {"):
             body = self.js.split(name)[1].split("\n  }\n")[0]
-            for forbidden in ("video.pause", "video.play", "currentTime", "play()"):
-                self.assertNotIn(forbidden, body)
+            self.assertIsNone(re.search(r"video\.(pause|play)\(|currentTime|\bplay\(\)", body))
 
     def test_reaffichage_au_mouvement_inchange(self):
         auto = self.js.split("#bindAutoHide() {")[1].split("\n  }\n")[0]
         self.assertIn("box.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') this.#poke(); });", auto)
         self.assertIn("this.#ui.addEventListener('pointerdown', () => this.#poke());", auto)
-        self.assertIn("document.addEventListener('keydown', () => this.#poke());", auto)
+        self.assertIn("this.#on(document, 'keydown', () => this.#poke());", auto)
 
 
 if __name__ == "__main__":

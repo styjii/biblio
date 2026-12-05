@@ -37,7 +37,7 @@ class VerrouillageTests(unittest.TestCase):
         self.assertIn("id='vp-lock'", WATCH_HTML)
         self.assertGreater(WATCH_HTML.index("id='vp-lock'"), WATCH_HTML.index("id='vp-menu'"))
         self.assertLess(WATCH_HTML.index("id='vp-lock'"), WATCH_HTML.index("<section class='info'>"))
-        self.assertIn('"lock", "unlock")', PLAYER_PY)                      # icônes fournies au script
+        self.assertIn('"lock", "unlock"', PLAYER_PY)                      # icônes fournies au script
 
     def test_le_bouton_change_d_icone_et_de_libelle(self):
         render = self.js.split("#renderLock() {")[1].split("\n  }\n")[0]
@@ -88,7 +88,7 @@ class MenuSansDefilementEtBarresTests(unittest.TestCase):
     def test_menu_ajuste_a_chaque_affichage_et_redimensionnement(self):
         render = self.js.split("this.#menu.replaceChildren(...rows);")[1].split("\n  }\n")[0]
         self.assertIn("this.#fitMenu();", render)
-        self.assertIn("addEventListener('resize', () => { if (!this.#menu.hidden) this.#fitMenu(); });", self.js)
+        self.assertIn("this.#on(window, 'resize', () => { if (!this.#menu.hidden) this.#fitMenu(); });", self.js)
         fit = self.js.split("#fitMenu() {")[1].split("\n  }\n")[0]
         self.assertIn("menu.scrollHeight > menu.clientHeight", fit)
         self.assertIn("MENU_FIT", fit)

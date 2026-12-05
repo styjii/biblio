@@ -42,7 +42,7 @@ a.chip:hover,a.btn:hover{background:var(--accent-soft); border-color:var(--accen
 .rnow{display:none; margin-top:2px; font-size:12.5px; font-weight:600; color:var(--accent)}
 .row.cur .rnow{display:block}
 @media(min-width:1000px){
-  .watch{grid-template-columns:minmax(0,1fr) 400px; grid-template-areas:"crumb crumb" "player next" "info next" "tabs next"; grid-template-rows:auto auto auto 1fr}
+  .watch{grid-template-columns:minmax(0,1fr) clamp(280px,30vw,400px); grid-template-areas:"crumb crumb" "player next" "info next" "tabs next"; grid-template-rows:auto auto auto 1fr}
   .next{align-self:start; position:sticky; top:calc(var(--tb) + 16px); max-height:calc(100vh - var(--tb) - 32px); overflow-y:auto; padding-right:4px}
   /* mode cinéma : le lecteur prend toute la largeur, la liste passe dessous */
   .watch.theater{grid-template-columns:minmax(0,1fr); grid-template-areas:"crumb" "player" "info" "tabs" "next"; grid-template-rows:auto}

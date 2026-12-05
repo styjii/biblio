@@ -27,10 +27,15 @@ class LecteurVideoTests(unittest.TestCase):
             self.assertIn(label, assets.WATCH_JS)
 
     def test_mode_compact_du_lecteur(self):
-        self.assertIn("@container vp (max-width:640px)", assets.CSS)      # lecteur étroit : commandes principales au centre
-        self.assertIn(".vp-mid{display:flex}", assets.CSS)
-        for cls in (".vp-sk", ".vp-skb"):
-            self.assertIn(cls, assets.CSS)
+        """Lecteur étroit : la barre garde l'essentiel ; précédente / suivante, cinéma et image dans l'image passent dans le menu (jamais dans les deux)."""
+        self.assertIn("@container vp (max-width:640px)", assets.CSS)
+        self.assertIn(".player.compact .vp-nav,.player.compact .vp-opt{display:none}", assets.CSS)
+        self.assertIn("static COMPACT_BELOW = 560;", assets.WATCH_JS)
+        for label in ("Liste de lecture", "Affichage", "Mode cinéma", "Vidéo précédente", "Vidéo suivante"):     # lignes du menu, seulement en lecteur compact
+            self.assertIn(label, assets.WATCH_JS)
+        html = watch_html()
+        for act in ("prev", "next", "theater", "pip"):
+            self.assertEqual(html.count(f"data-act='{act}'"), 1, act)                                  # une seule commande dans la barre
 
 
     def test_volume_jamais_masque(self):

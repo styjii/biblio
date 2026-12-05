@@ -41,9 +41,9 @@ class PlaybackGuard {
     on('pointerdown', () => { if (video.error) this.#retryNow(true); });        // lecteur resté en erreur : un clic sur la vidéo relance tout de suite
 
     // retour du réseau ou de la page : on ne laisse pas la vidéo bloquée là où la coupure l'a laissée
-    window.addEventListener('online', () => this.#checkAlive(PlaybackGuard.IDLE_ONLINE));
-    window.addEventListener('pageshow', () => this.#checkAlive(PlaybackGuard.IDLE_VISIBLE));
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.#checkAlive(PlaybackGuard.IDLE_VISIBLE); });
+    window.addEventListener('online', () => this.#checkAlive(PlaybackGuard.IDLE_ONLINE), {signal: alive.signal});
+    window.addEventListener('pageshow', () => this.#checkAlive(PlaybackGuard.IDLE_VISIBLE), {signal: alive.signal});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.#checkAlive(PlaybackGuard.IDLE_VISIBLE); }, {signal: alive.signal});
   }
 
   #alive() { this.#lastData = Date.now(); }

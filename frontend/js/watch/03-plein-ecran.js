@@ -22,8 +22,8 @@ class FullscreenKeeper {
     for (const type of ['timeupdate', 'play', 'pause', 'seeked']) video.addEventListener(type, () => this.#sample());
     video.addEventListener('loadstart', () => { this.#history = []; });                 // autre média : les anciens échantillons ne le concernent pas
     for (const type of ['webkitbeginfullscreen', 'webkitendfullscreen']) video.addEventListener(type, () => this.#begin());   // plein écran natif d'iOS
-    for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, () => this.#begin());
-    for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, () => { this.#acted = Date.now(); }, true);
+    for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, () => this.#begin(), {signal: alive.signal});
+    for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, () => { this.#acted = Date.now(); }, {capture: true, signal: alive.signal});
   }
 
   #state(at = Date.now()) {

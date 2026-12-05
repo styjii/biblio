@@ -16,6 +16,7 @@ class VideoPlayer {
   #pendingUrl = null;                                    // vidéo à ouvrir dès que le réseau revient
   #repeat = ['off', 'all', 'one'].includes(prefs.get('repeat', 'off')) ? prefs.get('repeat', 'off') : 'off';   // off | all | one
   #local = local ? new LocalFiles(this) : null;            // lecteur de l'accueil : liste des fichiers de l'appareil
+  #dockObserver = null;
 
   constructor() {
     this.#guard = new PlaybackGuard();                     // s'abonne seul aux événements de la vidéo (reprise après coupure)
@@ -29,7 +30,7 @@ class VideoPlayer {
     this.#ui = new PlayerUI(this.#settings, this);
     this.#guard.onFatal = (text) => this.#ui.showError(text);
 
-    document.addEventListener('keydown', (e) => this.#onKey(e));
+    document.addEventListener('keydown', (e) => this.#onKey(e), {signal: alive.signal});
     this.#setupMediaSession();
 
     this.#bindDock();
@@ -46,7 +47,15 @@ class VideoPlayer {
     const dock = $('dock');
     const watch = $('watch');
     if (!dock || !watch || typeof ResizeObserver === 'undefined') return;
-    new ResizeObserver(() => watch.style.setProperty('--dock-h', `${dock.offsetHeight}px`)).observe(dock);
+    this.#dockObserver = new ResizeObserver(() => watch.style.setProperty('--dock-h', `${dock.offsetHeight}px`));
+    this.#dockObserver.observe(dock);
+  }
+
+  /** Fin de vie du lecteur (page quittée sans rechargement) : clavier, observateurs et interface sont libérés. */
+  destroy() {
+    this.#ui.destroy();                                    // interface : écouteurs du document et de la fenêtre (tous les fichiers du lecteur, voir « alive »), observateurs, minuteries
+    this.#dockObserver?.disconnect();
+    video.pause();
   }
 
   /* ----- enchaînement ----- */
@@ -133,7 +142,7 @@ class VideoPlayer {
     if (!result.accepted) return result;
     this.#order.rebuild(this.#shuffle);
     if (wasEmpty) this.#goto(0);
-    else { this.#order.save(); this.#local.render(); }
+    else { this.#order.save(); this.#local.render(); this.#ui.syncPlaylist(); }
     return result;
   }
 
@@ -164,7 +173,7 @@ class VideoPlayer {
     else if (target < index) index -= 1;
     this.#order.rebuild(this.#shuffle);
     if (wasCurrent) this.#goto(index);
-    else { this.#order.save(); this.#local.render(); }
+    else { this.#order.save(); this.#local.render(); this.#ui.syncPlaylist(); }
   }
 
   clearLocal() {
@@ -226,7 +235,7 @@ class VideoPlayer {
     for (const track of page.querySelectorAll('#player track')) video.append(document.importNode(track, true));
     const title = page.querySelector('.vtitle')?.textContent ?? '';
     document.querySelector('.vtitle').textContent = title;
-    document.querySelector('.vp-top').textContent = title;
+    document.querySelector('.vp-title').textContent = title;
     document.querySelector('.chips').innerHTML = page.querySelector('.chips')?.innerHTML ?? '';
     for (const selector of ['.vactions', '#pane-det', '#pane-act', '#pane-sug', '#wsimwrap']) {      // actions, onglets et vidéos similaires (page de lecture)
       const target = document.querySelector(selector);
@@ -277,7 +286,7 @@ class VideoPlayer {
   #navigate(url) {
     if (navigator.onLine !== false) { location.replace(url); return; }      // replace : d'une vidéo à l'autre, aucune entrée d'historique en plus (« Retour » quitte le lecteur)
     say('Hors connexion : la vidéo suivante démarrera au retour du réseau.');
-    if (!this.#pendingUrl) window.addEventListener('online', () => { const target = this.#pendingUrl; this.#pendingUrl = null; if (target) location.replace(target); }, {once: true});
+    if (!this.#pendingUrl) window.addEventListener('online', () => { const target = this.#pendingUrl; this.#pendingUrl = null; if (target) location.replace(target); }, {once: true, signal: alive.signal});
     this.#pendingUrl = url;
   }
 

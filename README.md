@@ -397,15 +397,13 @@ Formats : `.mp4`, `.webm`, `.mkv`, `.mov`, `.m4v`, `.avi`, `.ogv` (selon la pris
   (« Dans ce dossier ») restent collés en haut de l'écran ; seules les lignes de la liste défilent dessous. Un
   glissement du doigt commencé dans cette zone ne fait défiler ni la liste ni la page (hors gestes du lecteur : volume,
   position). La barre de défilement de la page est masquée dans ce mode, pour ne pas se dessiner par-dessus le lecteur.
-- **Commandes** : la barre ne porte que lecture/pause, précédente/suivante, ±10 s, volume, durée, sous-titres (si la vidéo en a), paramètres, mode
-  cinéma (grand écran), image dans l'image et plein écran, quelle que soit la taille du lecteur. Tout ce que contient le
-  menu des paramètres (lecture automatique, aléatoire, répétition, vitesse de 0,25× à 2×, sous-titres, orientation,
-  téléchargement) n'est jamais répété dans la barre, à une exception près : le bouton de sous-titres, qui active ou
-  désactive la piste choisie dans le menu.
+- **Structure** : trois zones et **une seule commande par fonction**. *Barre supérieure* : retour (ou sortie du plein écran), titre tronqué, résolution et cadenas. *Image* : aucun contrôle permanent ; en pause seulement, un gros bouton de lecture éphémère (masqué aux lecteurs d'écran). *Barre inférieure* : 1re ligne temps écoulé, position, durée ; 2e ligne précédente, -10 s, lecture/pause, +10 s, suivante, volume | sous-titres (si la vidéo en a), paramètres, mode cinéma, image dans l'image (si prise en charge), plein écran. Précédente/suivante n'apparaissent que s'il y a plusieurs vidéos.
+- **Lecteur compact** (largeur < 460 px à la souris, < 560 px au doigt, décidée par le script d'après la largeur réelle du lecteur) : précédente/suivante, cinéma et image dans l'image quittent la barre pour le menu des paramètres (« Liste de lecture », « Affichage »), jamais affichés aux deux endroits.
+- **Menu des paramètres** (un seul bouton) : lecture automatique, aléatoire, répétition, qualité, vitesse de 0,25× à 2×, minuterie, orientation (plein écran), sous-titres, téléchargement. « Qualité » n'apparaît que si le dossier contient de vrais fichiers de résolutions différentes de la même vidéo (`/variants`) ; aucune résolution n'est jamais inventée, et jamais pour un fichier local.
 - **Barre de position** : plage chargée, bulle de temps au survol, glissement à la souris ou au doigt, redessinée à
-  chaque image pendant la lecture. Les commandes se masquent après 3 s en lecture et réapparaissent au mouvement.
+  chaque image pendant la lecture. Les commandes se masquent après 3 s d'inactivité **pendant la lecture**, réapparaissent au mouvement ou au toucher, et restent affichées en pause, vidéo terminée ou pendant un glissement. Pas de miniatures d'aperçu : le serveur ne génère qu'une image par vidéo.
 - **Tactile** : tape = afficher ou masquer les commandes, double tape à gauche ou à droite = -10 s ou +10 s (les sauts
-  s'additionnent), double tape au centre = lecture ou pause ; gros boutons précédente, lecture et suivante au centre.
+  s'additionnent), double tape au centre = lecture ou pause ; (le gros bouton du centre n'apparaît qu'en pause).
   Aucun glissement du doigt (volume, position) : le volume se règle avec le curseur du lecteur, la position avec la
   barre de position.
 - **Verrouillage** : le bouton cadenas (en haut à droite, touche `V`) désactive boutons, gestes et clavier ; il devient
@@ -641,6 +639,7 @@ gabarit n'est orphelin, que le comportement mobile du lecteur vidéo (zone fixe,
 - Tout ce qui vient d'un nom de fichier ou d'un paramètre est échappé avant d'être inséré dans une page.
 - Toute écriture passe par `config.paths` (chemins sûrs) et exige l'accès déverrouillé.
 - Le comportement mobile du lecteur vidéo ne doit pas modifier le mode PC.
+- Lecteur vidéo : une commande par fonction (`tests/test_lecteur_sans_doublon.py`) ; tout écouteur du document ou de la fenêtre porte `{signal: alive.signal}` (`VideoPlayer.destroy()` les retire).
 
 ## Dépannage
 

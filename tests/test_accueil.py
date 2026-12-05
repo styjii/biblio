@@ -285,7 +285,7 @@ class HomeServerTests(unittest.TestCase):
         zone = html.split("<div class='player' id='vbox'")[1].split("<section class='info'>")[0]
         zone = re.sub(r" src='[^']*'", "", zone)
         zone = re.sub(r"<track [^>]*>", "", zone)
-        return re.sub(r"<div class='vp-top'>[^<]*</div>", "<div class='vp-top'></div>", zone)
+        return re.sub(r"<span class='vp-title'>[^<]*</span>", "<span class='vp-title'></span>", zone)
 
     def test_lecteur_de_l_accueil_identique_a_celui_de_la_page_de_lecture(self):
         _, _, home = self.get("/")

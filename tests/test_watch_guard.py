@@ -248,6 +248,16 @@ class LecteurLocalTests(unittest.TestCase):
         self.assertFalse(r["pauseTardive"])                             # un « pause » plus tard réaffiche les commandes comme d'habitude
         self.assertTrue(r["pauseTardiveVisible"])
 
+    def test_commandes_visibles_en_pause_masquees_en_lecture(self):
+        r = self.r["pauseUi"]
+        self.assertFalse(r["avantLeDelai"])                             # lecture : affichées pendant les 3 premières secondes…
+        self.assertTrue(r["lectureMasquees"])                           # … puis masquées
+        self.assertTrue(r["pauseAffichees"])                            # pause : réaffichées aussitôt…
+        self.assertTrue(r["pauseToujoursAffichees"])                    # … et conservées, même une minute plus tard
+        self.assertTrue(r["sourisPartieEnPause"])                       # même quand la souris quitte le lecteur
+        self.assertTrue(r["reprise"])                                   # la lecture reprend : le délai d'inactivité repart
+        self.assertTrue(r["fin"])                                       # vidéo terminée : Revoir et suivante restent affichés
+
     def test_tape_simple_et_lecture_en_cours_inchanges(self):
         r = self.r["doubleTape"]
         self.assertTrue(r["lecture"]["affichees"])                      # en lecture : les commandes s'affichent un instant (comportement existant)

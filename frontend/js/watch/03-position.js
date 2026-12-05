@@ -17,8 +17,8 @@ class ResumeTracker {
     });
     video.addEventListener('pause', () => this.save());
     video.addEventListener('seeked', () => { if (video.paused) this.save(); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.save(true); });
-    window.addEventListener('pagehide', () => this.save(true));
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.save(true); }, {signal: alive.signal});
+    window.addEventListener('pagehide', () => this.save(true), {signal: alive.signal});
   }
 
   async #load() {

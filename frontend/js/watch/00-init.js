@@ -8,6 +8,8 @@ const local = cfg.local === true;                        // lecteur de l'accueil
 /** Position de lecture : mémorisée par le serveur pour les fichiers de la bibliothèque, sans objet pour un fichier local. */
 const Progress = local ? {fmt: (seconds) => globalThis.Progress.fmt(seconds), get: async () => null, save() {}, done() {}} : globalThis.Progress;
 const $ = (id) => document.getElementById(id);
+/** Durée de vie du lecteur : tous les écouteurs du document et de la fenêtre (de ce dossier) sont posés avec `{signal: alive.signal}` ; VideoPlayer.destroy() les retire d'un coup. */
+const alive = new AbortController();
 const video = $('player');
 
 /** Préférences conservées d'une vidéo à l'autre (clés « vl:… »). */

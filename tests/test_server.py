@@ -196,7 +196,7 @@ class ServerTests(unittest.TestCase):
             status, page = self.get("/watch?f=clip-b.mp4")
             self.assertEqual(status, 200)
             # toutes les commandes sont dans le lecteur : -10 s / +10 s, volume, paramètres (aléatoire, répétition, vitesse… y sont), plein écran…
-            for ident in ("vbox", "vp-ui", "vp-seek", "vp-back", "vp-fwd", "vp-mute", "vp-vol",
+            for ident in ("vbox", "vp-ui", "vp-seek", "vp-cur", "vp-dur", "vp-mute", "vp-vol",
                           "vp-menu", "vp-toast", "vp-set", "vp-fs"):
                 self.assertIn(f"id='{ident}'", page)
             for act in ("prev", "next", "back", "fwd", "settings"):

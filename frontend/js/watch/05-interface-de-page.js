@@ -129,10 +129,10 @@ if (document.querySelector('.wtabs')) {
       return;
     }
     if (menu && !target.closest('.ctx')) closeMenu();
-  }, true);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
-  addEventListener('scroll', closeMenu, {capture: true, passive: true});
-  addEventListener('resize', closeMenu);
+  }, {capture: true, signal: alive.signal});
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); }, {signal: alive.signal});
+  addEventListener('scroll', closeMenu, {capture: true, passive: true, signal: alive.signal});
+  addEventListener('resize', closeMenu, {signal: alive.signal});
 
   /* ----- affichage liste / grille du dossier ----- */
   page.dataset.lv = prefs.get('lv', 'list') === 'grid' ? 'grid' : 'list';
@@ -148,6 +148,6 @@ if (document.querySelector('.wtabs')) {
     window.BiblioFavs?.sync();
     document.querySelectorAll('#wsimwrap [data-f],#pane-sug [data-f]').forEach(decorate);
     if (document.querySelector('.wpane[data-pane="act"]:not([hidden])')) fillActivity();
-  });
+  }, {signal: alive.signal});
   window.BiblioFavs?.sync();
 }

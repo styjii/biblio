@@ -79,7 +79,7 @@ const ctx = {
   window: win, document: doc, navigator: {onLine: true}, location: {href: '/'}, innerWidth: 500, setTimeout: fakeSetTimeout, clearTimeout: fakeClearTimeout, Date: FakeDate, JSON, Math, Number, Object, Array, Map, Promise, String, Set,
   localStorage: {getItem: () => null, setItem() {}, removeItem() {}}, sessionStorage: {getItem: () => null, setItem() {}}, matchMedia: () => ({matches: false}),
   get scrollX() { return page.x; }, get scrollY() { return page.y; }, scrollTo(x, y) { page.x = x; page.y = y; page.calls.push([x, y]); },
-  requestAnimationFrame: (fn) => fakeSetTimeout(fn, 16), screen: {}, console,
+  requestAnimationFrame: (fn) => fakeSetTimeout(fn, 16), screen: {}, AbortController, console,
   CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
   URL: {createObjectURL: () => `blob:${++blobs}`, revokeObjectURL: (url) => revoked.push(url)},
   Progress: {fmt: (s) => `${Math.floor(s)} s`},      // ni get, ni save, ni done : tout appel au serveur de position échouerait
@@ -240,6 +240,15 @@ quiet.lectureMasqueesApres = hidden();
 scene(100, false); advance(5000); visible();                                          // tape simple : bascule les commandes une fois la fenêtre écoulée
 tap(CENTER); advance(100); quiet.tapeSimpleAvant = hidden(); advance(250); quiet.tapeSimple = hidden();
 out.doubleTape = quiet;
+
+// ---------- commandes : affichées tant que la vidéo est en pause, masquées après l'inactivité seulement pendant la lecture ----------
+const pauseUi = {};
+scene(100, true); visible(); video.emit('play'); advance(2900); pauseUi.avantLeDelai = hidden(); advance(200); pauseUi.lectureMasquees = hidden();
+visible(); video.paused = true; video.emit('pause'); pauseUi.pauseAffichees = !hidden(); advance(60000); pauseUi.pauseToujoursAffichees = !hidden();
+elements.vbox.emit('pointerleave', {pointerType: 'mouse'}); advance(5000); pauseUi.sourisPartieEnPause = !hidden();      // même quand la souris quitte le lecteur
+video.paused = false; video.emit('play'); advance(3100); pauseUi.reprise = hidden();                                       // la lecture reprend : le délai de 3 s repart
+visible(); video.ended = true; video.emit('ended'); advance(60000); pauseUi.fin = !hidden(); video.ended = false;         // vidéo terminée : commandes affichées (Revoir, suivante)
+out.pauseUi = pauseUi;
 
 // ---------- vidage ----------
 local.clear();

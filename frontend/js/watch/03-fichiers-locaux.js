@@ -143,7 +143,7 @@ class LocalFiles {
     const current = items[index];
     const title = current ? LocalFiles.stem(current.f) : '';
     document.querySelector('.vtitle').textContent = title;
-    document.querySelector('.vp-top').textContent = title;
+    document.querySelector('.vp-title').textContent = title;
     $('mp-meta').textContent = current
       ? `${current.kind === 'video' ? 'Vidéo' : 'Audio'} · ${LocalFiles.size(current.file.size)} · ${(current.f.split('.').pop() || '').toUpperCase()}`
       : '';

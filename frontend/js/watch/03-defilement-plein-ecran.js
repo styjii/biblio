@@ -19,10 +19,10 @@ class FullscreenScroll {
   #timer = 0;
 
   constructor() {
-    addEventListener('scroll', () => { this.#track(); this.#restore(); }, {passive: true});
-    addEventListener('resize', () => this.#restore(), {passive: true});                // barres du navigateur qui reviennent : la fenêtre change de taille
-    for (const type of ['touchstart', 'pointerdown', 'wheel', 'keydown']) addEventListener(type, () => this.#stopWatching(), {passive: true});   // l'utilisateur reprend la main
-    for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, () => this.#sync());
+    addEventListener('scroll', () => { this.#track(); this.#restore(); }, {passive: true, signal: alive.signal});
+    addEventListener('resize', () => this.#restore(), {passive: true, signal: alive.signal});                // barres du navigateur qui reviennent : la fenêtre change de taille
+    for (const type of ['touchstart', 'pointerdown', 'wheel', 'keydown']) addEventListener(type, () => this.#stopWatching(), {passive: true, signal: alive.signal});   // l'utilisateur reprend la main
+    for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, () => this.#sync(), {signal: alive.signal});
     for (const type of ['webkitbeginfullscreen', 'webkitendfullscreen']) video.addEventListener(type, () => this.#sync());     // plein écran natif d'iOS
     this.#track();
   }

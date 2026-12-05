@@ -96,7 +96,7 @@ class VitesseEtListeTests(unittest.TestCase):
         self.assertNotIn("vp-rate", assets.CSS)
         self.assertNotIn("#renderRate", self.js)
         self.assertIn("row('Vitesse de lecture', {icon: ic('gauge')", self.js)
-        self.assertIn("on('ratechange', () => { if (!this.#menu.hidden) this.#renderMenu(true); });", self.js)
+        self.assertIn("ratechange: [() => { if (!this.#menu.hidden) this.#renderMenu(true); }],", self.js)
 
     def test_position_dans_la_liste(self):
         self.assertIn("<span class='cnt' id='list-pos'>{{ pos }}</span>", WATCH_HTML)

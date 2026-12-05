@@ -83,7 +83,7 @@ function makeWorld({shuffle = false, startPaused = false, fetch} = {}) {
     window: win, document: doc, navigator: {onLine: true}, location: {href: '/watch?f=a.mp4', replace(url) { this.href = url; }}, innerWidth: 500, scrollX: 0, scrollY: 0, scrollTo() {},
     setTimeout: setTimeoutFake, clearTimeout: clearTimeoutFake, Date: {now: () => now}, JSON, Math, Number, Object, Array, Map, Promise, String, Set,
     localStorage: {getItem: () => null, setItem() {}, removeItem() {}}, sessionStorage: {getItem: () => null, setItem() {}},
-    matchMedia: () => ({matches: false}), requestAnimationFrame: (fn) => setTimeoutFake(fn, 16), screen: {},
+    matchMedia: () => ({matches: false}), requestAnimationFrame: (fn) => setTimeoutFake(fn, 16), screen: {}, AbortController,
     fetch, Progress: {get: async () => null, save() {}, done(rel) { progressDone.push(rel); }, fmt: (s) => `${Math.floor(s)} s`},
   };
   ctx.addEventListener = win.addEventListener;      // le script écoute aussi bien `window.…` que les événements globaux

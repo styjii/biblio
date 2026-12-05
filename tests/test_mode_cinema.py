@@ -50,7 +50,7 @@ class EffetDuModeCinemaTests(unittest.TestCase):
         shape = self.js.split("#bindShape() {")[1].split("\n  }\n")[0]
         for event in ("loadedmetadata", "resize", "emptied"):
             self.assertIn(event, shape)
-        self.assertIn("addEventListener('resize', () => this.#fit())", shape)       # rotation de l'appareil
+        self.assertIn("this.#on(window, 'resize', () => this.#fit())", shape)       # rotation de l'appareil
         sync = self.js.split("#bindScreen() {")[1]
         self.assertIn("this.#fit();", sync)                                         # entrée / sortie du plein écran
         self.assertIn("this.#fit();", self.js.split("toggleTheater(force) {")[1].split("\n  }\n")[0])

@@ -1,12 +1,15 @@
 
-/** Interface du lecteur (conventions de YouTube, Video.js et Plyr) : barre de commandes qui se masque, position (plage chargée, survol, glissement),
-    précédente / suivante, ±10 s, aléatoire, répétition, volume, plein écran, mode cinéma, image dans l'image, et menu des
-    paramètres (lecture automatique, aléatoire, répétition, vitesse, sous-titres, téléchargement), gestes tactiles
+/** Interface du lecteur (conventions de YouTube, Video.js et Plyr) : barre supérieure (retour, titre), barre de commandes qui se masque, position (plage chargée, survol, glissement),
+    précédente / suivante, ±10 s, volume, plein écran, mode cinéma, image dans l'image, et menu des
+    paramètres (lecture automatique, aléatoire, répétition, qualité, vitesse, sous-titres, téléchargement), gestes tactiles
     (tape = commandes, double tape sur les côtés = ±10 s), verrouillage des
     commandes (bouton qui devient bouton de déverrouillage), orientation du plein écran (automatique selon la vidéo,
     paysage ou portrait), masquage du curseur de la souris après un moment d'inactivité, mode cinéma (bouton toujours présent :
     page large sur grand écran, lecteur adapté à la forme de la vidéo sur écran étroit, image sans bandes noires en plein écran).
-    Aucune commande n'est placée hors du lecteur.
+    Aucune commande n'est placée hors du lecteur, et chaque fonction n'a qu'UNE commande (le gros bouton de lecture du centre n'apparaît qu'en pause,
+    masqué aux lecteurs d'écran : ce n'est pas une seconde commande). Petit lecteur (« compact ») : précédente / suivante, cinéma et image dans l'image
+    quittent la barre pour le menu des paramètres, au lieu d'être répétés ailleurs.
+    Les écouteurs du document et de la fenêtre sont posés avec le signal commun « alive » (00-init.js) : destroy() les retire d'un coup.
     Sans ce script, les commandes natives restent. */
 class PlayerUI {
   static HIDE_AFTER = 3000;                              // ms sans activité avant de masquer les commandes (en lecture comme en pause)
@@ -21,6 +24,8 @@ class PlayerUI {
   static MENU_FIT = [[false, 0], [false, 38], [false, 34], [false, 30], [true, 34], [true, 30], [true, 26]];      // [deux colonnes, hauteur d'une ligne en px (0 : celle du CSS)] essayés dans l'ordre
   static LOCK_PEEK = 3000;                               // ms : le bouton de déverrouillage reste affiché après une tape sur l'écran verrouillé
   static FILL_MAX_CROP = 0.25;                           // mode cinéma en plein écran : l'image remplit l'écran si cela en rogne au plus ce quart
+  static COMPACT_BELOW = 560;                            // px : en dessous, le lecteur est « compact » (la barre n'a plus la place de tout porter, voir 12-lecteur-youtube.css) ; écran tactile : le curseur de volume est toujours ouvert
+  static COMPACT_BELOW_MOUSE = 460;                      // px : même seuil à la souris (curseur de volume refermé : la barre tient dans moins de place)
 
   #box = $('vbox');
   #page = $('watch');
@@ -45,11 +50,14 @@ class PlayerUI {
   #tracks = [...(video.textTracks ?? [])];
   #active = null;                                        // piste de sous-titres affichée
   #lastSecond = -1;
+  #lastTotal = '';
   #loadedOnce = false;                                   // les métadonnées de la vidéo ont été reçues (sinon une erreur de format est définitive)
   #skipFx = {left: {total: 0, timer: 0}, right: {total: 0, timer: 0}};
   #pinched = false;                                      // un pincement à deux doigts vient d'avoir lieu : la tape qui suit son relâchement n'en est pas une
   #locked = false;                                       // commandes verrouillées (boutons, gestes et clavier sont sans effet)
   #lockTimer = 0;
+  #compact = false;                                      // lecteur étroit : précédente / suivante, cinéma et image dans l'image sont dans le menu des paramètres
+  #observers = [];                                       // ResizeObserver et MutationObserver à déconnecter
 
   /** `settings` : PlaybackSettings (volume, vitesse) ; `host` : VideoPlayer (vidéo suivante / précédente). */
   constructor(settings, host) {
@@ -57,6 +65,7 @@ class PlayerUI {
     this.#host = host;
     video.controls = false;
     this.#box.classList.add('vp-on');
+    this.#bindCompact();
     this.#bindButtons();
     this.#bindPlayback();
     this.#bindError();
@@ -72,6 +81,8 @@ class PlayerUI {
     this.#bindShape();
     this.#bindLock();
     this.#bindTips();
+    this.syncPlaylist();
+    this.#syncExit();
     this.#renderPlay();
     this.#renderBusy();
     this.#renderProgress();
@@ -83,6 +94,28 @@ class PlayerUI {
     const m = Math.floor((total % 3600) / 60);
     const s = String(total % 60).padStart(2, '0');
     return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+  }
+
+  /** Écouteur du document ou de la fenêtre : retiré par destroy(). */
+  #on(target, type, handler, options = {}) { target.addEventListener(type, handler, {...options, signal: alive.signal}); }
+
+  /** Fin de vie du lecteur : écouteurs du document et de la fenêtre, observateurs, minuteries et animation sont retirés ; les commandes natives reviennent. */
+  destroy() {
+    alive.abort();                                       // tous les écouteurs du document et de la fenêtre du lecteur (ce fichier et les autres de ce dossier)
+    for (const observer of this.#observers) observer.disconnect();
+    this.#observers = [];
+    for (const timer of [this.#hideTimer, this.#cursorTimer, this.#lockTimer, this.#peekTimer, this.#skipFx.left.timer, this.#skipFx.right.timer]) clearTimeout(timer);
+    if (this.#raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this.#raf);
+    this.#raf = 0;
+    this.#box.classList.remove('vp-on');
+    video.controls = true;
+  }
+
+  /** « Précédente » et « suivante » n'ont de sens que s'il y a plusieurs vidéos ; appelée à chaque changement de la liste (lecteur local compris). */
+  syncPlaylist() {
+    const single = items.length < 2;
+    for (const button of this.#ui.querySelectorAll('.vp-nav')) button.hidden = single;
+    if (!this.#menu.hidden) this.#renderMenu(true);
   }
 
   /* ----- actions (aussi appelées par le clavier) ----- */
@@ -146,7 +179,7 @@ class PlayerUI {
   /** Forme de la vidéo (pour le lecteur étroit) et remplissage de l'écran en plein écran (mode cinéma). */
   #bindShape() {
     for (const type of ['loadedmetadata', 'resize', 'emptied']) video.addEventListener(type, () => this.#fit());
-    addEventListener('resize', () => this.#fit());          // rotation de l'appareil, redimensionnement de la fenêtre
+    this.#on(window, 'resize', () => this.#fit());           // rotation de l'appareil, redimensionnement de la fenêtre
     this.#fit();
   }
 
@@ -215,6 +248,7 @@ class PlayerUI {
       const button = e.target.closest('[data-act]');
       if (!button) return;
       ({
+        exit: () => this.#exit(),
         play: () => this.toggle(),
         prev: () => this.#host.previous(),
         next: () => this.#host.next(),
@@ -231,24 +265,75 @@ class PlayerUI {
     });
     if (prefs.get('theater', '0') === '1') this.toggleTheater(true);
     else this.toggleTheater(false);
-    if (document.pictureInPictureEnabled && !video.disablePictureInPicture) $('vp-pip').hidden = false;
+    this.#pip = Boolean(document.pictureInPictureEnabled && !video.disablePictureInPicture);      // image dans l'image prise en charge : sinon aucun bouton, aucune ligne de menu
+    $('vp-pip').hidden = !this.#pip;
+  }
+  #pip = false;
+
+  /* ----- retour ----- */
+  /** Bouton de la barre supérieure : en plein écran il quitte le plein écran ; sur la page de lecture il revient à la page d'avant (à défaut, au dossier) ;
+      sur le lecteur de l'accueil (rien à quitter hors plein écran) il est masqué. */
+  #exit() {
+    if (this.#fullscreen || video.webkitDisplayingFullscreen) return this.toggleFullscreen();
+    if (local) return;
+    if (history.length > 1) history.back();
+    else location.assign(document.querySelector('.wcr.cur')?.getAttribute('href') ?? '/browse');
+  }
+
+  #syncExit() {
+    const button = this.#ui.querySelector('[data-act="exit"]');
+    if (!button) return;
+    const full = this.#fullscreen;
+    button.hidden = local && !full;
+    button.setAttribute('aria-label', full ? 'Quitter le plein écran' : 'Retour');
+    button.title = full ? 'Quitter le plein écran (F)' : 'Retour';
+  }
+
+  /* ----- lecteur compact ----- */
+  /** Source unique de la forme de la barre : la largeur du lecteur (fenêtre, mode cinéma ou plein écran). La classe « compact » masque dans la barre les commandes
+      qui passent dans le menu des paramètres (CSS : « .player.compact .vp-nav, .vp-opt »). */
+  #bindCompact() {
+    const apply = () => {
+      const width = this.#box.clientWidth;
+      const compact = width > 0 && width < (matchMedia('(pointer:coarse)').matches ? PlayerUI.COMPACT_BELOW : PlayerUI.COMPACT_BELOW_MOUSE);
+      if (compact === this.#compact) return;
+      this.#compact = compact;
+      this.#box.classList.toggle('compact', compact);
+      if (!this.#menu.hidden) this.#openMenu(['view', 'nav'].includes(this.#panel) && !compact ? 'root' : this.#panel);
+    };
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(apply);
+      observer.observe(this.#box);
+      this.#observers.push(observer);
+    } else this.#on(window, 'resize', apply);
+    apply();
   }
 
   /* ----- état de la lecture ----- */
   #bindPlayback() {
-    const on = (type, handler) => video.addEventListener(type, handler);
-    for (const type of ['play', 'pause', 'ended', 'emptied']) on(type, () => this.#renderPlay());
-    for (const type of ['waiting', 'seeking', 'seeked', 'canplay', 'playing', 'loadstart', 'loadeddata', 'error', 'emptied']) on(type, () => this.#renderBusy());
-    on('play', () => { this.#pokeUnlessQuiet(); this.#kick(); });
-    on('playing', () => this.#kick());
-    on('ratechange', () => { if (!this.#menu.hidden) this.#renderMenu(true); });      // la vitesse n'est affichée que dans le menu
-    on('pause', () => this.#pokeUnlessQuiet());                    // en pause : les commandes se masquent aussi après un moment d'inactivité (réapparition au moindre mouvement)
-    on('ended', () => this.#showUI());                  // vidéo terminée : les commandes (Revoir, suivante) restent affichées
-    on('timeupdate', () => { if (!this.#raf) this.#renderProgress(); });
-    for (const type of ['durationchange', 'loadedmetadata', 'seeked', 'emptied']) on(type, () => this.#renderProgress());
-    for (const type of ['progress', 'loadedmetadata', 'seeked', 'canplay', 'emptied']) on(type, () => this.#renderBuffered());
-    on('enterpictureinpicture', () => { if (this.#active) this.#active.mode = 'showing'; this.#cap.hidden = true; });
-    on('leavepictureinpicture', () => { if (this.#active) this.#active.mode = 'hidden'; this.#cap.hidden = false; this.#renderCue(); });
+    // Un seul écouteur par type d'événement de la vidéo ; chaque événement liste ce qu'il met à jour (sans doublon)
+    const bindings = {
+      play: [() => this.#renderPlay(), () => this.#pokeUnlessQuiet(), () => this.#kick()],
+      pause: [() => this.#renderPlay(), () => this.#pokeUnlessQuiet()],      // en pause : « pause » = #poke (sauf juste après un double tape), les commandes restent affichées
+      ended: [() => this.#renderPlay(), () => this.#showUI()],               // vidéo terminée : les commandes (Revoir, suivante) restent affichées
+      emptied: [() => this.#renderPlay(), () => this.#renderBusy(), () => this.#renderProgress(), () => this.#renderBuffered()],
+      playing: [() => this.#renderBusy(), () => this.#kick()],
+      waiting: [() => this.#renderBusy()],
+      seeking: [() => this.#renderBusy()],
+      seeked: [() => this.#renderBusy(), () => this.#renderProgress(), () => this.#renderBuffered()],
+      canplay: [() => this.#renderBusy(), () => this.#renderBuffered()],
+      loadstart: [() => this.#renderBusy()],
+      loadeddata: [() => this.#renderBusy()],
+      error: [() => this.#renderBusy()],
+      loadedmetadata: [() => this.#renderProgress(), () => this.#renderBuffered()],
+      durationchange: [() => this.#renderProgress()],
+      progress: [() => this.#renderBuffered()],
+      ratechange: [() => { if (!this.#menu.hidden) this.#renderMenu(true); }],      // la vitesse n'est affichée que dans le menu
+      timeupdate: [() => { if (!this.#raf) this.#renderProgress(); }],
+      enterpictureinpicture: [() => { if (this.#active) this.#active.mode = 'showing'; this.#cap.hidden = true; }],
+      leavepictureinpicture: [() => { if (this.#active) this.#active.mode = 'hidden'; this.#cap.hidden = false; this.#renderCue(); }],
+    };
+    for (const [type, list] of Object.entries(bindings)) video.addEventListener(type, () => { for (const run of list) run(); });
   }
 
   #renderPlay() {
@@ -327,6 +412,7 @@ class PlayerUI {
       this.#box.classList.remove('scrub');
       if (commit) this.jumpTo(this.#ratio);
       this.#renderProgress();
+      this.#schedule();                                   // glissement fini : le délai de masquage repart (il était suspendu pendant le glissement)
       if (e.pointerId !== undefined) seek.releasePointerCapture?.(e.pointerId);
     };
     seek.addEventListener('pointerup', (e) => finish(e, true));
@@ -335,7 +421,7 @@ class PlayerUI {
 
   #paintPosition(ratio) {
     this.#seek.style.setProperty('--p', ratio);
-    $('vp-time').textContent = `${PlayerUI.clock(ratio * (video.duration || 0))} / ${PlayerUI.clock(video.duration)}`;
+    $('vp-cur').textContent = PlayerUI.clock(ratio * (video.duration || 0));
   }
 
   #renderProgress() {
@@ -343,10 +429,12 @@ class PlayerUI {
     const {duration, currentTime} = video;
     const known = Number.isFinite(duration) && duration > 0;
     this.#seek.style.setProperty('--p', known ? Math.min(1, currentTime / duration) : 0);
+    const total = PlayerUI.clock(known ? duration : 0);
+    if (total !== this.#lastTotal) { this.#lastTotal = total; $('vp-dur').textContent = total; }       // la durée totale change rarement (nouvelle vidéo, métadonnées)
     const second = Math.floor(currentTime);
-    if (second !== this.#lastSecond || !known) {          // le texte ne change qu'une fois par seconde
+    if (second !== this.#lastSecond || !known) {          // le temps écoulé ne change qu'une fois par seconde
       this.#lastSecond = second;
-      $('vp-time').textContent = `${PlayerUI.clock(currentTime)} / ${PlayerUI.clock(known ? duration : 0)}`;
+      $('vp-cur').textContent = PlayerUI.clock(currentTime);
       this.#seek.setAttribute('aria-valuenow', String(known ? Math.round((currentTime / duration) * 100) : 0));
       this.#seek.setAttribute('aria-valuetext', `${PlayerUI.clock(currentTime)} sur ${PlayerUI.clock(known ? duration : 0)}`);
     }
@@ -425,7 +513,9 @@ class PlayerUI {
     const take = (el) => { if (el.title) { el.dataset.tip = el.title; el.removeAttribute('title'); } };
     for (const el of this.#box.querySelectorAll?.('[title]') ?? []) take(el);
     if (typeof MutationObserver === 'undefined') return;
-    new MutationObserver((records) => { for (const {target} of records) take(target); }).observe(this.#box, {subtree: true, attributes: true, attributeFilter: ['title']});
+    const observer = new MutationObserver((records) => { for (const {target} of records) take(target); });
+    observer.observe(this.#box, {subtree: true, attributes: true, attributeFilter: ['title']});
+    this.#observers.push(observer);
   }
 
   /* ----- verrouillage des commandes ----- */
@@ -494,7 +584,7 @@ class PlayerUI {
     box.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') wake(); });
     box.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') wake(); });
     box.addEventListener('pointerleave', stop);          // la souris quitte le lecteur : curseur normal ailleurs
-    document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+    this.#on(document, 'visibilitychange', () => { if (document.hidden) stop(); });
   }
 
   /* ----- masquage automatique des commandes ----- */
@@ -502,14 +592,14 @@ class PlayerUI {
     const box = this.#box;
     box.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') this.#poke(); });
     box.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { this.#overBar = false; this.#schedule(800); } });
-    for (const part of this.#ui.querySelectorAll('.vp-bar,.vp-mid,.vp-menu')) {
+    for (const part of this.#ui.querySelectorAll('.vp-bar,.vp-top,.vp-menu')) {
       part.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.#overBar = true; });
       part.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this.#overBar = false; });
     }
     this.#ui.addEventListener('pointerdown', () => this.#poke());
     box.addEventListener('focusin', () => this.#poke());
-    document.addEventListener('keydown', () => this.#poke());
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.#kick(); });
+    this.#on(document, 'keydown', () => this.#poke());
+    this.#on(document, 'visibilitychange', () => { if (!document.hidden) this.#kick(); });
   }
 
   get #hidden() { return this.#box.classList.contains('ui-off'); }
@@ -518,7 +608,7 @@ class PlayerUI {
   #poke() { this.#showUI(); this.#schedule(); }
   #schedule(delay = PlayerUI.HIDE_AFTER) {
     clearTimeout(this.#hideTimer);
-    if (video.ended || !this.#menu.hidden || this.#overBar || this.#dragging) return;
+    if (video.ended || video.paused || !this.#menu.hidden || this.#overBar || this.#dragging) return;      // en pause, les commandes restent affichées (seul un geste les masque)
     this.#hideTimer = setTimeout(() => this.#hideUI(), delay);
   }
   #toggleUI() { if (this.#hidden) this.#poke(); else this.#hideUI(); }
@@ -532,11 +622,11 @@ class PlayerUI {
 
   /* ----- menu des paramètres ----- */
   #bindMenu() {
-    document.addEventListener('pointerdown', (e) => {    // un clic ailleurs referme le menu
+    this.#on(document, 'pointerdown', (e) => {           // un clic ailleurs referme le menu
       if (!this.#menu.hidden && !e.target.closest('.vp-menu,[data-act="settings"]')) this.#closeMenu();
     });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.#menu.hidden) this.#closeMenu(); });
-    addEventListener('resize', () => { if (!this.#menu.hidden) this.#fitMenu(); });              // rotation, redimensionnement : le menu est réajusté
+    this.#on(document, 'keydown', (e) => { if (e.key === 'Escape' && !this.#menu.hidden) this.#closeMenu(); });
+    this.#on(window, 'resize', () => { if (!this.#menu.hidden) this.#fitMenu(); });              // rotation, redimensionnement : le menu est réajusté
     this.#menu.addEventListener('keydown', (e) => {      // flèches haut / bas : on parcourt les choix
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
       const choices = [...this.#menu.querySelectorAll('button')];
@@ -620,6 +710,14 @@ class PlayerUI {
       for (const variant of host.variants) {
         row(variant.label, {checked: variant.current, onClick: () => { host.switchQuality(variant); this.#closeMenu(); }});
       }
+    } else if (this.#panel === 'view' && this.#compact) {
+      row('Affichage', {header: true, onClick: () => this.#openMenu('root')});
+      row('Mode cinéma', {icon: icons.theater ?? '', toggle: {on: this.#page.classList.contains('theater')}, onClick: () => { this.toggleTheater(); this.#renderMenu(true); }});
+      if (this.#pip) row("Image dans l'image", {icon: icons.pip ?? '', toggle: {on: Boolean(document.pictureInPictureElement)}, onClick: () => { this.#closeMenu(); this.togglePip(); }});
+    } else if (this.#panel === 'nav' && this.#compact) {
+      row('Liste de lecture', {header: true, onClick: () => this.#openMenu('root')});
+      row('Vidéo précédente', {icon: icons.prev ?? '', onClick: () => { this.#closeMenu(); this.#host.previous(); }});
+      row('Vidéo suivante', {icon: icons.next ?? '', onClick: () => { this.#closeMenu(); this.#host.next(); }});
     } else if (this.#panel === 'sleep') {
       row("Minuterie d'arrêt", {header: true, onClick: () => this.#openMenu('root')});
       for (const choice of SleepTimer.CHOICES) {
@@ -639,6 +737,8 @@ class PlayerUI {
         row('Qualité', {icon: ic('film'), value: host.variants.find((variant) => variant.current)?.label ?? '', onClick: () => this.#openMenu('quality')});
       }
       row('Vitesse de lecture', {icon: ic('gauge'), value: rateLabel(this.#settings.rate), onClick: () => this.#openMenu('speed')});
+      if (this.#compact && items.length > 1) row('Liste de lecture', {icon: ic('queue'), onClick: () => this.#openMenu('nav')});          // petit lecteur : précédente / suivante ne sont plus dans la barre
+      if (this.#compact) row('Affichage', {icon: ic('theater'), value: this.#page.classList.contains('theater') ? 'Cinéma' : 'Standard', onClick: () => this.#openMenu('view')});      // cinéma, image dans l'image
       row("Minuterie d'arrêt", {icon: ic('moon'), value: host.sleep.active ? host.sleep.short() : 'Désactivée', onClick: () => this.#openMenu('sleep')});
       if (this.#fullscreen) {                            // pas de sens hors plein écran : le navigateur n'autorise le verrouillage qu'en plein écran
         const label = PlayerUI.ORIENTATION_LABELS[this.#orientation];
@@ -673,6 +773,7 @@ class PlayerUI {
     this.#loadedOnce = false;
     this.#hideError();
     this.#bindCaptions();
+    this.syncPlaylist();
     this.#poke();
   }
 
@@ -795,15 +896,15 @@ class PlayerUI {
       const full = (document.fullscreenElement ?? document.webkitFullscreenElement) === this.#box;
       const button = $('vp-fs');
       setIcon(button, full ? 'shrink' : 'expand');
-      for (const extra of this.#box.querySelectorAll('.vp-fs2')) setIcon(extra, full ? 'shrink' : 'expand');      // bouton en haut à droite
       button.setAttribute('aria-label', full ? 'Quitter le plein écran' : 'Plein écran');
       button.title = full ? 'Quitter le plein écran (F)' : 'Plein écran (F)';
       if (full) this.#applyOrientation(); else screen.orientation?.unlock?.();
+      this.#syncExit();
       this.#fit();
       if (!this.#menu.hidden) this.#openMenu(this.#panel === 'orient' && !full ? 'root' : this.#panel);   // l'option d'orientation n'existe qu'en plein écran
       this.#poke();
     };
-    document.addEventListener('fullscreenchange', sync);
-    document.addEventListener('webkitfullscreenchange', sync);
+    this.#on(document, 'fullscreenchange', sync);
+    this.#on(document, 'webkitfullscreenchange', sync);
   }
 }
