@@ -352,10 +352,16 @@ Types reconnus comme texte : `.txt`, `.srt`, `.vtt`, `.csv`, `.log`, `.ini`, `.c
 
 ### Aperçu Markdown
 
-Le rendu se fait dans le navigateur, sans dépendance (`frontend/js/markdown/`).
+Le rendu se fait dans le navigateur (`frontend/js/markdown/`) : l'analyse du Markdown est propre au projet, la coloration du code
+(highlight.js) et les diagrammes (Mermaid) viennent des bibliothèques du dossier `vendor/`.
 
 - Titres, listes, tableaux, citations, code, liens de référence, notes de bas de page, en-tête YAML.
-- Coloration syntaxique légère des blocs de code, bouton « Copier », agrandissement des images.
+- Coloration syntaxique d'une soixantaine de langages (Python, JavaScript, TypeScript, shell, C, Java, PHP, SQL, JSON, YAML,
+  HTML, CSS, Dockerfile, diff…) aux couleurs du thème clair ou sombre ; bouton « Copier », agrandissement des images.
+- **Diagrammes Mermaid** : un bloc ```` ```mermaid ```` est dessiné en SVG (flowchart, sequenceDiagram, classDiagram,
+  stateDiagram, erDiagram, gantt, pie, journey, mindmap, timeline, gitGraph…). Adaptés à la largeur de la page et au thème
+  (redessinés quand il change), avec zoom (boutons, Ctrl + molette, touches `+` `-` `0`), défilement et déplacement à la souris,
+  plein écran (`F`), affichage du code. Une erreur de syntaxe n'affecte que son diagramme : message précis et code conservé.
 - Encadrés d'alerte (information, astuce, attention, danger).
 - HTML brut filtré : seules les balises et attributs sûrs sont conservés, rien ne s'exécute.
 - Liens relatifs résolus dans la bibliothèque : les fichiers voisins s'ouvrent avec le bon lecteur.
@@ -512,6 +518,7 @@ le dossier (avec son contenu) ou le raccourci dans la corbeille au lieu de l'eff
 server.py                 point d'entrée (ne contient que l'appel à app.cli.main)
 editor.bundle.js          éditeur de texte (bundle JavaScript tiers, servi sur /static/editor.js)
 legacy/                   pdf.js (visionneuse PDF)
+vendor/                   Mermaid et highlight.js (aperçu Markdown), servis sur /static/vendor/ ; voir vendor/README.md
 app/                      code Python
 frontend/                 tout le front-end : CSS, JS et HTML
 tests/                    tests (unittest)
@@ -653,6 +660,7 @@ gabarit n'est orphelin, que le comportement mobile du lecteur vidéo (zone fixe,
 | « Mémoire indisponible sur ce système » | Mise à jour récente : Windows, macOS et BSD sont pris en charge. Si le message persiste, noter le système et ouvrir un ticket |
 | Les PDF s'ouvrent avec le lecteur du navigateur | pdf.js introuvable : vérifier `legacy/` ou l'option `-j` |
 | Lecture et édition de texte indisponibles | `editor.bundle.js` absent à côté de `server.py` |
+| Diagrammes Mermaid affichés en code, code Markdown sans couleurs | Dossier `vendor/` absent ou incomplet à côté de `server.py` (voir `vendor/README.md`) |
 | « Trop d'essais » | Cinq mots de passe erronés : attendre 60 secondes |
 | Une modification du front-end n'apparaît pas | Relancer le serveur (les fichiers sont lus au démarrage) |
 | « Aucun dossier configuré » au démarrage | Définir `BIBLIO_DISKS=/chemin=Nom` dans le `.env` ou passer un dossier en argument |
@@ -707,3 +715,5 @@ Les composants tiers fournis avec le projet restent soumis à leur propre licenc
 |---|---|---|
 | [pdf.js](https://mozilla.github.io/pdf.js/) 4.10 (`legacy/`) | Visionneuse PDF | Apache 2.0 (`legacy/LICENSE`) |
 | [CodeMirror](https://codemirror.net/) et son mode Vim (`editor.bundle.js`) | Éditeur de texte | licences d'origine de ces projets |
+| [Mermaid](https://mermaid.js.org/) 12.4 (`vendor/mermaid.min.js`) | Diagrammes de l'aperçu Markdown | MIT (`vendor/LICENSE-mermaid.txt`) |
+| [highlight.js](https://highlightjs.org/) 11.12 (`vendor/highlight.min.js`) | Coloration du code de l'aperçu Markdown | BSD 3-Clause (`vendor/LICENSE-highlightjs.txt`) |

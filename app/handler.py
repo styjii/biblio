@@ -78,6 +78,8 @@ class FileHandler(HomeRoutes, GalleryRoutes, BrowseRoutes, ViewerRoutes, PlayerR
                 self.route_raw(arg("f"), arg("dl") == "1")
             elif path == "/static/editor.js":
                 self.route_bundle()
+            elif path.startswith("/static/vendor/"):
+                self.route_vendor(path)
             elif path == "/static/upload-worker.js":
                 self.route_script(TRANSFER_WORKER_JS)
             elif path == "/static/transfer-engine.js":

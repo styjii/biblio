@@ -84,6 +84,10 @@ class Application:
             print(warning)
         if not config.BUNDLE.is_file():
             print(f"Attention : {config.BUNDLE.name} introuvable à côté de server.py, la lecture et l'édition de texte ne fonctionneront pas.")
+        missing = [name for name in config.VENDOR_FILES if not (config.VENDOR_DIR / name).is_file()]
+        if missing:
+            print(f"Attention : {', '.join(missing)} introuvable dans vendor/ : "
+                  "les diagrammes Mermaid et la coloration du code de l'aperçu Markdown ne seront pas disponibles (voir vendor/README.md).")
         if not config.FFMPEG:
             print(f"ffmpeg introuvable : pas de miniatures ni de durées pour les vidéos ({ffmpeg_hint()}).")
         elif not config.FFPROBE:

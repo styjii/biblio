@@ -89,5 +89,17 @@ class EditorBundle:
             self._key = key
         return self._data
 
+    @property
+    def available(self):
+        return self.path.is_file()
+
 
 editor_bundle = EditorBundle(config.BUNDLE)
+# Bibliothèques tierces du lecteur Markdown (dossier vendor/) : mêmes règles que l'éditeur (gzip en mémoire, version = date de modification).
+vendor_bundles = {name: EditorBundle(config.VENDOR_DIR / name) for name in config.VENDOR_FILES}
+
+
+def vendor_url(name):
+    """Adresse versionnée d'une bibliothèque de vendor/ (chaîne vide si le fichier est absent : la page s'en passe)."""
+    bundle = vendor_bundles.get(name)
+    return f"/static/vendor/{name}?v={bundle.get()['v']}" if bundle and bundle.available else ""

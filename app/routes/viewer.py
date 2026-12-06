@@ -4,7 +4,7 @@ from html import escape
 from urllib.parse import quote
 
 from app import config
-from app.assets import MD_CSS, MD_JS, PREVIEW_JS, THEME_JS, VIEWER_JS, editor_bundle
+from app.assets import MD_CSS, MD_JS, PREVIEW_JS, THEME_JS, VIEWER_JS, editor_bundle, vendor_url
 from app.config import MAX_TEXT
 from app.filesystem import kind_of, load_text, rel_of
 from app.filetypes import AUDIO_EXT, BINARY_EXT, IMAGE_EXT, MD_EXT, VIDEO_EXT, WEB_EXT
@@ -161,7 +161,12 @@ class ViewerRoutes(BaseHandler):
             "name": p.name, "doc": text, "q": q, "dir": rel_dir, "label": folder_label, "exts": exts,
             "site": site_prefix(),
             "ico": {n: icon(n, 18) for n in ("info", "bulb", "msg_alert", "alert", "octagon")},
+            # diagrammes Mermaid : bibliothèque chargée à la demande, seulement si le document contient un bloc ```mermaid
+            "mermaid": vendor_url("mermaid.min.js"),
+            "dico": {n: icon(n, 16) for n in ("zoom_in", "zoom_out", "fit", "expand", "shrink", "code", "eye", "check", "alert")},
         }
+        # coloration syntaxique : chargée avec la page (le rendu des blocs de code se fait au démarrage)
+        highlight = vendor_url("highlight.min.js")
         links = pill_link(f"/view?f={q}", "code", "Source")
         if not config.READONLY:
             links += edit_pill(q, self.files_locked())
@@ -171,4 +176,5 @@ class ViewerRoutes(BaseHandler):
                      subtitle=f"Aperçu · {escape(folder_label)}", save_button="", theme_button=theme_button(),
                      tools=render("viewer/tools_markdown", links=links))
             + render("viewer/markdown_body")
-            + doc_close(f"window.MDCFG = {js_json(cfg)}; {THEME_JS}{MD_JS}"))
+            + doc_close(f"window.MDCFG = {js_json(cfg)}; {THEME_JS}{MD_JS}",
+                        before=render("layout/script_src", src=highlight) if highlight else ""))

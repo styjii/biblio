@@ -33,6 +33,8 @@ from app.utils import atomic_write
 # =====================================================================================================
 HERE = Path(__file__).resolve().parent.parent   # racine du projet (dossier de server.py)
 BUNDLE = HERE / "editor.bundle.js"              # éditeur de texte (bundle JavaScript)
+VENDOR_DIR = HERE / "vendor"                    # bibliothèques tierces du lecteur Markdown (Mermaid, highlight.js), servies sur /static/vendor/
+VENDOR_FILES = ("mermaid.min.js", "highlight.min.js")
 CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "biblio"   # miniatures, tags audio
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "biblio"
 BLOCKLIST_PATH = CONFIG_DIR / "blocked_devices.json"   # appareils bloqués (tableau de bord)

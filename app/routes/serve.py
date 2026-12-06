@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 
 from app import config
-from app.assets import editor_bundle
+from app.assets import editor_bundle, vendor_bundles
 from app.config import BUNDLE
 from app.devices import monitor
 from app.filesystem import guess_mime, kind_of, rel_of
@@ -124,7 +124,19 @@ class ServeRoutes(BaseHandler):
         if not BUNDLE.is_file():
             self.send_error(404, "editor.bundle.js introuvable à côté de server.py")
             return
-        b = editor_bundle.get()
+        self.send_script_bundle(editor_bundle)
+
+    def route_vendor(self, path):
+        """Bibliothèques tierces du lecteur Markdown : /static/vendor/<nom> (liste fermée, rien d'autre n'est servi)."""
+        bundle = vendor_bundles.get(unquote(path[len("/static/vendor/"):]))
+        if bundle is None or not bundle.available:
+            self.send_error(404, "Bibliothèque introuvable (dossier vendor/ à côté de server.py)")
+            return
+        self.send_script_bundle(bundle)
+
+    def send_script_bundle(self, bundle):
+        """Script volumineux gardé en mémoire (brut et gzip), mis en cache par le navigateur."""
+        b = bundle.get()
         headers = {"Cache-Control": "public, max-age=86400", "Vary": "Accept-Encoding"}
         if "gzip" in self.headers.get("Accept-Encoding", ""):
             headers["Content-Encoding"] = "gzip"
