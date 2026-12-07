@@ -12,7 +12,7 @@ from app.utils import js_json
 from app.media import media
 from app.views.cards import GROUPS, columns, file_card, folder_count, group_of, sort_attrs, tone_of, video_card
 from app.views.category import CATEGORY_INFO, category_content, is_category
-from app.views.layout import doc_close, doc_open, hero, lock_script, shell_close, shell_open
+from app.views.layout import doc_close, doc_open, folder_url, hero, lock_script, shell_close, shell_open
 from app.routes.base import BaseHandler
 
 
@@ -21,8 +21,7 @@ class BrowseRoutes(BaseHandler):
         """GET /browse?cat=docs|images|videos|music|other : les fichiers de la catégorie, dans tous les dossiers d'entrée accessibles."""
         label = CATEGORY_INFO[cat][0]
         content, total, _ = category_content(cat)
-        views = render("layout/view_toggle") if total else ""
-        page = (doc_open(f"{label} — Ma bibliothèque") + shell_open("", "Rechercher un fichier…" if total else None, views=views, cat=cat)
+        page = (doc_open(f"{label} — Ma bibliothèque") + shell_open("", "Rechercher un fichier…" if total else None, cat=cat, back="/")
                 + render("browse/main", content=content) + shell_close())
         cfg = {"readonly": config.READONLY, "canDelete": bool(config.PASSWORD) and not config.READONLY,
                "unlocked": "files" in config.sessions.scopes(self.dash_session_id()), "protect": bool(config.PASSWORD),
@@ -103,12 +102,6 @@ class BrowseRoutes(BaseHandler):
                 filters = render("browse/filters", total=len(files), chips=chips)
             parts.append(render("browse/listbar", filters=filters))
 
-        if relative.parts:
-            parent = quote(relative.parent.as_posix(), safe="")
-            if parent == ".":
-                parent = ""
-            parts.append(render("browse/back_link", parent=parent))
-
         if folders:
             items = "".join(render("browse/folder_item", dot=" dot" if d.name.startswith(".") else "",
                                    target=quote(rel_of(d), safe=""), title=escape(d.name, quote=True),
@@ -126,8 +119,8 @@ class BrowseRoutes(BaseHandler):
                                 layout="files", content=content))
 
         parts.append(render("browse/no_result") if has_content else render("browse/empty_folder"))
-        views = render("layout/view_toggle") if has_content else ""
-        page = (doc_open(f"{title} — Ma bibliothèque") + shell_open("files", "Rechercher un fichier, dossier…" if has_content else None, views=views)
+        back = folder_url(current.parent) if relative.parts else "/"        # dossier parent (ou accueil à la racine) : repli du bouton « Retour » de l'en-tête
+        page = (doc_open(f"{title} — Ma bibliothèque") + shell_open("files", "Rechercher un fichier, dossier…" if has_content else None, back=back)
                 + render("browse/main", content="".join(parts)) + shell_close())
         parts = [page, render("browse/sheet")]
 

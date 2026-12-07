@@ -108,9 +108,10 @@ class PageChrome {
     const track = tracks[index];
     const entries = [
       {icon: 'play', label: 'Lire', run: () => document.querySelector(`.ltrack[data-i="${index}"]`)?.click()},
-      {icon: 'download', label: 'Télécharger', href: `/raw?dl=1&f=${track.q}`, download: true},
       {icon: 'external', label: 'Copier le lien', run: () => this.#copyLink(index)},
     ];
+    // la piste en cours a déjà son bouton « Télécharger » dans le lecteur : un seul téléchargement par piste
+    if (index !== this.#index) entries.splice(1, 0, {icon: 'download', label: 'Télécharger', href: `/raw?dl=1&f=${track.q}`, download: true});
     if (withFolder) entries.push({icon: 'folder', label: 'Ouvrir le dossier', href: cfg.back});
     this.#open(anchor, entries);
   }

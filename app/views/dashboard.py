@@ -20,6 +20,6 @@ def dashboard_page(unlocked):
         return locked_page("Le tableau de bord", "dash", None, "Tableau de bord — Ma bibliothèque", DASH_CSS, True)
     cfg = {"monitor": icon("monitor", 22), "ban": icon("ban", 22),
            "cats": [{"id": i, "label": label, "color": color} for i, label, color in ActivityHistory.CATEGORIES]}
-    return (doc_open("Tableau de bord — Ma bibliothèque", "", DASH_CSS) + shell_open("dash")
+    return (doc_open("Tableau de bord — Ma bibliothèque", "", DASH_CSS) + shell_open("dash", back="/")
             + render("dashboard/body", hero=dashboard_hero()) + shell_close()
             + doc_close(f"window.DCFG = {js_json(cfg)}; {THEME_JS}{DASH_JS}", after=lock_script("dash"), shell=True))

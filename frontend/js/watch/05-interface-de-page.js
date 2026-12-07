@@ -102,8 +102,7 @@ if (document.querySelector('.wtabs')) {
     if (tab) { showTab(tab.dataset.tab); return; }
     const go = target.closest('[data-goto-tab]');
     if (go) { e.preventDefault(); showTab(go.dataset.gotoTab); scrollBy({top: $('wtabs').getBoundingClientRect().top - 80, behavior: 'smooth'}); return; }
-    const nav = target.closest('[data-nav]');
-    if (nav) { if (nav.dataset.nav === 'back') history.back(); else history.forward(); return; }
+    if (target.closest('[data-nav="fwd"]')) { history.forward(); return; }         // « Page précédente » : bouton Retour de l'en-tête (nav.js)
     const mode = target.closest('.lvbtn');
     if (mode) { e.preventDefault(); page.dataset.lv = mode.dataset.lv; prefs.set('lv', mode.dataset.lv); return; }
     const more = target.closest('.rmore');
@@ -114,7 +113,8 @@ if (document.querySelector('.wtabs')) {
       const href = `/watch?f=${row.dataset.f}`;
       openMenu(more, [
         {icon: 'play', label: 'Lire', href},
-        {icon: 'download', label: 'Télécharger', href: `/raw?dl=1&f=${row.dataset.f}`, download: true},
+        // la vidéo en cours a déjà son bouton « Télécharger » (sous le titre) : pas de second téléchargement pour elle dans la liste
+        ...(row.classList.contains('cur') ? [] : [{icon: 'download', label: 'Télécharger', href: `/raw?dl=1&f=${row.dataset.f}`, download: true}]),
         {icon: 'external', label: 'Copier le lien', run: () => copyLink(href)},
       ]);
       return;
@@ -124,7 +124,6 @@ if (document.querySelector('.wtabs')) {
       openMenu(target.closest('[data-vmore]'), [
         {icon: 'external', label: 'Copier le lien', run: () => copyLink(here)},
         {icon: 'folder', label: 'Ouvrir le dossier', href: folderHref()},
-        {icon: 'download', label: 'Télécharger', href: cfg.download, download: true},
       ]);
       return;
     }

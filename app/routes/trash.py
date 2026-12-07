@@ -49,7 +49,7 @@ class TrashRoutes(BaseHandler):
                       empty_button=render("trash/empty_button", icon_svg=icon("trash", 16)) if found else "",
                       content=content)
         cfg = {"readonly": config.READONLY, "canAct": bool(config.PASSWORD) and not config.READONLY}
-        self.send_html(doc_open("Corbeille — Ma bibliothèque") + shell_open("trash") + body + shell_close()
+        self.send_html(doc_open("Corbeille — Ma bibliothèque") + shell_open("trash", back="/") + body + shell_close()
                        + doc_close(f"window.TRCFG = {js_json(cfg)}; {THEME_JS}{TRASH_JS}", after=lock_script(), shell=True))
 
     def route_trash(self, path, q):

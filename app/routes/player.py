@@ -84,7 +84,7 @@ class PlayerRoutes(BaseHandler):
                "index": idx, "download": f"/raw?dl=1&f={q}",
                "items": [{"f": rel_of(x), "u": watch_url(x)} for x in siblings]}
         wico = player_icons("folder", "external")
-        self.send_html(doc_open(f"{p.stem} — Ma bibliothèque") + shell_open("files", search="Rechercher dans ce dossier…", lock=False)
+        self.send_html(doc_open(f"{p.stem} — Ma bibliothèque") + shell_open("files", search="Rechercher dans ce dossier…", lock=False, back=folder_url(p.parent))
                        + page + shell_close()
                        + doc_close(f"window.WCFG = {js_json(cfg)}; window.WICO = {js_json(wico)}; "
                                    f"{THEME_JS}{DECORATE_JS}{HOVER_PREVIEW_JS}{PROGRESS_JS}{SLEEP_JS}{WATCH_JS}", shell=True))
@@ -114,7 +114,7 @@ class PlayerRoutes(BaseHandler):
                                          "download", "external", "folder")}
         self.send_html(
             doc_open(f"{p.stem} — Lecteur audio", "", LISTEN_CSS)
-            + shell_open("files", search="Filtrer les pistes…", lock=False, cat="music")
+            + shell_open("files", search="Filtrer les pistes…", lock=False, cat="music", back=folder_url(p.parent))
             + render("player/listen", folder_name=escape(folder_name))
             + shell_close()
             + doc_close(f"window.LCFG = {js_json(cfg)}; window.LICO = {js_json(lico)}; {THEME_JS}{PROGRESS_JS}{SLEEP_JS}{LISTEN_JS}", shell=True))

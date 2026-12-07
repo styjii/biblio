@@ -103,7 +103,7 @@ class MarquageTests(unittest.TestCase):
     def test_les_boutons_retour_passent_par_l_historique(self):
         self.assertIn("data-back", render("viewer/header", back="/browse", title="t", dirty="", small_attrs="", subtitle="", save_button="", theme_button="", tools=""))
         self.assertIn("data-back", render("components/pill_back", href="/browse"))
-        self.assertIn("data-back", render("browse/back_link", parent="a"))
+        self.assertIn("data-back", render("layout/app_back", href="/browse"))             # bouton Retour de l'en-tête de la coque
 
     def test_les_liens_vers_un_dossier_ne_sont_pas_des_retours(self):
         self.assertNotIn("data-back", sidebar("files"))

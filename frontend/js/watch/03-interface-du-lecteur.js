@@ -1,7 +1,7 @@
 
 /** Interface du lecteur (conventions de YouTube, Video.js et Plyr) : barre supérieure (retour, titre), barre de commandes qui se masque, position (plage chargée, survol, glissement),
     précédente / suivante, ±10 s, volume, plein écran, mode cinéma, image dans l'image, et menu des
-    paramètres (lecture automatique, aléatoire, répétition, qualité, vitesse, sous-titres, téléchargement), gestes tactiles
+    paramètres (lecture automatique, aléatoire, répétition, qualité, vitesse, sous-titres ; téléchargement seulement pour un fichier local), gestes tactiles
     (tape = commandes, double tape sur les côtés = ±10 s), verrouillage des
     commandes (bouton qui devient bouton de déverrouillage), orientation du plein écran (automatique selon la vidéo,
     paysage ou portrait), masquage du curseur de la souris après un moment d'inactivité, mode cinéma (bouton toujours présent :
@@ -215,7 +215,8 @@ class PlayerUI {
     this.#selectTrack(wanted >= 0 ? wanted : 0, true);
   }
 
-  /** Télécharge la vidéo en cours (lien de téléchargement du serveur, sans quitter la page). */
+  /** Télécharge la vidéo en cours (lien de téléchargement du serveur, sans quitter la page). Appelé par le panneau d'erreur du lecteur (vidéo illisible)
+      et, pour un fichier local de l'accueil, par le menu des paramètres : sur la page de lecture, la commande permanente est le bouton sous le titre. */
   download() {
     const link = document.createElement('a');
     link.href = local ? items[index].u : cfg.download;      // fichier local : l'URL locale du fichier choisi
@@ -745,7 +746,7 @@ class PlayerUI {
         row('Orientation', {icon: ic('orientation'), value: this.#orientation === 'auto' ? `${label} (${this.#wantedOrientation() === 'portrait' ? 'portrait' : 'paysage'})` : label, onClick: () => this.#openMenu('orient')});
       }
       if (this.#tracks.length) row('Sous-titres', {icon: ic('captions'), value: this.#active?.label || 'Désactivés', onClick: () => this.#openMenu('subs')});
-      row('Télécharger la vidéo', {icon: ic('download'), onClick: () => { this.#closeMenu(); this.download(); }});
+      if (local) row('Télécharger la vidéo', {icon: ic('download'), onClick: () => { this.#closeMenu(); this.download(); }});      // page de lecture : le bouton « Télécharger » sous le titre est l'unique commande ; le lecteur local de l'accueil n'en a pas
     }
     this.#menu.replaceChildren(...rows);
     this.#fitMenu();

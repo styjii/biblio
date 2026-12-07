@@ -116,13 +116,16 @@ def sidebar(active="", cat=""):
     return render("layout/sidebar", nav=nav, cats=cats, index=index_block(), storage=storage_card())
 
 
-def shell_open(active, search=None, lock=True, views="", cat=""):
+def shell_open(active, search=None, lock=True, cat="", back=None):
     """Début d'une page à barre latérale. `search` : texte d'invite de la recherche (None : pas de recherche).
     `cat` : catégorie de la barre latérale affichée (page « /browse?cat=… »).
+    `back` : adresse de repli du bouton « Retour » de l'en-tête (dossier parent, accueil…) ; None : pas de bouton (accueil, pages d'information
+    qui ont leurs propres boutons). L'en-tête reste collé en haut : le bouton est toujours accessible, le contenu défile dessous.
     À fermer avec shell_close() ; le contenu (<main>) se place entre les deux."""
     head = render("layout/app_header",
+                  back=render("layout/app_back", href=escape(back, quote=True)) if back else "",
                   search=render("layout/app_search", placeholder=escape(search, quote=True)) if search else "<div class='head-fill'></div>",
-                  views=views, theme_button=theme_button(),
+                  theme_button=theme_button(),
                   lock_button=render("layout/lock_button") if lock else "")
     return "<div class='app'>" + sidebar(active, cat) + "<div class='app-main'>" + head
 

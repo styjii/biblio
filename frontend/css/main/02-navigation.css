@@ -1,6 +1,6 @@
 /* ---------- Navigation ---------- */
 main{max-width:1180px; margin:0 auto; padding:20px 16px 56px}
-.hero + .crumb{margin-top:20px}
+.hero + .crumb{margin-top:16px}
 .crumb{display:flex; flex-wrap:wrap; align-items:center; gap:4px; font-size:14px; color:var(--muted)}
 .crumb a{display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:99px; color:var(--muted); transition:background .15s,color .15s}
 .crumb a:hover{background:var(--accent-soft); color:var(--accent)}
@@ -45,7 +45,7 @@ body:not(.show-hidden) .dot{display:none}
 .ico.folder,.ico.folder.t1{background:var(--t1s); color:var(--t1)}
 .ico.folder.t0{background:var(--t0s); color:var(--t0)} .ico.folder.t2{background:var(--t2s); color:var(--t2)}
 .ico.folder.t3{background:var(--t3s); color:var(--t3)} .ico.folder.t4{background:var(--t4s); color:var(--t4)}
-.ico.code,.ico.back{background:var(--accent-soft); color:var(--accent)}
+.ico.code{background:var(--accent-soft); color:var(--accent)}
 .ico.web{background:var(--teal-soft); color:var(--teal)}
 .ico.media,.ico.audio{background:var(--pink-soft); color:var(--pink)}
 .ico.video{background:var(--t2s); color:var(--t2)}
@@ -58,8 +58,6 @@ body:not(.show-hidden) .dot{display:none}
 .sub{font-size:12.5px; color:var(--muted); margin-top:2px}
 .go{color:var(--muted); opacity:.6; transition:transform .18s,opacity .18s,color .18s}
 .item:hover .go,.opt:hover .go{transform:translateX(3px); opacity:1; color:var(--accent)}
-.back-link{margin-top:16px; display:flex}
-@media(min-width:600px){.back-link .item{min-width:270px}}
 .empty,.msgcard{
   margin:28px auto 0; padding:36px 20px; text-align:center; color:var(--muted);
   background:var(--surface); border:1px dashed var(--border); border-radius:var(--r-lg); max-width:640px;
