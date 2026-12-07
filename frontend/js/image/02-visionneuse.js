@@ -54,6 +54,7 @@ class ImageViewer {
     if (index < 0 || index >= this.#items.length) return;
     this.#index = index;
     const item = this.#items[index];
+    window.BiblioNav?.opened(item.f);                     // la liste se replace sur cette image au retour
     this.#img.style.visibility = 'hidden';
     $('iv-error').hidden = true;
     clearTimeout(this.#spinner);
@@ -64,7 +65,7 @@ class ImageViewer {
     $('iv-name').title = item.n;
     $('iv-count').textContent = `${index + 1} / ${this.#items.length}`;
     document.title = `${item.n} — Ma bibliothèque`;
-    try { history.replaceState(null, '', `/image?f=${encodeURIComponent(item.f)}${window.FLROOT ? `&r=${encodeURIComponent(window.FLROOT)}` : ''}`); } catch { /* adresse inchangée */ }
+    try { history.replaceState(history.state, '', `/image?f=${encodeURIComponent(item.f)}${window.FLROOT ? `&r=${encodeURIComponent(window.FLROOT)}` : ''}`); } catch { /* adresse inchangée */ }
     for (const id of ['iv-prev', 'iv-nav-prev']) $(id).disabled = index === 0;
     for (const id of ['iv-next', 'iv-nav-next']) $(id).disabled = index === this.#items.length - 1;
     this.#preload(index + 1);

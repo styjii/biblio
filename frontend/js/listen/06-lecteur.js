@@ -76,6 +76,7 @@ class AudioPlayer {
     clearTimeout(this.#errorTimer);
     this.#index = index;
     const track = tracks[index];
+    window.BiblioNav?.opened(track.f);                    // la liste se replace sur cette piste au retour
     $('l-dl').href = `/raw?dl=1&f=${track.q}`;
     this.#chrome.setTrack(index);
     this.#spectrum.reseed(index);

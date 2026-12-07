@@ -24,15 +24,18 @@ const run = (opts) => {
   const history = {length: opts.length ?? 3, state: opts.state ?? null, scrollRestoration: 'auto',
     back() { calls.back++; }, replaceState(s) { this.state = s; calls.replaced.push(s); }};
   const win = {
-    scrollY: opts.scrollY ?? 0, location: {origin: 'http://h', set href(v) { calls.href = v; }, get href() { return calls.href; }},
+    scrollY: opts.scrollY ?? 0, location: {origin: 'http://h', search: '', set href(v) { calls.href = v; }, get href() { return calls.href; }},
     addEventListener: (t, f) => { (listeners.win[t] ??= []).push(f); },
     scrollTo: (x, y) => { win.scrollY = y; calls.scrolls.push(y); }, setTimeout: (f) => { f(); return 1; }, clearTimeout() {},
     requestAnimationFrame: (f) => f(),
   };
-  const document = {referrer: opts.referrer ?? '', hidden: false,
+  const store = {...(opts.session ?? {})};
+  const document = {referrer: opts.referrer ?? '', hidden: false, querySelector: () => null,
+    querySelectorAll: () => opts.items ?? [],
     addEventListener: (t, f) => { (listeners.doc[t] ??= []).push(f); }};
-  const ctx = {window: win, document, history, location: win.location, URL, Number, Math, setTimeout: win.setTimeout, clearTimeout() {},
-    requestAnimationFrame: win.requestAnimationFrame, addEventListener: win.addEventListener, scrollTo: win.scrollTo, JSON, Object};
+  const ctx = {window: win, document, history, location: win.location, URL, URLSearchParams, Number, Math, setTimeout: win.setTimeout, clearTimeout() {},
+    requestAnimationFrame: win.requestAnimationFrame, addEventListener: win.addEventListener, scrollTo: win.scrollTo, JSON, Object,
+    innerHeight: 800, sessionStorage: {getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; }}};
   Object.defineProperty(ctx, 'scrollY', {get: () => win.scrollY});
   vm.createContext(ctx); vm.runInContext(code, ctx);
   return {nav: ctx.window.BiblioNav, calls, listeners, history};
@@ -48,6 +51,15 @@ const APP = 'http://h/browse?folder=a';
 { const r = run({state: {autre: 1}}); r.nav.save({g: 'x'}); out.fusion = r.history.state; }
 { const r = run({state: {nav: {y: 700}}}); r.nav.track(); r.nav.restore(); out.restore = {scrolls: r.calls.scrolls, manual: r.history.scrollRestoration}; }
 { const r = run({state: {nav: {}}}); r.nav.restore(); out.sansPosition = r.calls.scrolls; }
+const item = (f, top) => ({dataset: {f}, offsetParent: {}, getBoundingClientRect: () => ({top, height: 100})});
+{ const r = run({state: {nav: {y: 700, open: 'a.mp4'}}, session: {'fl:last': 'b.mp4'}, items: [item('a.mp4', 100), item('b.mp4%26x', 2000), item('b.mp4', 2000)]});
+  r.nav.restore(); out.suitLeDernier = {scrolls: r.calls.scrolls, open: r.history.state.nav.open}; }
+{ const r = run({state: {nav: {y: 700, open: 'a.mp4'}}, session: {'fl:last': 'a.mp4'}, items: [item('a.mp4', 100)]});
+  r.nav.restore(); out.memeElement = r.calls.scrolls; }
+{ const r = run({state: {nav: {y: 700, open: 'a.mp4'}}, session: {'fl:last': 'zz.mp4'}, items: [item('a.mp4', 100)]});
+  r.nav.restore(); out.elementAbsent = r.calls.scrolls; }
+{ const r = run({state: {nav: {y: 700}}, session: {'fl:last': 'b.mp4'}, items: [item('b.mp4', 2000)]});
+  r.nav.restore(); out.rechargement = r.calls.scrolls; }
 { const r = run({state: {nav: {y: 700}}}); r.nav.restore(); r.listeners.win.wheel[0](); r.calls.scrolls.length = 0; r.listeners.win.load[0]();
   out.utilisateurReprendLaMain = r.calls.scrolls; }
 { const r = run({referrer: APP});
@@ -86,6 +98,14 @@ class NavJsTests(unittest.TestCase):
         self.assertIn(700, self.r["restore"]["scrolls"])
         self.assertEqual(self.r["sansPosition"], [])                                 # rien à restaurer : pas de défilement parasite
 
+    def test_retour_sur_la_liste_suit_le_dernier_element_ouvert(self):
+        suit = self.r["suitLeDernier"]
+        self.assertEqual(suit["scrolls"][0], 1650)                                   # la vidéo où la lecture s'est arrêtée, centrée dans l'écran (2000 - (800 - 100) / 2)
+        self.assertEqual(suit["open"], "")                                           # un rechargement ultérieur reprend la position, pas cet élément
+        self.assertEqual(self.r["memeElement"], [700])                               # même élément qu'au départ : position exacte d'avant
+        self.assertEqual(self.r["elementAbsent"], [700])                             # dernier élément filtré ou absent : position mémorisée
+        self.assertEqual(self.r["rechargement"], [700])                              # sans élément cliqué sur cette entrée : position mémorisée
+
     def test_ne_lutte_pas_contre_l_utilisateur(self):
         self.assertEqual(self.r["utilisateurReprendLaMain"], [])
 
@@ -123,8 +143,10 @@ class MarquageTests(unittest.TestCase):
 
     def test_filtre_et_recherche_suivent_l_entree_d_historique(self):
         text = "".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "frontend/js/browse").glob("*.js")))
-        for part in ("BiblioNav?.saved()", "BiblioNav?.save({g:", "BiblioNav.track()", "BiblioNav.restore()"):
+        for part in ("BiblioNav?.saved()", "BiblioNav?.save({g:"):
             self.assertIn(part, text)
+        self.assertNotIn("BiblioNav.restore()", text)                                  # branché une seule fois, par nav.js (toutes les listes)
+        self.assertIn("isList()", assets.NAV_JS)
 
 
 class DossierDisparuTests(unittest.TestCase):

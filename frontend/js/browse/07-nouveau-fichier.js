@@ -82,8 +82,4 @@ if ($('uploadbtn') && window.Transfers) new UploadDialog(sheet);
 if ($('newdir')) new MkdirDialog(sheet);
 if ($('newfile')) new NewFileDialog(sheet);
 
-// historique : le défilement de cette liste est mémorisé, puis remis au retour (après tri, filtre et mode d'affichage, déjà appliqués plus haut)
-if (window.BiblioNav) {
-  window.BiblioNav.track();
-  window.BiblioNav.restore();
-}
+// historique : défilement, filtre et élément ouvert de cette liste sont gérés par nav.js (liste repérée automatiquement)

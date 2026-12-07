@@ -7,7 +7,10 @@
 
    L'état d'une liste est rangé dans `history.state.nav` de SON entrée d'historique : il suit donc « précédent » / « suivant » et le
    rechargement, sans stockage global qui mélangerait deux onglets ou deux dossiers.
-   API : BiblioNav.back(repli), .saved(), .save({…}), .track(), .restore(). */
+   Retour sur une liste : la position exacte (défilement, filtre, recherche) est remise, et si la lecture a avancé entre-temps (vidéo ou piste suivante,
+   image suivante), la liste se place au niveau de la DERNIÈRE page ouverte plutôt qu'à celle qui a été cliquée. Tout est ici : les listes (navigation,
+   catégories, accueil, corbeille) sont repérées et branchées automatiquement ; les pages de lecture n'ont qu'à dire quel élément est ouvert (`opened`).
+   API : BiblioNav.back(repli), .saved(), .save({…}), .track(), .restore(), .opened(chemin). */
 (() => {
   const own = () => (history.state && typeof history.state === 'object' ? history.state : {});
   const saved = () => own().nav ?? {};
@@ -46,18 +49,61 @@
 
   /** Remet le défilement mémorisé. Les images paresseuses et le tri peuvent changer la hauteur de la page : on réessaie un court instant,
       sauf si l'utilisateur a déjà repris la main (molette, toucher, clavier). */
-  const restore = () => {
-    const target = Number(saved().y) || 0;
-    if (target <= 0) return;
+  const restore = (targetOf = () => Number(saved().y) || 0, force = '') => {
+    if (targetOf() <= 0 && !force) return;
     let handled = false;
     const stop = () => { handled = true; };
     for (const type of ['wheel', 'touchstart', 'keydown', 'mousedown']) addEventListener(type, stop, {once: true, passive: true});
-    const apply = () => { if (!handled && Math.abs(scrollY - target) > 2) scrollTo(0, target); };
+    const apply = () => { const target = targetOf(); if (!handled && Math.abs(scrollY - target) > 2) scrollTo(0, target); };
     apply();
     requestAnimationFrame(apply);
     addEventListener('load', apply, {once: true});
     [150, 400, 900].forEach((delay) => setTimeout(apply, delay));
   };
 
-  window.BiblioNav = {back, saved, save, track, restore};
+  /* ----- dernier élément ouvert (onglet courant) : la liste s'y replace au retour, même si le lecteur a enchaîné d'autres éléments ----- */
+  const LAST = 'fl:last';
+  const norm = (value) => { const raw = String(value ?? '').split('&')[0]; try { return decodeURIComponent(raw); } catch { return raw; } };
+  const opened = (rel) => { try { sessionStorage.setItem(LAST, norm(rel)); } catch { /* pas de mémoire d'onglet */ } };
+  const lastOpened = () => { try { return sessionStorage.getItem(LAST) ?? ''; } catch { return ''; } };
+  const isList = () => !!document.querySelector('#listing, main.home, #trash');
+  const itemOf = (rel) => [...document.querySelectorAll('#listing [data-f]')].find((el) => norm(el.dataset.f) === rel);
+
+  /** Défilement à rejoindre : l'élément le plus récemment ouvert s'il diffère de celui qui a été cliqué (centré), sinon la position mémorisée. */
+  const wanted = (follow) => {
+    const y = Number(saved().y) || 0;
+    const el = follow && itemOf(follow);
+    if (!el || !el.offsetParent) return y;                // élément filtré, caché ou absent : position mémorisée
+    const box = el.getBoundingClientRect();
+    return Math.max(0, Math.round(scrollY + box.top - (innerHeight - box.height) / 2));
+  };
+
+  const listen = () => {
+    // clic sur un élément de la liste : on retient lequel (état de CETTE entrée d'historique) avant de partir
+    document.addEventListener('click', (event) => {
+      const card = event.target.closest?.('#listing [data-f]');
+      if (!card || event.target.closest('.more')) return;
+      save({open: norm(card.dataset.f), y: Math.round(scrollY)});
+      opened(card.dataset.f);
+    }, true);
+  };
+
+  const originalRestore = restore;
+  const restoreList = () => {
+    const open = saved().open ?? '';
+    const last = lastOpened();
+    const follow = open && last && last !== open ? last : '';
+    if (open) save({open: ''});                           // un simple rechargement, plus tard, reprend la position et non cet élément
+    originalRestore(() => wanted(follow), follow);
+  };
+
+  // pages de lecture / d'édition : l'élément ouvert est retenu (les lecteurs le mettent à jour à chaque changement sur place)
+  const start = () => {
+    if (isList()) { track(); listen(); restoreList(); return; }
+    const rel = new URLSearchParams(location.search).get('f');
+    if (rel) opened(rel);
+  };
+  setTimeout(start, 0);                                   // après les scripts de la page (filtre, tri, mode d'affichage)
+
+  window.BiblioNav = {back, saved, save, track, restore: restoreList, opened};
 })();

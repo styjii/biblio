@@ -243,6 +243,7 @@ class VideoPlayer {
     }
     document.querySelector('.next h2').innerHTML = page.querySelector('.next h2')?.innerHTML ?? '';      // « Dans ce dossier » et la position (3 / 12)
     document.title = page.title;
+    window.BiblioNav?.opened(items[index].f);              // la liste se replace sur cette vidéo au retour
     const current = page.querySelector('.list .row.cur')?.dataset.f;
     document.querySelectorAll('.list .row').forEach((row) => row.classList.toggle('cur', row.dataset.f === current));
     const list = this.#listMode();
