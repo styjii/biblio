@@ -24,7 +24,7 @@ const run = (opts) => {
   const history = {length: opts.length ?? 3, state: opts.state ?? null, scrollRestoration: 'auto',
     back() { calls.back++; }, replaceState(s) { this.state = s; calls.replaced.push(s); }};
   const win = {
-    scrollY: opts.scrollY ?? 0, location: {origin: 'http://h', search: '', set href(v) { calls.href = v; }, get href() { return calls.href; }},
+    scrollY: opts.scrollY ?? 0, location: {origin: 'http://h', search: '', href: 'http://h/browse', pathname: '/browse', set href(v) { calls.href = v; }, get href() { return calls.href; }},
     addEventListener: (t, f) => { (listeners.win[t] ??= []).push(f); },
     scrollTo: (x, y) => { win.scrollY = y; calls.scrolls.push(y); }, setTimeout: (f) => { f(); return 1; }, clearTimeout() {},
     requestAnimationFrame: (f) => f(),
@@ -35,10 +35,10 @@ const run = (opts) => {
     addEventListener: (t, f) => { (listeners.doc[t] ??= []).push(f); }};
   const ctx = {window: win, document, history, location: win.location, URL, URLSearchParams, Number, Math, setTimeout: win.setTimeout, clearTimeout() {},
     requestAnimationFrame: win.requestAnimationFrame, addEventListener: win.addEventListener, scrollTo: win.scrollTo, JSON, Object,
-    innerHeight: 800, sessionStorage: {getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; }}};
+    innerHeight: 800, sessionStorage: {getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; }}};
   Object.defineProperty(ctx, 'scrollY', {get: () => win.scrollY});
   vm.createContext(ctx); vm.runInContext(code, ctx);
-  return {nav: ctx.window.BiblioNav, calls, listeners, history};
+  return {nav: ctx.window.BiblioNav, calls, listeners, history, session: store};
 };
 const out = {};
 const APP = 'http://h/browse?folder=a';
@@ -60,6 +60,10 @@ const item = (f, top) => ({dataset: {f}, offsetParent: {}, getBoundingClientRect
   r.nav.restore(); out.elementAbsent = r.calls.scrolls; }
 { const r = run({state: {nav: {y: 700}}, session: {'fl:last': 'b.mp4'}, items: [item('b.mp4', 2000)]});
   r.nav.restore(); out.rechargement = r.calls.scrolls; }
+{ const r = run({state: {}, session: {'fl:last': 'b.mp4', 'fl:reveal': '1'}, items: [item('b.mp4', 2000)]});
+  r.nav.restore(); out.ouvrirLeDossier = {scrolls: r.calls.scrolls, flag: r.session['fl:reveal'] ?? null}; }
+{ const r = run({state: {}, session: {'fl:last': 'b.mp4'}, items: [item('b.mp4', 2000)]});
+  r.nav.restore(); out.lienSimple = r.calls.scrolls; }
 { const r = run({state: {nav: {y: 700}}}); r.nav.restore(); r.listeners.win.wheel[0](); r.calls.scrolls.length = 0; r.listeners.win.load[0]();
   out.utilisateurReprendLaMain = r.calls.scrolls; }
 { const r = run({referrer: APP});
@@ -105,6 +109,9 @@ class NavJsTests(unittest.TestCase):
         self.assertEqual(self.r["memeElement"], [700])                               # même élément qu'au départ : position exacte d'avant
         self.assertEqual(self.r["elementAbsent"], [700])                             # dernier élément filtré ou absent : position mémorisée
         self.assertEqual(self.r["rechargement"], [700])                              # sans élément cliqué sur cette entrée : position mémorisée
+        self.assertEqual(self.r["ouvrirLeDossier"]["scrolls"][0], 1650)              # « Ouvrir le dossier » : la liste s'ouvre sur l'élément en cours
+        self.assertIsNone(self.r["ouvrirLeDossier"]["flag"])                         # le drapeau ne sert qu'une fois
+        self.assertEqual(self.r["lienSimple"], [])                                   # simple lien vers la liste : début de liste, comme avant
 
     def test_ne_lutte_pas_contre_l_utilisateur(self):
         self.assertEqual(self.r["utilisateurReprendLaMain"], [])

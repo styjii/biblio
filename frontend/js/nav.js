@@ -13,9 +13,26 @@
    API : BiblioNav.back(repli), .saved(), .save({…}), .track(), .restore(), .opened(chemin). */
 (() => {
   const own = () => (history.state && typeof history.state === 'object' ? history.state : {});
-  const saved = () => own().nav ?? {};
+  /** Type de la navigation qui a amené cette page : « back_forward » (Retour), « reload », « navigate » (lien)… */
+  const navType = () => { try { return performance.getEntriesByType('navigation')[0]?.type ?? ''; } catch { return ''; } };
+
+  /** Double de l'état de la liste dans la mémoire de l'onglet : si le navigateur perd l'état de l'entrée d'historique (retour depuis une autre
+      page, entrée recréée), le Retour et le rechargement retrouvent quand même la position. Jamais utilisé pour un simple lien vers la liste. */
+  const mirrorKey = () => { const url = new URL(location.href); url.searchParams.delete('r'); return `fl:pos:${url.pathname}${url.search}`; };
+  const mirror = {
+    read() { try { return JSON.parse(sessionStorage.getItem(mirrorKey())) ?? {}; } catch { return {}; } },
+    write(state) { try { sessionStorage.setItem(mirrorKey(), JSON.stringify(state)); } catch { /* pas de mémoire d'onglet */ } },
+  };
+
+  const saved = () => {
+    const state = own().nav;
+    if (state && Object.keys(state).length) return state;
+    return ['back_forward', 'reload'].includes(navType()) ? mirror.read() : {};
+  };
   const save = (patch) => {
-    try { history.replaceState({...own(), nav: {...saved(), ...patch}}, ''); } catch { /* état non mémorisé (page isolée, quota…) */ }
+    const next = {...saved(), ...patch};
+    mirror.write(next);
+    try { history.replaceState({...own(), nav: next}, ''); } catch { /* état non mémorisé (page isolée, quota…) */ }
   };
 
   /** Vrai si la page d'où l'on vient est une page de l'application : le retour du navigateur y ramène. */
@@ -23,9 +40,13 @@
     try { return !!document.referrer && new URL(document.referrer).origin === location.origin; } catch { return false; }
   };
 
+  /** Drapeau d'onglet : la prochaine liste affichée (lien vers un dossier depuis une page de lecture) se place sur le dernier élément ouvert. */
+  const revealNext = () => { try { sessionStorage.setItem('fl:reveal', '1'); } catch { /* pas de mémoire d'onglet */ } };
+  const takeReveal = () => { try { const on = sessionStorage.getItem('fl:reveal') === '1'; sessionStorage.removeItem('fl:reveal'); return on; } catch { return false; } };
+
   const back = (fallback) => {
     if (fromApp() && history.length > 1) history.back();
-    else if (fallback) location.href = fallback;
+    else if (fallback) { revealNext(); location.href = fallback; }       // repli : la liste s'ouvre sur le dernier élément ouvert
   };
 
   // tout élément marqué data-back est un « Retour » : historique d'abord, son propre lien (dossier parent) en repli
@@ -90,9 +111,12 @@
 
   const originalRestore = restore;
   const restoreList = () => {
-    const open = saved().open ?? '';
+    const state = saved();
+    const open = state.open ?? '';
     const last = lastOpened();
-    const follow = open && last && last !== open ? last : '';
+    let follow = open && last && last !== open ? last : '';
+    // entrée de liste sans position mémorisée : arrivée par « Ouvrir le dossier » (ou Retour dont l'état est perdu) -> on se place sur le dernier élément ouvert
+    if (!follow && !(Number(state.y) > 0) && !open && last && (takeReveal() || navType() === 'back_forward')) follow = last;
     if (open) save({open: ''});                           // un simple rechargement, plus tard, reprend la position et non cet élément
     originalRestore(() => wanted(follow), follow);
   };
@@ -102,6 +126,11 @@
     if (isList()) { track(); listen(); restoreList(); return; }
     const rel = new URLSearchParams(location.search).get('f');
     if (rel) opened(rel);
+    // lien vers un dossier depuis une page de lecture (« Ouvrir le dossier », fil d'Ariane) : la liste s'ouvrira sur l'élément en cours
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest?.('a[href]');
+      if (link && link.origin === location.origin && link.pathname === '/browse' && !link.hasAttribute('data-back')) revealNext();
+    }, true);
   };
   setTimeout(start, 0);                                   // après les scripts de la page (filtre, tri, mode d'affichage)
 
