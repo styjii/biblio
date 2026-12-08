@@ -5,14 +5,14 @@ const tick = (ms) => new Promise(r => setTimeout(r, ms || 5));
 
 function makeEngine(respond, opts) {
   opts = opts || {};
-  const calls = {uploads: [], tickets: 0};
+  const calls = {uploads: [], tickets: 0, checks: []};
   class XHR {
     constructor() { this.upload = {}; this.h = {}; }
     open(m, u) { this.url = u; }
     setRequestHeader(k, v) { this.h[k] = v; }
     send(body) {
       this.body = body;
-      calls.uploads.push({url: this.url, ticket: this.h['X-Upload-Ticket']});
+      calls.uploads.push({url: this.url, ticket: this.h['X-Upload-Ticket'], sha: this.h['X-Upload-Sha256'], checksBefore: calls.checks.length});
       if (opts.hang) { this.hung = true; return; }
       setTimeout(() => {
         const r = respond(this.url, this.h, calls.uploads.length);
@@ -25,8 +25,17 @@ function makeEngine(respond, opts) {
     abort() { setTimeout(() => this.onabort && this.onabort(), 1); }
   }
   const views = [];
-  const ctx = {XMLHttpRequest: XHR, setTimeout, clearTimeout, Promise, encodeURIComponent, Date, JSON, Object, Math,
-    fetch: () => { calls.tickets++; return Promise.resolve({status: 200, json: () => Promise.resolve(opts.auth ? opts.auth(calls.tickets) : {ok: true, ticket: `t${calls.tickets}`, ttl: 900})}); }};
+  const ctx = {XMLHttpRequest: XHR, crypto: opts.crypto, setTimeout, clearTimeout, Promise, encodeURIComponent, Date, JSON, Object, Math,
+    fetch: (url, init) => {
+      if (String(url).startsWith('/upload-check')) {               // contrôle préalable : par défaut, tout est accepté
+        const files = JSON.parse(init.body).files;
+        calls.checks.push({url, files, ticket: init.headers['X-Upload-Ticket']});
+        const answer = opts.check ? opts.check(url, files, calls.checks.length) : {status: 200, json: {ok: true, results: files.map((_, i) => ({i, ok: true}))}};
+        if (answer.error) return Promise.reject(new Error('réseau'));
+        return Promise.resolve({status: answer.status || 200, json: () => Promise.resolve(answer.json)});
+      }
+      calls.tickets++; return Promise.resolve({status: 200, json: () => Promise.resolve(opts.auth ? opts.auth(calls.tickets) : {ok: true, ticket: `t${calls.tickets}`, ttl: 900})});
+    }};
   vm.createContext(ctx);
   vm.runInContext(`${code}\nthis.TransferEngine = TransferEngine;`, ctx);
   const engine = new ctx.TransferEngine(v => views.push(v));
@@ -88,5 +97,53 @@ const out = {};
   e = makeEngine(() => ({}), {hang: true});
   e.engine.add(files(1000), names(1000), '', false, 0); await tick(5); v = e.engine.view();
   out.longue = {count: v.count, rows: v.rows.length, more: v.more, waiting: v.waiting, firstRowRunning: v.rows[0].st};
+
+  // 11) contrôle préalable : les fichiers refusés ne sont JAMAIS envoyés, et le contrôle précède le premier envoi
+  e = makeEngine(() => ({}), {check: (u, f) => ({json: {ok: true, results: [{i: 0, ok: true}, {i: 1, ok: false, status: 409, error: 'Déjà présent'},
+    {i: 2, ok: false, status: 507, error: 'Espace disque insuffisant'}, {i: 3, ok: true}]}})});
+  e.engine.add(files(4), names(4), 'd', false, 0); await waitDone(e); v = e.engine.view();
+  out.precheck = {ok: v.ok, skipped: v.skipped, failed: v.failed, uploads: e.calls.uploads.map(u => u.url), checks: e.calls.checks.length,
+    checksBeforeFirstUpload: e.calls.uploads[0].checksBefore, msgs: v.rows.map(r => r.msg), checkUrl: e.calls.checks[0].url};
+
+  // 12) fichier source supprimé / illisible : refusé avant tout envoi, jamais proposé au serveur
+  const gone = {size: 10, slice: () => ({arrayBuffer: () => Promise.reject(Object.assign(new Error('x'), {name: 'NotFoundError'}))})};
+  const fine = {size: 10, slice: () => ({arrayBuffer: () => Promise.resolve(new ArrayBuffer(1))})};
+  e = makeEngine(() => ({}));
+  e.engine.add([gone, fine], ['perdu.bin', 'bon.bin'], '', false, 0); await waitDone(e); v = e.engine.view();
+  out.source = {ok: v.ok, failed: v.failed, uploads: e.calls.uploads.length, sent: e.calls.checks.map(c => c.files.map(f => f.n)), msg: v.rows[0].msg};
+
+  // 13) fichier modifié entre la sélection et l'envoi
+  e = makeEngine(() => ({}));
+  const changed = {size: 10, lastModified: 1, slice: () => ({arrayBuffer: () => Promise.resolve(new ArrayBuffer(1))})};
+  e.engine.add([changed], ['m.bin'], '', false, 0); changed.size = 11; await waitDone(e); v = e.engine.view();
+  out.modifie = {failed: v.failed, uploads: e.calls.uploads.length, msg: v.rows[0].msg};
+
+  // 14) le contrôle préalable est injoignable : rien n'est envoyé (pas d'envoi « dans le doute »)
+  e = makeEngine(() => ({}), {check: () => ({error: true})});
+  e.engine.add(files(3), names(3), '', false, 0); await waitDone(e); v = e.engine.view();
+  out.controleReseau = {uploads: e.calls.uploads.length, failed: v.failed, skipped: v.skipped, note: v.note};
+  e = makeEngine(() => ({}), {check: () => ({status: 500, json: {ok: false, error: 'Erreur interne'}})});
+  e.engine.add(files(2), names(2), '', false, 0); await waitDone(e); v = e.engine.view();
+  out.controleErreur = {uploads: e.calls.uploads.length, failed: v.failed, msg: v.rows[0].msg};
+  e = makeEngine(() => ({}), {check: () => ({status: 403, json: {ok: false, code: 'locked', error: 'Accès verrouillé'}})});
+  e.engine.add(files(2), names(2), '', false, 0); await waitDone(e); v = e.engine.view();
+  out.controleVerrou = {uploads: e.calls.uploads.length, note: v.note, failed: v.failed, skipped: v.skipped};
+
+  // 15) un jeton expiré pendant le contrôle est renouvelé, le contrôle est refait
+  e = makeEngine(() => ({}), {check: (u, f, n) => n === 1 ? {status: 403, json: {ok: false, code: 'ticket'}} : {json: {ok: true, results: f.map((_, i) => ({i, ok: true}))}}});
+  e.engine.add(files(1), names(1), '', false, 0); await waitDone(e); v = e.engine.view();
+  out.controleJeton = {ok: v.ok, checks: e.calls.checks.length, tickets: e.calls.tickets, checkTokens: e.calls.checks.map(c => c.ticket)};
+
+  // 16) somme de contrôle SHA-256 transmise quand le navigateur sait la calculer
+  const bytes = Buffer.from('bonjour');
+  const withData = {size: bytes.length, arrayBuffer: () => Promise.resolve(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length))};
+  e = makeEngine(() => ({}), {crypto: require('crypto').webcrypto});
+  e.engine.add([withData], ['h.txt'], '', false, 0); await waitDone(e);
+  out.sha = {sent: e.calls.uploads[0].sha, expected: require('crypto').createHash('sha256').update(bytes).digest('hex')};
+
+  // 17) fichiers ajoutés pendant l'envoi : eux aussi sont contrôlés avant d'être envoyés
+  e = makeEngine(() => ({}));
+  e.engine.add(files(2), names(2), 'a', false, 0); e.engine.add(files(2), names(2), 'b', false, 0); await waitDone(e); v = e.engine.view();
+  out.ajouts = {ok: v.ok, checks: e.calls.checks.map(c => c.url), uploads: e.calls.uploads.length};
   console.log(JSON.stringify(out));
 })();

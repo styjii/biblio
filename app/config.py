@@ -58,6 +58,8 @@ PDFJS_DIR = None     # dossier contenant legacy/web/viewer.html (pdf.js), s'il e
 TRASH = True         # BIBLIO_TRASH (.env) : « 1 » (défaut) = la suppression déplace vers la corbeille ; « 0 » = suppression définitive
 TRASH_DAYS = 0       # BIBLIO_TRASH_DAYS (.env) : jours de conservation avant vidage automatique (0 = jamais)
 TRASH_DIR = ".corbeille"   # dossier caché, à la racine de chaque dossier d'entrée, qui contient la corbeille de ce dossier
+UPLOAD_ALLOWED = ""      # BIBLIO_UPLOAD_ALLOWED (.env) : types acceptés (catégories ou extensions) ; vide = tous, sauf ceux refusés
+UPLOAD_BLOCKED = None    # BIBLIO_UPLOAD_BLOCKED (.env) : types refusés ; None = liste par défaut (voir app/uploads.py), « none » = aucun
 DISKS = []           # BIBLIO_DISKS=chemin=Nom;chemin=Nom (au moins un chemin, ou un dossier passé en argument)
 
 # =====================================================================================================
@@ -67,7 +69,11 @@ MAX_TEXT = 2 * 1024 * 1024        # lecture / édition
 MAX_SAVE = 5 * 1024 * 1024        # enregistrement
 MAX_UPLOAD = 4096 * 1024 * 1024   # taille max d'un fichier envoyé (BIBLIO_MAX_UPLOAD_MB, 0 = illimité)
 UPLOAD_CHUNK = 1024 * 1024
-UPLOAD_MIN_FREE = 64 * 1024 * 1024    # espace disque à toujours laisser libre
+UPLOAD_MIN_FREE = 64 * 1024 * 1024    # espace disque à toujours laisser libre (marge minimale)
+UPLOAD_FREE_RATIO = 0.02              # marge de sécurité proportionnelle à la taille du fichier (la plus grande des deux est retenue)
+UPLOAD_IDLE_TIMEOUT = 120             # secondes sans recevoir un octet : l'envoi est abandonné et son temporaire supprimé
+UPLOAD_CHECK_MAX_BODY = 1024 * 1024   # corps maximal d'un contrôle préalable (/upload-check)
+UPLOAD_CHECK_MAX_FILES = 1000         # fichiers contrôlés par requête
 DRAIN_MAX = 512 * 1024 * 1024         # corps d'une requête refusée que l'on accepte de lire et jeter
 
 # Sécurité : essais de mot de passe, durée de validité des jetons d'envoi, cookies
@@ -392,6 +398,7 @@ def parse_flag(raw, default, name="option"):
 def load(root, port, readonly=False, env_file=None, pdfjs=None):
     """Renseigne toute la configuration : dossier courant (ou None), port, .env, chemins, mots de passe, jeton, limites, pdf.js."""
     global ROOT, ROOT_ID, PORT, READONLY, TOKEN, PASSWORD, DASH_PASSWORD, ENV_PATH, PDFJS_DIR, DISKS, MAX_UPLOAD, TRASH, TRASH_DAYS, FFMPEG, FFPROBE
+    global UPLOAD_ALLOWED, UPLOAD_BLOCKED
     PORT = port
     READONLY = bool(readonly)
     ENV_PATH = Path(env_file or os.environ.get("BIBLIO_ENV") or HERE / ".env").expanduser().resolve()
@@ -406,6 +413,8 @@ def load(root, port, readonly=False, env_file=None, pdfjs=None):
         MAX_UPLOAD = max(0, int(env.get("BIBLIO_MAX_UPLOAD_MB") or 4096)) * 1024 * 1024
     except ValueError:
         print("Attention : BIBLIO_MAX_UPLOAD_MB invalide, valeur par défaut (4096 Mo) utilisée.")
+    UPLOAD_ALLOWED = env.get("BIBLIO_UPLOAD_ALLOWED").strip()
+    UPLOAD_BLOCKED = env.get("BIBLIO_UPLOAD_BLOCKED").strip() or None
     TRASH = parse_flag(env.get("BIBLIO_TRASH"), True, "BIBLIO_TRASH")
     try:
         TRASH_DAYS = max(0, int(env.get("BIBLIO_TRASH_DAYS") or 0))

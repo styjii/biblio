@@ -16,7 +16,7 @@ from app.config import EnvFile, parse_disks, parse_flag  # noqa: E402
 
 # clés lues dans le .env (EnvFile.get) ; les autres (PORT, DOCS, ENV, PDFJS) ne viennent que de l'environnement
 FILE_KEYS = {"BIBLIO_DISKS", "BIBLIO_TOKEN", "BIBLIO_PASSWORD", "BIBLIO_DASHBOARD_PASSWORD", "BIBLIO_TRASH", "BIBLIO_TRASH_DAYS",
-             "BIBLIO_MAX_UPLOAD_MB", "BIBLIO_FFMPEG", "BIBLIO_FFPROBE"}
+             "BIBLIO_MAX_UPLOAD_MB", "BIBLIO_UPLOAD_ALLOWED", "BIBLIO_UPLOAD_BLOCKED", "BIBLIO_FFMPEG", "BIBLIO_FFPROBE"}
 ENV_ONLY = {"BIBLIO_PORT", "BIBLIO_DOCS", "BIBLIO_ENV", "BIBLIO_PDFJS"}
 EXAMPLE = ROOT / ".env.example"
 

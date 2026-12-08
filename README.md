@@ -42,6 +42,7 @@ s'adapte au téléphone comme à l'ordinateur.
 - [Utilisation](#utilisation)
 - [Configuration](#configuration)
 - [Sécurité](#sécurité)
+- [Envoi de fichiers : vérifications](#envoi-de-fichiers--vérifications)
 - [Guide des fonctionnalités](#guide-des-fonctionnalités)
 - [Architecture](#architecture)
 - [Développement](#développement)
@@ -230,6 +231,8 @@ fichier.
 | `BIBLIO_TRASH` | Corbeille : `1` (défaut) = « supprimer » déplace l'élément dans la corbeille, restaurable ; `0` = suppression définitive immédiate | `1` |
 | `BIBLIO_TRASH_DAYS` | Jours de conservation avant vidage automatique de la corbeille (`0` = jamais) | `0` |
 | `BIBLIO_MAX_UPLOAD_MB` | Taille maximale d'un fichier envoyé, en Mo (`0` = illimitée) | `4096` |
+| `BIBLIO_UPLOAD_ALLOWED` | Types de fichiers acceptés à l'envoi : catégories (`image`, `video`, `audio`, `document`, `text`, `code`, `web`, `archive`), extensions avec leur point (`.pdf`) et `sans-extension`, séparées par des virgules. Vide : tous les types sont acceptés (sauf ceux de `BIBLIO_UPLOAD_BLOCKED`) | vide |
+| `BIBLIO_UPLOAD_BLOCKED` | Types refusés à l'envoi (mêmes valeurs). Remplace la liste par défaut ; `none` = aucun type refusé | `.exe .com .scr .pif .bat .cmd .msi .msp .vbs .vbe .wsf .wsh .hta .cpl .lnk .reg .ps1` |
 | `BIBLIO_DASHBOARD_PASSWORD` | Mot de passe du tableau de bord. Absent : `BIBLIO_PASSWORD` est utilisé ; sans aucun des deux, le tableau de bord est désactivé | `BIBLIO_PASSWORD` |
 | `BIBLIO_DISKS` | Dossiers d'entrée, `chemin=Nom` séparés par des points-virgules : autant que voulu, **au moins un** (ou un dossier passé en argument), chacun avec un nom explicite. Page d'accueil et tableau de bord | aucun |
 | `BIBLIO_DOCS` | Dossier courant quand aucun n'est passé en argument | aucun |
@@ -262,7 +265,8 @@ Biblio est conçu pour un réseau local de confiance. Voici ce qu'il met en plac
 - **Requêtes d'écriture** : réservées aux requêtes `POST` portant l'en-tête `X-Requested-With: biblio` et le cookie
   d'accès.
 - **Envoi** : un jeton d'envoi à durée limitée (15 minutes, renouvelé pendant l'envoi) est délivré après
-  déverrouillage ; l'envoi écrit en flux et laisse toujours 64 Mo d'espace disque libre.
+  déverrouillage. **Tout est vérifié avant le transfert, côté serveur** (voir « Envoi de fichiers : vérifications » plus bas)
+  et l'envoi n'est publié qu'une fois le fichier entièrement reçu : jamais de fichier partiel.
 - **Chemins** : tout chemin est résolu sous le dossier servi ; les `..` et chemins absolus sont refusés. Le fichier
   `.env` n'est jamais lisible, modifiable ni inclus dans un ZIP, et le dossier qui contient le programme ou le `.env`
   ne peut être ni supprimé ni déplacé.
@@ -278,6 +282,26 @@ Recommandations :
 - Protégez le `.env` : `chmod 600 .env` (Biblio avertit au démarrage si le fichier est lisible par d'autres).
 - Ne versionnez jamais le `.env` (le `.gitignore` fourni l'exclut).
 - Choisissez des mots de passe longs et différents pour le cadenas et le tableau de bord.
+
+## Envoi de fichiers : vérifications
+
+Avant qu'un seul octet ne parte, le navigateur demande au serveur un **contrôle préalable** du lot entier (`POST /upload-check`).
+Le serveur refait ensuite les mêmes contrôles à chaque `POST /upload`, avant de lire le corps de la requête : un client modifié
+ou un dossier qui a changé entre-temps ne contourne rien. Un fichier qui échoue à l'une des vérifications n'est pas envoyé et
+l'interface affiche la raison précise.
+
+| Vérification | Ce qui est contrôlé |
+|---|---|
+| Fichier | Source lisible et inchangée depuis sa sélection (côté navigateur) ; doublon dans la destination, dans le lot et envoi déjà en cours vers le même fichier ; un fichier existant n'est remplacé que si « Remplacer » est coché, et jamais s'il est protégé en écriture ou si ce n'est pas un fichier ordinaire |
+| Stockage | Taille maximale (`BIBLIO_MAX_UPLOAD_MB`) ; espace libre ≥ taille du fichier + marge de sécurité (la plus grande de 64 Mo et 2 % de la taille), en comptant les envois en cours et les fichiers précédents du lot |
+| Accessibilité | Dossier de destination existant et réellement inscriptible (essai de création, pas seulement les drapeaux du système) ; intégrité : taille reçue = taille annoncée, et SHA-256 vérifié avant publication quand le navigateur peut le calculer (fichiers jusqu'à 32 Mo, contexte sécurisé HTTPS ou `localhost`) |
+| Sécurité | Types de fichiers autorisés (`BIBLIO_UPLOAD_ALLOWED` / `BIBLIO_UPLOAD_BLOCKED`, dernière extension seule prise en compte) ; noms refusés : chemin absolu, `..`, caractères de contrôle, `.fl-tmp`, dossier de la corbeille et, sous Windows, caractères interdits, noms réservés (`CON`, `NUL`…) et flux alternatifs (`fichier:flux`) |
+| Concurrence | Un seul envoi à la fois vers un même fichier ; l'espace disque de chaque envoi en cours est réservé, donc deux gros envois simultanés ne se disputent pas le même espace libre |
+
+L'écriture se fait dans un fichier temporaire voisin (`.up-….fl-tmp`), vérifié puis publié d'un coup. En cas d'échec ou de
+coupure, le temporaire est supprimé, les dossiers créés pour l'occasion sont retirés et le fichier d'origine reste intact. Après
+un arrêt brutal du serveur, les temporaires restés sur le disque sont supprimés au démarrage suivant. Un envoi qui ne reçoit plus
+un seul octet pendant 2 minutes est abandonné.
 
 ## Guide des fonctionnalités
 
@@ -554,7 +578,7 @@ flowchart LR
 | `/thumb`, `/meta`, `/cover`, `/sub` | Miniatures, métadonnées, pochettes, sous-titres |
 | `/progress` | Position de lecture (GET et POST) |
 | `/save`, `/delete`, `/rename`, `/mkdir` | Écriture (POST) |
-| `/upload-auth`, `/upload` | Jeton d'envoi, envoi en flux (POST) |
+| `/upload-auth`, `/upload-check`, `/upload` | Jeton d'envoi, contrôle préalable d'un lot, envoi en flux (POST) |
 | `/unlock`, `/lock`, `/lock-state` | Cadenas |
 | `/dashboard`, `/dashboard/data`, `/dashboard/history`, `/dashboard/block`, `/dashboard/unblock` | Tableau de bord |
 
@@ -570,6 +594,7 @@ flowchart LR
 | `devices.py` | appareils connectés, blocage par IP, historique d'activité |
 | `playback.py` | dernière position de lecture de chaque appareil |
 | `media.py`, `sysinfo.py` | miniatures, durées, tags, sous-titres (ffmpeg) ; mémoire (Linux, Windows, macOS, BSD) et disques |
+| `uploads.py` | prévalidation des envois (nom, type, taille, doublons, droits, espace, concurrence), temporaires |
 | `filesystem.py`, `filetypes.py`, `utils.py`, `envfile.py`, `icons.py` | accès disque, types de fichiers, utilitaires, `.env`, icônes SVG |
 | `templating.py`, `assets.py` | moteur de gabarits ; chargement des CSS/JS/HTML de `frontend/` |
 

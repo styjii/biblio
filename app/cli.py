@@ -12,6 +12,7 @@ from app.catalog import index
 from app.devices import monitor
 from app.handler import FileHandler
 from app.playback import playback
+from app import uploads
 from app.utils import fmt_size, lan_ips
 
 
@@ -73,6 +74,11 @@ class Application:
         elif config.PASSWORD:
             print("Suppression et envoi de fichiers : activés (mot de passe du .env).")
             print("Taille maximale par fichier envoyé : " + (fmt_size(config.MAX_UPLOAD) if config.MAX_UPLOAD else "illimitée") + ".")
+            rules = uploads.describe_policy()
+            if rules:
+                print("Envoi de fichiers — " + rules + ".")
+            for warning in uploads.policy_warnings():
+                print(warning)
         else:
             print("Suppression et envoi de fichiers : désactivés (définis BIBLIO_PASSWORD dans le .env).")
         if config.DASH_PASSWORD:
@@ -115,6 +121,9 @@ class Application:
         index.start()                    # charge l'index JSON des fichiers ; le crée (en arrière-plan) seulement s'il n'existe pas encore
         signal.signal(signal.SIGTERM, self._on_sigterm)
         self.print_status()
+        leftovers = uploads.sweep_orphans()      # temporaires d'un envoi interrompu par un arrêt brutal
+        if leftovers:
+            print(f"Nettoyage : {leftovers} fichier(s) temporaire(s) d'envois interrompus supprimé(s).")
         self.server = ThreadingHTTPServer(("0.0.0.0", config.PORT), FileHandler)
         self.print_links()
         try:

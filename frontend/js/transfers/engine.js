@@ -6,6 +6,8 @@ class TransferEngine {
   static MAX_ROWS = 200;                        // lignes envoyées aux pages (les longues files sont résumées)
   static PROGRESS_DELAY = 150;                  // ms entre deux envois de progression
   static TICKET_MARGIN = 45_000;                // un jeton est renouvelé 45 s avant son expiration
+  static CHECK_BATCH = 400;                     // fichiers par contrôle préalable (le serveur en accepte davantage)
+  static HASH_MAX = 32 * 1024 * 1024;           // au-delà, pas de somme de contrôle SHA-256 (le fichier serait lu en entier en mémoire)
 
   /** Taille lisible : 1536 -> « 1.5 Ko ». */
   static fmtB(bytes) {
@@ -16,7 +18,7 @@ class TransferEngine {
   }
 
   #emit;
-  #items = [];                                  // {id, rel, dest, over, max, size, st: wait|run|ok|skip|bad, loaded, msg}
+  #items = [];                                  // {id, rel, dest, over, max, size, mtime, chk, st: wait|run|ok|skip|bad, loaded, msg}
   #files = new Map();                           // id -> File (libéré dès que l'élément est traité)
   #nextId = 1;
   #series = 0;                                  // numéro de la série d'envois en cours
@@ -29,6 +31,7 @@ class TransferEngine {
   #ticket = null;
   #ticketAt = 0;
   #ticketTtl = 0;
+  #dirty = false;                               // des fichiers attendent encore leur contrôle préalable
 
   constructor(emit) {
     this.#emit = emit;
@@ -40,9 +43,10 @@ class TransferEngine {
     list.forEach((file, i) => {
       const id = this.#nextId++;
       this.#items.push({id, rel: rels[i], dest: dest || '', over: !!over, max: max || 0, root: root || '', size: file.size,
-                        st: 'wait', loaded: 0, msg: ''});
+                        mtime: file.lastModified || 0, chk: false, st: 'wait', loaded: 0, msg: ''});
       this.#files.set(id, file);
     });
+    this.#dirty = true;
     if (this.#running) return this.#push(true);
     this.#running = true;
     this.#cancelled = false;
@@ -69,6 +73,7 @@ class TransferEngine {
     this.#files.clear();
     this.#note = '';
     this.#cursor = 0;
+    this.#dirty = false;
   }
 
   /* ----- vue envoyée aux pages (sans les fichiers) ----- */
@@ -90,8 +95,8 @@ class TransferEngine {
     return {
       run: this.#series, running: this.#running, finished: !this.#running && items.length > 0, note: this.#note,
       count: items.length, ...counts, okDests: [...okDests], more: items.length - shown.length,
-      rows: shown.map(({id, rel, dest, st, size, loaded, msg}) => ({
-        id, name: rel, dest, st, size, msg,
+      rows: shown.map(({id, rel, dest, st, size, loaded, msg, chk}) => ({
+        id, name: rel, dest, st, size, msg, checking: st === 'wait' && !chk,
         pct: size ? Math.min(100, Math.floor(loaded * 100 / size)) : 100,
       })),
     };
@@ -148,8 +153,14 @@ class TransferEngine {
   async #process() {
     for (;;) {
       if (this.#cancelled) return this.#endRun('arrêté');
+      const stopCheck = await this.#precheck();                   // toutes les vérifications AVANT le premier octet envoyé
+      if (stopCheck !== undefined) return this.#endRun(stopCheck);
+      if (this.#cancelled) return this.#endRun('arrêté');
       const item = this.#nextWaiting();
-      if (!item) return this.#endRun('');
+      if (!item) {
+        if (this.#dirty) continue;                                // des fichiers ajoutés pendant le contrôle attendent le leur
+        return this.#endRun('');
+      }
       item.st = 'run';
       item.loaded = 0;
       item.msg = '';
@@ -159,11 +170,142 @@ class TransferEngine {
     }
   }
 
+  /* ----- contrôle préalable : fichier source lisible, puis vérifications du serveur (nom, type, doublons, droits, espace disque…) ----- */
+  /** Problème du fichier source (supprimé, illisible, modifié depuis sa sélection), ou '' s'il est utilisable. */
+  async #sourceProblem(item) {
+    const file = this.#files.get(item.id);
+    if (!file) return 'fichier source introuvable';
+    if (typeof file.slice !== 'function') return '';
+    if (file.size !== item.size || (item.mtime && file.lastModified && file.lastModified !== item.mtime)) {
+      return 'le fichier a été modifié depuis sa sélection : sélectionne-le à nouveau';
+    }
+    try {
+      if (file.size) {                                            // lire le premier et le dernier octet suffit à détecter un fichier supprimé ou verrouillé
+        await TransferEngine.#readBytes(file.slice(0, 1));
+        await TransferEngine.#readBytes(file.slice(file.size - 1));
+      }
+    } catch (error) {
+      return `fichier source illisible ou supprimé (${error?.name || 'erreur'})`;
+    }
+    return '';
+  }
+
+  /** Lit un bout de fichier. Navigateurs sans Blob.arrayBuffer (Safari < 14) : FileReader ; sans aucun des deux, la lecture est impossible
+      à vérifier et le fichier est considéré comme lisible (le serveur et le navigateur échoueront alors tout seuls, proprement). */
+  static #readBytes(blob) {
+    if (typeof blob.arrayBuffer === 'function') return blob.arrayBuffer();
+    if (typeof FileReader === 'undefined') return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error('lecture impossible'));
+      reader.readAsArrayBuffer(blob);
+    });
+  }
+
+  /** Somme SHA-256 du fichier (pour que le serveur vérifie l'intégrité avant de le publier), ou '' si le navigateur ne peut pas la calculer. */
+  async #sha256(file) {
+    const subtle = globalThis.crypto?.subtle;
+    if (!subtle || !file || typeof file.arrayBuffer !== 'function' || file.size > TransferEngine.HASH_MAX) return '';
+    try {
+      const digest = await subtle.digest('SHA-256', await file.arrayBuffer());
+      return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    } catch {
+      return '';
+    }
+  }
+
+  /** Contrôle tout ce qui attend encore : source lisible, puis verdict du serveur, lot par lot.
+      Un fichier refusé n'est jamais envoyé. Renvoie un message pour arrêter la série, ou undefined. */
+  async #precheck() {
+    if (!this.#dirty) return undefined;
+    this.#dirty = false;
+    const pending = [];
+    for (let i = this.#cursor; i < this.#items.length; i++) {
+      const it = this.#items[i];
+      if (it.st !== 'wait' || it.chk) continue;
+      if (it.max && it.size > it.max) continue;                   // refusé plus loin, sans appel au serveur
+      const problem = await this.#sourceProblem(it);
+      if (problem) { this.#finish(it, 'bad', problem); continue; }
+      pending.push(it);
+      if (this.#cancelled) return undefined;
+    }
+    this.#push(true);
+    const groups = new Map();
+    for (const it of pending) {
+      const key = `${it.dest}\u0000${it.over}\u0000${it.root}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(it);
+    }
+    for (const group of groups.values()) {
+      for (let at = 0; at < group.length; at += TransferEngine.CHECK_BATCH) {
+        if (this.#cancelled) return undefined;
+        const stop = await this.#checkBatch(group.slice(at, at + TransferEngine.CHECK_BATCH));
+        if (stop !== undefined) return stop;
+      }
+    }
+    return undefined;
+  }
+
+  async #checkBatch(items) {
+    const {dest, over, root} = items[0];
+    const url = `/upload-check?d=${encodeURIComponent(dest)}${over ? '&o=1' : ''}${root ? `&r=${encodeURIComponent(root)}` : ''}`;
+    const refuse = (list, msg) => { for (const it of list) this.#finish(it, 'bad', msg); this.#push(true); };
+    let answer = null;
+    for (let attempt = 0; attempt < 2 && !answer; attempt++) {
+      try {
+        if (!this.#ticketValid()) await this.#fetchTicket();
+      } catch (err) {
+        refuse(items, err.locked ? 'accès verrouillé' : (err.message || 'erreur'));
+        return err.locked ? 'accès verrouillé : déverrouille puis recommence' : (err.message || 'erreur');
+      }
+      let response;
+      try {
+        response = await fetch(url, {
+          method: 'POST', credentials: 'same-origin',
+          headers: {'X-Requested-With': 'biblio', 'X-Upload-Ticket': this.#ticket, 'Content-Type': 'application/json'},
+          body: JSON.stringify({files: items.map((it) => ({n: it.rel, s: it.size}))}),
+        });
+      } catch {
+        refuse(items, 'échec réseau pendant la vérification');
+        return 'connexion perdue';
+      }
+      let body = {};
+      try { body = await response.json(); } catch { /* réponse vide ou illisible */ }
+      if (body.code === 'ticket') {
+        this.#ticket = null;
+        if (attempt === 0) continue;                              // jeton expiré : un autre est demandé, la vérification est refaite
+        refuse(items, 'session expirée');
+        return "session d'envoi expirée";
+      }
+      answer = {status: response.status, body};
+    }
+    const {status, body} = answer;
+    if (body.code === 'locked') {
+      this.#ticket = null;
+      refuse(items, 'accès verrouillé');
+      return 'accès verrouillé : déverrouille puis recommence';
+    }
+    if (!body.ok || !Array.isArray(body.results)) {                // pas de verdict fiable : on n'envoie rien (jamais « dans le doute »)
+      refuse(items, body.error || `vérification impossible (erreur ${status})`);
+      return undefined;
+    }
+    items.forEach((it, i) => {
+      const verdict = body.results.find((r) => r.i === i);
+      if (verdict?.ok) it.chk = true;
+      else if (verdict?.status === 409) this.#finish(it, 'skip', verdict.error || 'déjà présent');
+      else this.#finish(it, 'bad', verdict?.error || 'vérification impossible');
+    });
+    this.#push(true);
+    return undefined;
+  }
+
   /** Prochain fichier à envoyer ; ceux qui dépassent la taille maximale sont refusés au passage. */
   #nextWaiting() {
     for (let i = this.#cursor; i < this.#items.length; i++) {
       const it = this.#items[i];
       if (it.st !== 'wait') { if (i === this.#cursor) this.#cursor++; continue; }
+      if (!it.chk && !(it.max && it.size > it.max)) continue;       // jamais envoyé sans avoir passé le contrôle préalable
       if (it.max && it.size > it.max) {
         this.#finish(it, 'bad', `trop volumineux (max ${TransferEngine.fmtB(it.max)})`);
         continue;
@@ -188,6 +330,9 @@ class TransferEngine {
       this.#finish(item, 'bad', err.locked ? 'accès verrouillé' : (err.message || 'erreur'));
       return message;
     }
+    const problem = await this.#sourceProblem(item);                // la file peut être longue : le fichier a pu disparaître depuis le contrôle
+    if (problem) { this.#finish(item, 'bad', problem); this.#push(true); return undefined; }
+    item.sha = await this.#sha256(this.#files.get(item.id));
     for (let attempt = 0; attempt < 2; attempt++) {
       if (this.#cancelled) { this.#finish(item, 'skip', 'annulé'); return undefined; }
       let response;
@@ -237,6 +382,7 @@ class TransferEngine {
       xhr.setRequestHeader('X-Requested-With', 'biblio');
       xhr.setRequestHeader('X-Upload-Ticket', this.#ticket);
       xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      if (item.sha) xhr.setRequestHeader('X-Upload-Sha256', item.sha);
       xhr.upload.onprogress = ({lengthComputable, loaded}) => {
         if (lengthComputable) { item.loaded = loaded; this.#push(); }
       };

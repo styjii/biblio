@@ -18,7 +18,7 @@ from app.routes.trash import TrashRoutes
 from app.routes.upload import UploadRoutes
 from app.routes.viewer import ViewerRoutes
 
-POSTS = ("/index/refresh", "/save", "/delete", "/rename", "/mkdir", "/progress", "/upload-auth", "/upload", "/unlock", "/lock",
+POSTS = ("/index/refresh", "/save", "/delete", "/rename", "/mkdir", "/progress", "/upload-auth", "/upload-check", "/upload", "/unlock", "/lock",
          "/trash/restore", "/trash/purge", "/trash/empty")
 DASH_POSTS = ("/dashboard/block", "/dashboard/unblock")
 
@@ -155,6 +155,8 @@ class FileHandler(HomeRoutes, GalleryRoutes, BrowseRoutes, ViewerRoutes, PlayerR
                 self.route_mkdir(q)
             elif req.path == "/upload-auth":
                 self.route_upload_auth()
+            elif req.path == "/upload-check":
+                self.route_upload_check(q)
             elif req.path == "/upload":
                 self.route_upload(q)
             else:

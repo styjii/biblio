@@ -112,9 +112,9 @@
     }
 
     #rows({rows, more}) {
-      const status = ({st, pct, msg}) => ({
+      const status = ({st, pct, msg, checking}) => ({
         run: `${pct} %`,
-        wait: 'en attente',
+        wait: checking ? 'vérification…' : 'en attente',
         ok: `<span class='sico'>${ICO.check ?? ''}</span>envoyé`,
         skip: `ignoré${msg ? ` · ${escapeHtml(msg)}` : ''}`,
       })[st] ?? escapeHtml(msg || 'échec');

@@ -64,5 +64,44 @@ class TransferEngineTests(unittest.TestCase):
         self.assertEqual(r["more"], 1000 - r["rows"])           # le reste est résumé par « … et N autres fichiers »
 
 
+    # ----- contrôle préalable : tout est vérifié AVANT le premier octet envoyé -----
+    def test_fichiers_refuses_par_le_controle_ne_sont_jamais_envoyes(self):
+        r = self.r["precheck"]
+        self.assertEqual((r["ok"], r["skipped"], r["failed"]), (2, 1, 1))
+        self.assertEqual(r["uploads"], ["/upload?d=d&n=f0.bin", "/upload?d=d&n=f3.bin"])      # f1 (déjà présent) et f2 (disque plein) : jamais envoyés
+        self.assertEqual(r["msgs"][1:3], ["Déjà présent", "Espace disque insuffisant"])      # le message précis du serveur est affiché
+        self.assertEqual((r["checks"], r["checksBeforeFirstUpload"]), (1, 1))                # un seul contrôle pour le lot, avant le premier envoi
+
+    def test_fichier_source_supprime_ou_modifie_n_est_pas_envoye(self):
+        r = self.r["source"]
+        self.assertEqual((r["ok"], r["failed"], r["uploads"]), (1, 1, 1))
+        self.assertEqual(r["sent"], [["bon.bin"]])                                          # le fichier illisible n'est même pas soumis au serveur
+        self.assertIn("illisible ou supprimé", r["msg"])
+        r = self.r["modifie"]
+        self.assertEqual((r["failed"], r["uploads"]), (1, 0))
+        self.assertIn("modifié depuis sa sélection", r["msg"])
+
+    def test_controle_impossible_aucun_envoi_dans_le_doute(self):
+        r = self.r["controleReseau"]
+        self.assertEqual((r["uploads"], r["failed"], r["note"]), (0, 3, "connexion perdue"))
+        r = self.r["controleErreur"]
+        self.assertEqual((r["uploads"], r["failed"], r["msg"]), (0, 2, "Erreur interne"))
+        r = self.r["controleVerrou"]
+        self.assertEqual((r["uploads"], r["failed"]), (0, 2))
+        self.assertIn("verrouillé", r["note"])
+
+    def test_jeton_expire_pendant_le_controle_est_renouvele(self):
+        r = self.r["controleJeton"]
+        self.assertEqual((r["ok"], r["checks"], r["tickets"], r["checkTokens"]), (1, 2, 2, ["t1", "t2"]))
+
+    def test_somme_de_controle_envoyee_au_serveur(self):
+        self.assertEqual(self.r["sha"]["sent"], self.r["sha"]["expected"])
+
+    def test_fichiers_ajoutes_pendant_l_envoi_sont_controles(self):
+        r = self.r["ajouts"]
+        self.assertEqual((r["ok"], r["uploads"]), (4, 4))
+        self.assertEqual(r["checks"], ["/upload-check?d=a", "/upload-check?d=b"])
+
+
 if __name__ == "__main__":
     unittest.main()
