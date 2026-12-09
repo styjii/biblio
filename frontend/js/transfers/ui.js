@@ -174,10 +174,11 @@
       else location.href = url;
     }
 
-    async start(list, dest = '', over = false, max = 0) {
+    /** `relPaths` (facultatif) : chemin relatif de chaque fichier, quand le navigateur ne le donne pas (dossiers glissés-déposés). */
+    async start(list, dest = '', over = false, max = 0, relPaths = null) {
       const files = [...list];
       if (!files.length) return;
-      const rels = files.map((f) => f.webkitRelativePath || f.name);
+      const rels = relPaths && relPaths.length === files.length ? [...relPaths] : files.map((f) => f.webkitRelativePath || f.name);
       storage.set('sessionStorage', KEYS.minimized, '0');          // l'envoi vient d'ici : on montre le panneau
       await this.#connect({active: storage.get('localStorage', KEYS.active)});
       this.#publish();                                             // les autres pages ne se connectent qu'une fois le moteur prêt

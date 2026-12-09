@@ -3,9 +3,11 @@
     confié à Transfers (js/transfers), qui le poursuit en arrière-plan dans un SharedWorker, même si l'on change de dossier ou de page. */
 class UploadDialog {
   #sheet;
+  #stage;
 
   constructor(sheet) {
     this.#sheet = sheet;
+    this.#stage = new DropStage(sheet, () => this.#lock());      // 3e option : glisser-déposer, avec sélection vérifiée avant l'envoi
     $('uploadbtn').addEventListener('click', () => this.#open());
     $('upcancel').addEventListener('click', () => sheet.close());
     $('up-pick-files').addEventListener('click', (e) => { e.preventDefault(); $('up-in-files').click(); });
@@ -25,14 +27,16 @@ class UploadDialog {
     for (const step of ['upform', 'uppick']) $(step).hidden = step !== id;
   }
 
+  #lock() {
+    $('uperr').textContent = 'Accès verrouillé : déverrouille l’accès (cadenas en haut de la page) pour envoyer des fichiers.';
+    this.#step('upform');
+  }
+
   #open() {
     this.#sheet.show('updlg');
     $('up-dest').textContent = `/${cfg.folder || ''}`;
-    if (!cfg.unlocked) {
-      $('uperr').textContent = 'Accès verrouillé : déverrouille l’accès (cadenas en haut de la page) pour envoyer des fichiers.';
-      this.#step('upform');
-      return;
-    }
+    this.#stage.reset();                      // une ancienne sélection n'est jamais reprise à la réouverture
+    if (!cfg.unlocked) { this.#lock(); return; }
     this.#step('uppick');
   }
 }

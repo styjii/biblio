@@ -130,8 +130,26 @@
           </span>
           <span class='go'>{{ icon chevron 18 }}</span>
         </a>
+        <div class='opt updrop' id='up-drop' role='button' tabindex='0' aria-describedby='up-drop-hint'>
+          <span class='ico back'>{{ icon upload 22 }}</span>
+          <span class='text'>
+            <span class='name'>Glisser-déposer</span>
+            <div class='sub' id='up-drop-hint'>
+              <span class='updrop-mouse'>Dépose ici des fichiers ou des dossiers, ou clique pour les choisir</span>
+              <span class='updrop-touch'>Touche pour choisir des fichiers, puis vérifie la sélection</span>
+            </div>
+          </span>
+        </div>
+        <div id='up-stage' hidden>
+          <div id='up-stage-sum' class='sub' role='status' aria-live='polite'></div>
+          <div id='up-stage-list' class='stglist' role='list' aria-label='Fichiers sélectionnés'></div>
+          <button id='up-stage-go' class='pill primary' type='button' style='justify-content:center'>{{ icon upload 16 }}<span id='up-stage-go-label'>Envoyer</span></button>
+          <button id='up-stage-retry' class='pill' type='button' style='justify-content:center' hidden>{{ icon refresh 16 }}Revérifier</button>
+          <button id='up-stage-clear' class='pill' type='button' style='justify-content:center'>Tout retirer</button>
+        </div>
         <input id='up-in-files' type='file' multiple hidden>
         <input id='up-in-dir' type='file' webkitdirectory hidden>
+        <input id='up-in-drop' type='file' multiple hidden>
       </div>
     </div>
   </div>

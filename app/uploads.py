@@ -306,7 +306,10 @@ def inspect(dest_rel, name, size, overwrite, batch=None):
     if not isinstance(size, int) or isinstance(size, bool) or size < 0:
         return None, Refusal("Taille du fichier invalide", 400, "size")
     if config.MAX_UPLOAD and size > config.MAX_UPLOAD:
-        return None, Refusal(f"Fichier trop volumineux ({fmt_size(size)}, maximum {fmt_size(config.MAX_UPLOAD)})", 413, "size")
+        shown, limit = fmt_size(size), fmt_size(config.MAX_UPLOAD)
+        if shown == limit:                                       # quelques octets de trop : l'arrondi donnerait « 1,0 Mo, maximum 1,0 Mo »
+            shown, limit = f"{size} o", f"{config.MAX_UPLOAD} o"
+        return None, Refusal(f"Fichier trop volumineux ({shown}, maximum {limit})", 413, "size")
 
     # 3. Destination
     folder = config.paths.resolve(dest_rel)

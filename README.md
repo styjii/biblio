@@ -496,9 +496,16 @@ Toutes ces actions exigent d'avoir déverrouillé l'accès avec le cadenas, et s
 
 - **Nouveau fichier** et **nouveau dossier**.
 - **Renommer** et **supprimer** (fichiers et dossiers), avec confirmation.
-- **Envoyer** des fichiers ou des dossiers entiers, avec option d'écrasement. L'envoi est confié à un `SharedWorker` :
-  il se poursuit en arrière-plan quand on change de dossier ou de page, et toutes les pages ouvertes affichent le
-  panneau de progression. Sans `SharedWorker`, l'envoi tourne dans la page qui l'a lancé.
+- **Envoyer** des fichiers ou des dossiers entiers, avec option d'écrasement, de trois façons : **Fichiers ou vidéos**,
+  **Un dossier entier** (envoi immédiat) et **Glisser-déposer**. La zone de dépôt accepte un ou plusieurs fichiers, ou des
+  dossiers avec leurs sous-dossiers (un clic ou la touche Entrée ouvre aussi le sélecteur de fichiers, ce qui sert sur
+  mobile, où le glisser-déposer n'existe pas). Les fichiers déposés forment une **sélection** affichée dans la feuille :
+  chacun y est contrôlé avant tout transfert (mêmes vérifications que l'envoi : nom, type, taille, doublons, droits,
+  espace disque, envois en cours — voir « Envoi de fichiers : vérifications »), avec la raison précise de chaque refus, et
+  peut être retiré avec sa croix. Cocher ou décocher « Remplacer les fichiers existants » relance le contrôle. « Envoyer »
+  n'envoie que les fichiers prêts. L'envoi est confié à un `SharedWorker` : il se poursuit en arrière-plan quand on
+  change de dossier ou de page, et toutes les pages ouvertes affichent le panneau de progression (avancement et erreur
+  de chaque fichier). Sans `SharedWorker`, l'envoi tourne dans la page qui l'a lancé.
 - **Télécharger** un fichier ou un dossier (ZIP).
 
 ### Tableau de bord (`/dashboard`)

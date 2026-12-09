@@ -37,6 +37,27 @@ html.noscroll,html.noscroll-lk{overflow:hidden}
 .uprow.ok .s{color:var(--green)}
 .uprow.skip .s{color:var(--orange)}
 .uprow.bad .s{color:var(--red)}
+/* Glisser-déposer : zone de dépôt (3e option d'envoi) et sélection vérifiée avant l'envoi */
+.updrop{cursor:pointer; border-style:dashed}
+.updrop-touch{display:none}
+@media(hover:none) and (pointer:coarse){.updrop-mouse{display:none} .updrop-touch{display:inline}}
+#updlg.dragging .updrop{border-color:var(--accent); background:var(--accent-soft); transform:none}
+#updlg .updrop.over{box-shadow:var(--ring)}
+#up-stage{display:flex; flex-direction:column; gap:10px}
+.stglist{max-height:min(34vh,300px); overflow:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:6px}
+.stg{
+  display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; column-gap:8px; row-gap:2px;
+  padding:8px 8px 8px 12px; border-radius:12px; background:var(--surface); border:1px solid var(--border); font-size:13px;
+}
+.stg .n{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; font-weight:600}
+.stg .sz{color:var(--muted); font-size:12.5px; white-space:nowrap}
+.stg .rm{width:32px; height:32px; border-radius:10px}
+.stg .rm svg{width:15px; height:15px}
+.stg .msg{grid-column:1 / -1; font-size:12.5px; color:var(--muted); overflow-wrap:anywhere}
+.stg.ok .msg{color:var(--green)}
+.stg.skip{border-color:var(--orange)} .stg.skip .msg{color:var(--orange)}
+.stg.bad{border-color:var(--red)} .stg.bad .msg{color:var(--red)}
+@media(pointer:coarse){.stg .rm{width:40px; height:40px}}
 .uptab{
   position:fixed; z-index:49; right:16px; bottom:calc(16px + env(safe-area-inset-bottom,0px));
   display:inline-flex; align-items:center; gap:8px; padding:11px 16px; border-radius:99px; cursor:pointer;
