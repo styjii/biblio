@@ -1,6 +1,6 @@
 {# Lecteur vidéo (zone « player » : image, commandes, menu, verrouillage) : le MÊME gabarit sert la page de lecture (/watch) et le lecteur local de l'accueil ; il est animé par frontend/js/watch/. `src_attr` : « src='…' » (vide pour un lecteur sans fichier encore choisi). Trois zones, et UNE SEULE commande par fonction : barre supérieure (retour, titre, résolution), image (au centre, seulement un bouton de lecture éphémère en pause, qui n'est pas une commande de plus : il est masqué aux lecteurs d'écran), barre inférieure (position, puis lecture, ±10 s, précédente / suivante, volume | sous-titres, paramètres, cinéma, image dans l'image, plein écran). #}
   <div class='player' id='vbox' role='region' aria-label='Lecteur vidéo'>
-    <video id='player' controls autoplay playsinline preload='metadata'{{ src_attr }}>{{ tracks }}</video>
+    <video id='player' controls controlsList='nodownload' autoplay playsinline preload='metadata'{{ src_attr }}>{{ tracks }}</video>
     <div class='vp-cap' id='vp-cap'></div>
     <div class='vp-seekfx l' id='vp-sk-l'></div>
     <div class='vp-seekfx r' id='vp-sk-r'></div>

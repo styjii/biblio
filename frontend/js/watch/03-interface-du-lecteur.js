@@ -77,6 +77,7 @@ class PlayerUI {
     this.#bindMenu();
     this.#bindCaptions();
     this.#bindScreen();
+    this.#bindNoContextMenu();
     this.#bindOrientation();
     this.#bindShape();
     this.#bindLock();
@@ -889,6 +890,25 @@ class PlayerUI {
     this.#orientation = PlayerUI.ORIENTATIONS.includes(saved) ? saved : 'auto';
     video.addEventListener('loadedmetadata', () => { if (this.#orientation === 'auto') this.#applyOrientation(); });   // autre vidéo en plein écran : l'écran suit sa forme
     video.addEventListener('resize', () => { if (this.#orientation === 'auto') this.#applyOrientation(); });           // la forme de l'image a changé
+  }
+
+  /* ----- appui long / clic droit : aucun menu du navigateur (Enregistrer la vidéo sous, Télécharger, Copier l'adresse…) ni glisser-déposer de la vidéo ----- */
+  #bindNoContextMenu() {
+    this.#on(this.#box, 'contextmenu', (e) => {         // l'appui long tactile et le clic droit passent par le même événement
+      if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;   // champs de saisie : leur menu reste utilisable
+      e.preventDefault();
+    });
+    this.#on(this.#box, 'dragstart', (e) => e.preventDefault());                                   // la vidéo ne se « traîne » pas vers le bureau
+    this.#on(video, 'webkitbeginfullscreen', () => this.#blurFocus());
+    this.#on(document, 'fullscreenchange', () => this.#blurFocus());
+    this.#on(document, 'webkitfullscreenchange', () => this.#blurFocus());
+  }
+
+  /** Après un clic ou une tape, le focus reste sur la vidéo ou sur le conteneur : le navigateur y dessine alors son contour (bleu en plein écran).
+      On le retire s'il n'est pas sur une commande (le focus clavier des boutons, lui, reste visible). */
+  #blurFocus() {
+    const active = document.activeElement;
+    if (active === video || active === this.#box) active.blur();
   }
 
   /* ----- plein écran ----- */
