@@ -187,7 +187,11 @@ class ZoneFixeMobileTests(unittest.TestCase):
     def test_hauteur_de_la_zone_publiee_pour_le_css(self):
         body = self.js.split("#bindDock() {")[1].split("\n  }\n")[0]
         self.assertIn("typeof ResizeObserver === 'undefined'", body)
-        self.assertIn("setProperty('--dock-h', `${dock.offsetHeight}px`)", body)
+        self.assertIn("const now = `${dock.offsetHeight}px`;", body)
+        self.assertIn("setProperty('--dock-h', now)", body)
+        # la zone fixe change de taille (forme de la vidéo connue) : la vidéo en cours est ramenée sous le lecteur
+        self.assertIn("before && before !== now && this.#listMode() === 'fixed'", body)
+        self.assertIn("this.#revealCurrent(false)", body)
         self.assertIn("this.#bindDock();", self.js)
 
     def test_ligne_en_cours_amenee_sous_l_en_tete(self):

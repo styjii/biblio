@@ -1,15 +1,16 @@
 /* ---------- Lecteur audio : mise en page adaptative ----------
-   Grand écran : colonne unique — carte du lecteur (pochette + disque, titre, pastilles, spectre, position, commandes, volume),
-   « Playlist » puis « À propos de ce morceau ». Trois dispositions, choisies d'après la largeur ET la hauteur de l'écran :
-   - téléphone en portrait (< 640 px) : une colonne, lecteur compact collé sous l'en-tête, playlist dessous ;
-   - tablette, ordinateur (>= 640 px) : carte du lecteur en haut, playlist et « À propos » dessous ;
+   Trois dispositions, choisies d'après la largeur ET la hauteur de l'écran :
+   - grand écran (>= 1000 px) : deux colonnes — carte du lecteur collée à gauche (pochette, titre, pastilles, spectre, position, commandes, volume),
+     « Playlist » puis « À propos de ce morceau » à droite ;
+   - tablette (>= 640 px) : carte du lecteur en haut (pochette à gauche, titre à droite), playlist et « À propos » dessous ;
+   - téléphone en portrait (< 640 px) : lecteur compact collé sous l'en-tête, playlist dessous ;
    - écran peu haut (<= 520 px, téléphone en paysage) : lecteur compact à gauche (collé, il défile seul si l'écran est bas), listes à droite.
    Les tailles des boutons suivent la largeur du lecteur (requêtes de conteneur) ; marges et encoches (safe-area) sont gérées.
    La carte du lecteur reste sombre dans les deux thèmes (comme le bandeau du tableau de bord) : ses couleurs sont ses propres jetons « --l… ». */
 .listen{
   --px:clamp(12px,4vw,28px);
   --tb:72px;                                               /* hauteur de l'en-tête collé en haut : décalage des zones collées */
-  max-width:1120px; margin:0 auto; display:grid; gap:20px; grid-template-columns:minmax(0,1fr); align-items:start;
+  max-width:1240px; margin:0 auto; display:grid; gap:20px; grid-template-columns:minmax(0,1fr); align-items:start;
   padding:16px max(var(--px),env(safe-area-inset-right)) max(56px,env(safe-area-inset-bottom)) max(var(--px),env(safe-area-inset-left));
 }
 @media(max-width:1023px){.listen{--tb:60px}}
@@ -49,30 +50,32 @@
 .lartist{display:flex; align-items:center; gap:8px; margin:0 0 12px; font-size:clamp(15px,.5vw + 13px,19px); font-weight:600; color:#d29bff; overflow-wrap:anywhere}
 .lartist[hidden]{display:none}
 .lartist .i{flex:none}
-.lmeta{display:flex; align-items:center; flex-wrap:wrap; gap:10px}
-.lchip{max-width:100%; padding:7px 14px; background:var(--lglass); border:1px solid var(--lline); color:var(--lfg); font-weight:600}
+.lmeta{display:flex; align-items:center; flex-wrap:wrap; gap:8px}
+.lchip{max-width:100%; padding:6px 13px; background:var(--lglass); border:1px solid var(--lline); color:var(--lfg); font-weight:600}
 .lchip .i{color:#a99bff}
 .lchip[hidden]{display:none}
 .lviz{grid-area:viz; min-width:0; height:clamp(52px,7vw,84px)}
 .lviz canvas{display:block; width:100%; height:100%}
-.lacts{grid-area:acts; display:flex; gap:12px}
-.lacts .abtn{width:48px; height:48px; background:var(--lglass); border:1px solid var(--lline)}
+.lacts{grid-area:acts; display:flex; gap:10px}
+.lacts .abtn{width:46px; height:46px; background:var(--lglass); border:1px solid var(--lline)}
 .lfav[data-fav-on] .abtn{color:#ff5c7a; border-color:#ff5c7a; background:rgba(255,92,122,.14)}
 .lfav[data-fav-on] .i{fill:#ff5c7a}
 
 /* position de lecture */
-.seek{display:flex; align-items:center; gap:14px; margin-top:20px}
+.seek{display:flex; align-items:center; gap:12px; margin-top:18px}
 .seek input{flex:1; min-width:0}
-.time{font-size:14px; color:var(--lfg2); font-variant-numeric:tabular-nums; min-width:44px; text-align:center}
+.time{font-size:13.5px; color:var(--lfg2); font-variant-numeric:tabular-nums; min-width:42px; text-align:center}
 
 /* curseurs de la carte (position et volume) : sur fond sombre dans les deux thèmes */
 .lplayer .rng{height:30px}
-.lplayer .rng::-webkit-slider-runnable-track{height:8px; background:linear-gradient(to right,var(--lac) 0 var(--p),rgba(255,255,255,.3) var(--p) var(--b),rgba(255,255,255,.16) var(--b) 100%)}
-.lplayer .rng::-moz-range-track{height:8px; background:linear-gradient(to right,var(--lac) 0 var(--p),rgba(255,255,255,.3) var(--p) var(--b),rgba(255,255,255,.16) var(--b) 100%)}
-.lplayer .rng::-webkit-slider-thumb{width:22px; height:22px; margin-top:-7px; background:#c4baff; box-shadow:0 0 0 5px rgba(139,123,255,.32)}
-.lplayer .rng::-moz-range-thumb{width:22px; height:22px; background:#c4baff; box-shadow:0 0 0 5px rgba(139,123,255,.32)}
+.lplayer .rng::-webkit-slider-runnable-track{height:6px; background:linear-gradient(to right,var(--lac) 0 var(--p),rgba(255,255,255,.3) var(--p) var(--b),rgba(255,255,255,.16) var(--b) 100%)}
+.lplayer .rng::-moz-range-track{height:6px; background:linear-gradient(to right,var(--lac) 0 var(--p),rgba(255,255,255,.3) var(--p) var(--b),rgba(255,255,255,.16) var(--b) 100%)}
+.lplayer .rng::-webkit-slider-thumb{width:18px; height:18px; margin-top:-6px; background:#d9d3ff; box-shadow:0 0 0 4px rgba(139,123,255,.3)}
+.lplayer .rng::-moz-range-thumb{width:18px; height:18px; background:#d9d3ff; box-shadow:0 0 0 4px rgba(139,123,255,.3)}
 .lplayer .rng:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px #15123d,0 0 0 5px #c4baff}
 .lplayer .rng:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px #15123d,0 0 0 5px #c4baff}
+.vol .rng::-webkit-slider-thumb{width:14px; height:14px; margin-top:-4px; box-shadow:0 0 0 3px rgba(139,123,255,.3)}
+.vol .rng::-moz-range-thumb{width:14px; height:14px; box-shadow:0 0 0 3px rgba(139,123,255,.3)}
 
 /* boutons de la carte */
 .lplayer .abtn{color:var(--lfg)}
@@ -80,20 +83,22 @@
 .lplayer .abtn.on{background:rgba(124,108,255,.28); color:#c4baff}
 .lplayer .abtn.big{color:#fff; background:linear-gradient(135deg,#7c6cff,#4338ca); box-shadow:0 10px 30px rgba(99,102,241,.55)}
 .lplayer .abtn.big:hover{background:linear-gradient(135deg,#8b7bff,#4f46e5); filter:none}
+.lplayer .abtn.alt:not(.on){color:var(--lfg2)}
 .lplayer .pill{background:var(--lglass); border-color:var(--lline); color:var(--lfg)}
 .lplayer .pill:hover,.lplayer .pill.on{background:rgba(124,108,255,.25); border-color:#a99bff; color:#fff}
 
-/* commandes principales : la taille des boutons suit la largeur du lecteur */
-.ctrls{display:flex; align-items:center; justify-content:center; gap:clamp(8px,3cqw,34px); margin-top:6px}
-.lplayer .ctrls .abtn{width:clamp(40px,7cqw,54px); height:clamp(40px,7cqw,54px)}
-.lplayer .ctrls .abtn svg{width:clamp(22px,3.4cqw,28px); height:clamp(22px,3.4cqw,28px)}
-.lplayer .ctrls .abtn.big{width:clamp(60px,12cqw,88px); height:clamp(60px,12cqw,88px)}
-.lplayer .ctrls .abtn.big svg{width:clamp(28px,5cqw,38px); height:clamp(28px,5cqw,38px)}
+/* commandes principales, sur une seule rangée : aléatoire, précédente, −10 s, lecture, +10 s, suivante, répétition ; la taille suit la largeur du lecteur */
+.ctrls{display:flex; align-items:center; justify-content:space-between; gap:4px; max-width:560px; margin:6px auto 0}
+.lplayer .ctrls .abtn{width:clamp(38px,8cqw,52px); height:clamp(38px,8cqw,52px)}
+.lplayer .ctrls .abtn.alt{width:clamp(34px,7cqw,44px); height:clamp(34px,7cqw,44px)}
+.lplayer .ctrls .abtn svg{width:clamp(20px,3.6cqw,26px); height:clamp(20px,3.6cqw,26px)}
+.lplayer .ctrls .abtn.big{width:clamp(56px,14cqw,76px); height:clamp(56px,14cqw,76px)}
+.lplayer .ctrls .abtn.big svg{width:clamp(26px,5cqw,34px); height:clamp(26px,5cqw,34px)}
 
-/* outils : ±10 s, vitesse, minuterie, téléchargement à gauche ; volume et plein écran à droite */
-.ltools{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 20px; margin-top:6px}
+/* outils : vitesse, minuterie, téléchargement ; volume et plein écran */
+.ltools{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 20px; margin-top:8px; padding-top:12px; border-top:1px solid var(--lline)}
 .modes{display:flex; align-items:center; flex-wrap:wrap; gap:8px}
-.vol{display:flex; align-items:center; gap:8px; width:min(100%,300px)}
+.vol{display:flex; align-items:center; gap:6px; flex:1 1 180px; max-width:300px; margin-left:auto}
 .vol input{flex:1; min-width:0}
 #b-play.loading svg{fill:none; animation:lspin .9s linear infinite}
 @keyframes lspin{to{transform:rotate(360deg)}}
@@ -115,36 +120,38 @@
 /* écran tactile : cibles plus grandes, curseurs plus faciles à saisir */
 @media(pointer:coarse){
   .lplayer .rng{height:38px}
-  .lplayer .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-8px}
-  .lplayer .rng::-moz-range-thumb{width:24px; height:24px}
+  .lplayer .rng::-webkit-slider-thumb{width:20px; height:20px; margin-top:-7px}
+  .lplayer .rng::-moz-range-thumb{width:20px; height:20px}
+  .vol .rng::-webkit-slider-thumb{width:16px; height:16px; margin-top:-5px}
+  .vol .rng::-moz-range-thumb{width:16px; height:16px}
   .lplayer .abtn.sm{width:40px; height:40px}
 }
 
-/* playlist */
+/* cartes « Playlist » et « À propos » */
 .lqueue,.labout{min-width:0; padding:18px; border-radius:24px; background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow)}
-.lqueue h2,.labout h2{display:flex; align-items:center; gap:12px; margin:0; font-size:clamp(17px,.6vw + 14px,21px); font-weight:700}
-.lqueue h2{margin-bottom:12px}
+.lqueue h2,.labout h2{display:flex; align-items:center; gap:12px; margin:0; font-size:clamp(17px,.6vw + 14px,20px); font-weight:700}
+.lqueue h2{margin-bottom:10px}
 .lhico{display:grid; place-items:center; width:38px; height:38px; border-radius:12px; color:#fff; background:linear-gradient(135deg,#7c6cff,#4f46e5)}
-.lcollapse{display:inline-flex; align-items:center; gap:8px; margin-left:auto; padding:6px 4px; border:0; background:none; color:var(--muted); font:inherit; font-size:15px; font-weight:600; cursor:pointer}
+.lcollapse{display:inline-flex; align-items:center; gap:8px; margin-left:auto; padding:6px 4px; border:0; background:none; color:var(--muted); font:inherit; font-size:14.5px; font-weight:600; cursor:pointer}
 .lcollapse:hover{color:var(--text)}
 .lcollapse .i{transform:rotate(-90deg); transition:transform .2s}
 .lcollapse[aria-expanded='false'] .i{transform:rotate(90deg)}
 .llist{
-  position:relative; display:flex; flex-direction:column; overflow:auto; overscroll-behavior:contain;
+  position:relative; display:flex; flex-direction:column; gap:2px; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
   max-height:max(280px,calc(100vh - var(--tb) - 120px)); max-height:max(280px,calc(100dvh - var(--tb) - 120px));
 }
 .llist[hidden]{display:none}
-.lrow{position:relative; border-bottom:1px solid var(--border)}
-.lrow:last-child{border-bottom:0}
+
+/* une piste : [numéro | pochette | titre + artiste • format • débit | durée | « En cours »] puis le bouton « … », dans la même ligne (pas de chevauchement) */
+.lrow{position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; border-radius:16px; border:1px solid transparent; transition:background .15s,border-color .15s}
 .lrow[hidden]{display:none}
-.ltrack{display:grid; grid-template-columns:34px 78px minmax(0,1fr) auto auto; align-items:center; gap:14px; width:100%; min-height:72px; padding:10px 58px 10px 12px; text-align:left; font:inherit; color:var(--text); background:transparent; border:1px solid transparent; border-radius:16px; cursor:pointer}
-.ltrack:hover{background:var(--bg-2)}
-.ltrack:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
-.ltrack.cur{border-color:var(--accent); background:var(--accent-soft)}
-.lrow:has(.ltrack.cur){border-bottom-color:transparent}
+.lrow:hover{background:var(--bg-2)}
+.lrow:has(.ltrack.cur){background:var(--accent-soft); border-color:var(--accent)}
+.ltrack{display:grid; grid-template-columns:30px 60px minmax(0,1fr) auto auto; align-items:center; gap:14px; width:100%; min-height:72px; padding:8px 4px 8px 10px; text-align:left; font:inherit; color:var(--text); background:transparent; border:0; border-radius:16px; cursor:pointer}
+.ltrack:focus-visible{outline:2px solid var(--accent); outline-offset:-2px}
 .ltrack.bad{opacity:.5}
-.ltrack .num{display:grid; place-items:center; width:30px; height:30px; border-radius:50%; font-size:13.5px; font-weight:600; color:var(--muted); background:var(--bg-2); font-variant-numeric:tabular-nums}
-.ltrack.cur .num{color:var(--accent); background:transparent}
+.ltrack .num{display:grid; place-items:center; width:28px; height:28px; border-radius:50%; font-size:13px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums}
+.ltrack.cur .num{color:var(--accent)}
 .ltrack .eqi{display:none}
 .ltrack.cur .n{display:none}
 .ltrack.cur .eqi{display:grid}
@@ -155,32 +162,56 @@
 .eqi .b3{animation-delay:-.75s}
 @keyframes leq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
 @media(prefers-reduced-motion:reduce){.ltrack.playing .eqi .b1,.ltrack.playing .eqi .b2,.ltrack.playing .eqi .b3{animation:none}}
-.lthumb{position:relative; overflow:hidden; display:grid; place-items:center; width:78px; aspect-ratio:4/3; border-radius:12px; color:#e9d5ff; background:linear-gradient(145deg,#6d3fd0,#2a2a85)}
+.lthumb{position:relative; overflow:hidden; display:grid; place-items:center; width:60px; aspect-ratio:1; border-radius:12px; color:#e9d5ff; background:linear-gradient(145deg,#6d3fd0,#2a2a85); box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .lthumb img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
 .lph svg{width:24px; height:24px}
-.lbody{display:grid; gap:4px; min-width:0}
-.ltrack .tn{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-weight:600; line-height:1.3; overflow-wrap:anywhere}
-.ltrack .ta{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13.5px; color:var(--muted)}
-.ltrack .td{font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums}
-.tpill{display:none; align-items:center; gap:7px; padding:5px 13px; border-radius:99px; font-size:13px; font-weight:600; color:#fff; background:linear-gradient(135deg,#7c6cff,#4f46e5)}
+.lbody{display:grid; gap:3px; min-width:0}
+.ltrack .tn{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-weight:600; font-size:15px; line-height:1.3; overflow-wrap:anywhere}
+.ltrack .ta{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; color:var(--muted)}
+.ltrack .td{min-width:44px; text-align:right; font-size:13.5px; color:var(--muted); font-variant-numeric:tabular-nums}
+.tpill{display:none; align-items:center; gap:7px; padding:4px 12px; border-radius:99px; font-size:12.5px; font-weight:600; color:#fff; background:linear-gradient(135deg,#7c6cff,#4f46e5)}
 .tpill::before{content:''; width:7px; height:7px; border-radius:50%; background:#d8d2ff}
 .ltrack.cur .tpill{display:inline-flex}
-.lmore{position:absolute; top:50%; right:12px; display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:50%; background:none; color:var(--muted); cursor:pointer; transform:translateY(-50%)}
+.lmore{display:grid; place-items:center; width:38px; height:38px; margin-right:6px; padding:0; border:0; border-radius:50%; background:none; color:var(--muted); cursor:pointer}
 .lmore:hover{background:var(--accent-soft); color:var(--accent)}
 .lmore:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 
-/* à propos de ce morceau */
-.labout{display:flex; align-items:center; flex-wrap:wrap; gap:16px 28px}
-.labout h2{flex:1 0 100%}
+/* à propos de ce morceau : titre et bouton « Ouvrir » sur une ligne, puis quatre tuiles alignées */
+.labout{display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:14px 16px}
 .labout h2 .i{color:var(--folder)}
-.lfacts{display:flex; align-items:center; flex-wrap:wrap; gap:16px 0; flex:1; margin:0; min-width:0}
-.lfact{display:flex; align-items:center; gap:14px; padding:0 26px; min-width:0}
-.lfact:first-child{padding-left:0}
-.lfact + .lfact{border-left:1px solid var(--border)}
-.lfi{display:grid; place-items:center; flex:none; width:50px; height:50px; border-radius:14px; color:var(--accent); background:var(--accent-soft)}
-.lfact dt{font-size:14px; color:var(--muted)}
-.lfact dd{margin:3px 0 0; font-size:16px; font-weight:600; font-variant-numeric:tabular-nums}
-.lopen{margin-left:auto}
+.lopen{justify-self:end}
+.lfacts{grid-column:1 / -1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0; min-width:0}
+.lfact{display:flex; align-items:center; gap:12px; min-width:0; padding:12px 14px; border-radius:16px; background:var(--bg-2); border:1px solid var(--border)}
+.lfi{display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:12px; color:var(--accent); background:var(--accent-soft)}
+.lfact dt{font-size:13px; color:var(--muted)}
+.lfact dd{margin:2px 0 0; font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap}
+
+/* grand écran : deux colonnes ; la carte du lecteur reste collée à gauche, sa hauteur suit celle de l'écran */
+@media(min-width:1000px) and (min-height:521px){
+  .listen{
+    grid-template-columns:minmax(340px,440px) minmax(0,1fr); grid-template-rows:auto 1fr; gap:24px;
+    grid-template-areas:"player queue" "player about";
+  }
+  .lplayer{
+    grid-area:player; position:sticky; top:calc(var(--tb) + 16px); padding:24px;
+    max-height:calc(100vh - var(--tb) - 32px); max-height:calc(100dvh - var(--tb) - 32px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;
+  }
+  .lqueue{grid-area:queue; padding:22px}
+  .labout{grid-area:about; padding:22px}
+  .llist{max-height:max(320px,calc(100vh - var(--tb) - 230px)); max-height:max(320px,calc(100dvh - var(--tb) - 230px))}
+  /* carte étroite : pochette centrée sous le titre de la piste, actions en haut à droite */
+  .lhead{grid-template-columns:minmax(0,1fr); grid-template-areas:"art" "info" "viz"; justify-items:center; row-gap:16px}
+  .lart{--cv:min(clamp(150px,30dvh,280px),66cqw); width:var(--cv)}
+  .vinyl,.cbadge{display:none}
+  .lacts{position:absolute; top:16px; right:16px; z-index:2}
+  .lacts .abtn{background:rgba(15,12,45,.55); backdrop-filter:blur(6px)}
+  .ltitle{text-align:center; width:100%}
+  .lartist,.lmeta{justify-content:center}
+  .lviz{width:100%; height:clamp(44px,6dvh,64px)}
+  .ltools{justify-content:center}
+  .vol{max-width:none; margin-left:0}
+}
+@media(min-width:1000px) and (min-height:521px) and (max-height:820px){.lviz{display:none}}
 
 /* téléphone en portrait : le lecteur (pochette, titre, position, commandes, volume) reste collé sous l'en-tête pendant que la playlist défile.
    Le conteneur n'est plus une grille : dans une grille, un élément collant ne dépasse pas la hauteur de sa propre ligne. */
@@ -192,15 +223,9 @@
     padding:10px max(var(--px),env(safe-area-inset-right)) 8px max(var(--px),env(safe-area-inset-left));
     border-radius:0; border-width:0 0 1px; box-shadow:0 6px 10px -8px rgba(0,0,0,.45);
   }
-  .lqueue,.labout{margin-bottom:14px}
+  .lqueue,.labout{margin-bottom:14px; padding:14px; border-radius:20px}
   .llist{max-height:max(180px,calc(100vh - var(--tb) - 330px)); max-height:max(180px,calc(100dvh - var(--tb) - 330px))}
-  .ltrack{grid-template-columns:28px 56px minmax(0,1fr) auto; gap:10px; padding-right:48px}
-  .lthumb{width:56px}
-  .tpill{display:none!important}
-  .lfact{padding:0 14px}
-  .lopen{margin-left:0}
 }
-@media(max-width:380px){.ltrack .td{display:none}}
 
 /* disposition compacte : téléphone en portrait OU écran peu haut (téléphone en paysage) */
 @media(max-width:639px),(max-height:520px){
@@ -211,26 +236,38 @@
   .lart{grid-column:1; grid-row:1; --cv:clamp(48px,14cqw,64px); width:var(--cv); height:var(--cv)}
   .lplayer .cover{width:var(--cv); border-radius:14px; box-shadow:none}
   .lplayer .cover-ico svg{width:30px; height:30px}
-  .lplayer .ltitle{grid-column:2; grid-row:1; min-width:0}
+  .lplayer .ltitle{grid-column:2; grid-row:1; min-width:0; text-align:left}
   .ltitle h1{margin:0; font-size:16px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
-  .lartist{margin:2px 0 0; font-size:13px}
+  .lartist{margin:2px 0 0; font-size:13px; justify-content:flex-start}
   .lartist .i{width:14px; height:14px}
-  .lmeta{margin-top:4px; gap:6px}
+  .lmeta{margin-top:4px; gap:6px; justify-content:flex-start}
   .lchip{padding:2px 8px; font-size:12px}
   .lchip .i{width:13px; height:13px}
-  .seek{margin-top:6px}
-  .ctrls{margin-top:2px; gap:clamp(6px,3cqw,22px)}
-  /* volume sur la même ligne que les modes ; le libellé « Télécharger » devient une simple icône ronde */
-  .ltools{flex-wrap:nowrap; gap:6px; margin-top:2px}
-  .modes{flex:none; flex-wrap:nowrap; gap:2px; margin:0}
-  .modes .abtn{width:38px; height:38px}
-  #b-sleep{padding:4px 8px}
-  .vol{flex:1; min-width:84px; width:auto; max-width:none}
+  .seek{margin-top:4px; gap:8px}
+  .ctrls{margin-top:0}
+  /* outils sur une ligne : vitesse, minuterie, téléchargement (icône ronde) puis volume */
+  .ltools{flex-wrap:nowrap; gap:8px; margin-top:0; padding-top:0; border-top:0}
+  .modes{flex:none; flex-wrap:nowrap; gap:6px; margin:0}
+  #b-sleep{padding:4px 10px}
+  .vol{flex:1; min-width:84px; width:auto; max-width:none; margin-left:0}
   #b-full{display:none}
   #l-dl{width:36px; height:36px; padding:0; justify-content:center; border-radius:50%}
   #l-dl .lbl{display:none}
   .lmsg{min-height:0; margin-top:2px}
   .lmsg:empty{display:none}
+  /* listes compactes : durée en badge sur la pochette, « … » et « Ouvrir » réduits à des icônes, tuiles « À propos » sur deux colonnes */
+  .ltrack{grid-template-columns:22px 52px minmax(0,1fr); gap:10px; padding:8px 0 8px 6px; min-height:68px}
+  .ltrack .num{width:22px; font-size:12.5px}
+  .lthumb{width:52px; border-radius:10px; grid-area:1 / 2}
+  .ltrack .td{grid-area:1 / 2; z-index:1; align-self:end; justify-self:end; min-width:0; margin:0 3px 3px 0; padding:0 4px; border-radius:5px; font-size:10.5px; line-height:15px; font-weight:600; color:#fff; background:rgba(0,0,0,.72)}
+  .ltrack .td:empty{display:none}
+  .ltrack .tn{font-size:14.5px}
+  .tpill{display:none!important}
+  .lmore{width:36px; height:36px; margin-right:2px}
+  .lopen{width:40px; height:40px; padding:0; justify-content:center; border-radius:50%}
+  .lopen .lbl{display:none}
+  .lfact{padding:10px 12px; gap:10px}
+  .lfi{width:38px; height:38px}
 }
 
 /* écran peu haut ET large (téléphone en paysage) : le lecteur compact occupe la colonne de gauche, il défile seul si besoin ; les listes sont à droite */
@@ -245,14 +282,20 @@
   .lqueue,.labout{padding:12px}
 }
 
-/* grand écran : un peu plus d'air autour des cartes */
-@media(min-width:1000px){.listen{gap:24px}.lqueue,.labout{padding:22px}}
+@media(min-width:800px) and (max-width:999px),(min-width:1600px){.lfacts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* tablette : carte du lecteur en haut (pochette à gauche, titre à droite), listes dessous */
 @media(max-width:860px) and (min-width:640px){
   .lhead{grid-template-columns:auto minmax(0,1fr); grid-template-areas:"art info" "art acts" "viz viz"}
   .lacts{margin-top:4px}
-  .lfact{padding:0 18px}
 }
 
 /* plein écran : la carte du lecteur occupe tout l'écran */
-.lplayer:fullscreen{display:flex; flex-direction:column; justify-content:center; max-width:none; border-radius:0; border:0; padding:max(28px,4vw)}
-.lplayer:fullscreen .lviz{height:clamp(80px,14vh,160px)}
+.lplayer:fullscreen{display:flex; flex-direction:column; justify-content:center; max-width:none; max-height:none; border-radius:0; border:0; padding:max(28px,4vw)}
+.lplayer:fullscreen .lviz{display:block; height:clamp(80px,14vh,160px)}
+.lplayer:fullscreen .lhead{grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"art info acts" "art viz viz"; justify-items:stretch}
+.lplayer:fullscreen .lart{--cv:clamp(150px,18vw,212px); width:calc(var(--cv) * 1.3)}
+.lplayer:fullscreen .vinyl{display:block}
+.lplayer:fullscreen .lacts{position:static}
+.lplayer:fullscreen .ltitle{text-align:left}
+.lplayer:fullscreen .lartist,.lplayer:fullscreen .lmeta{justify-content:flex-start}

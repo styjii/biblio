@@ -179,3 +179,46 @@ button.ctx-item{width:100%; border:0; background:none; font:inherit; text-align:
   .wfacts{gap:24px}
 }
 @media(min-width:1000px){.next{max-height:calc(100vh - var(--tb) - 32px)}}
+
+/* ---------- Refonte : listes de vidéos, vidéos verticales, informations ----------
+   Ces règles complètent celles du dessus (mêmes sélecteurs, plus bas dans la feuille : elles l'emportent) et restent hors des blocs @media exacts
+   que les tests de disposition (lecteur collé, mode cinéma) surveillent. */
+
+/* ligne de la liste : vignette 16/9 avec durée, titre sur deux lignes, taille, pastille « En lecture », bouton « … » */
+.row{gap:14px; padding:8px; border-radius:16px}
+.row:hover{background:var(--bg-2); border-color:var(--border)}
+.row.cur{background:var(--accent-soft); border-color:var(--accent); box-shadow:none}
+.rthumb{width:136px; border-radius:11px; box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.rthumb .dur{right:6px; bottom:6px; padding:0 6px; font-size:11px; line-height:17px}
+.rthumb .bar{height:3px}
+.rinfo{display:flex; flex-direction:column; justify-content:center; gap:2px; padding:0}
+.rname{font-size:14.5px; font-weight:650; line-height:1.3}
+.rsub{margin:0; font-size:12.5px}
+.rnow{align-items:center; align-self:flex-start; gap:6px; margin-top:5px; padding:2px 10px 2px 8px; border-radius:99px; font-size:11.5px; font-weight:700; color:var(--accent); background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.rnow::before{content:''; width:6px; height:6px; border-radius:50%; background:currentColor}
+.row.cur .rnow{display:inline-flex}
+.rmore{width:36px; height:36px}
+@media(max-width:640px){.rthumb{width:128px}.row{gap:12px; padding:6px}}
+@media screen and (min-width:641px) and (max-width:999px){.watch:not([data-lv='grid']) .list{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 12px}}      /* tablette : deux colonnes de lignes, pas une longue liste à moitié vide */
+@media screen and (min-width:1000px) and (max-width:1279px){.rthumb{width:112px}.row{gap:10px}}
+
+/* informations : durée et taille en tuiles */
+.wfacts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; min-width:min(100%,340px)}
+.wfacts > div{padding:12px 16px; border-radius:14px; background:var(--bg-2); border:1px solid var(--border)}
+.wfacts dt{font-size:13px}
+.wfacts dd{margin-top:4px; font-size:16px; font-weight:700}
+
+/* vidéo verticale (classe posée par le script) : le lecteur est plus haut que le 16/9 pour que l'image ne soit pas réduite à une bande étroite */
+@media screen and (min-width:1000px){.player.tall{aspect-ratio:4/3}}
+@media screen and (max-width:999px) and (min-height:501px){
+  .dock .player.tall{aspect-ratio:1/1; max-height:44vh; max-height:44dvh}
+  .dock .chips [data-meta-wrap='dur'],.dock .chips .chip:first-child{display:none}      /* la durée est dans le lecteur, le type dans l'icône de la page : place pour les autres pastilles */
+}
+@media screen and (max-width:360px) and (min-height:501px){.dock .chips{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent); mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent)}}
+
+/* bureau peu haut (ordinateur portable, tablette en paysage) : pas de fil d'Ariane, le lecteur occupe la hauteur disponible */
+@media screen and (min-width:1000px) and (max-height:700px){
+  .wcrumb{display:none}
+  .player{aspect-ratio:auto; height:calc(100vh - var(--tb) - 24px); height:calc(100dvh - var(--tb) - 24px); min-height:260px}
+  .watch{padding-top:12px}
+}

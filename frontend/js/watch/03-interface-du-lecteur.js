@@ -187,6 +187,7 @@ class PlayerUI {
   #fit() {
     const {videoWidth: w, videoHeight: h} = video;
     this.#box.style.setProperty('--vp-ar', w && h ? (w / h).toFixed(4) : '');           // vide : retour à 16/9
+    this.#box.classList.toggle('tall', !!(w && h && h > w * 1.05));                     // vidéo verticale : le lecteur est moins large que haut (CSS .player.tall)
     let fill = false;
     if (this.#page.classList.contains('theater') && this.#fullscreen && w && h && this.#box.clientHeight) {
       const r = (this.#box.clientWidth / this.#box.clientHeight) / (w / h);             // écran / vidéo : > 1 = écran plus large que la vidéo

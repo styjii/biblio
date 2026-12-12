@@ -1,4 +1,4 @@
-{# Lecteur audio (maquette « carte du lecteur + playlist + à propos »). Mise en page adaptée par frontend/css/listen.css selon la largeur ET la hauteur de l'écran : carte du lecteur, playlist et « À propos » en colonne sur grand écran ; lecteur compact collé sous l'en-tête sur téléphone. La liste des pistes est remplie par frontend/js/listen/ à partir de window.LCFG ; la recherche de l'en-tête (#search) filtre les pistes. #}
+{# Lecteur audio (maquette « carte du lecteur + playlist + à propos »). Mise en page adaptée par frontend/css/listen.css selon la largeur ET la hauteur de l'écran : sur grand écran (>= 1000 px), carte du lecteur collée à gauche et playlist + « À propos » à droite ; carte puis listes en colonne sur tablette ; lecteur compact collé sous l'en-tête sur téléphone. Commandes : lecture, ±10 s, piste précédente / suivante, aléatoire, répétition sur une même rangée ; vitesse, minuterie, téléchargement, volume sur la rangée du dessous. La liste des pistes est remplie par frontend/js/listen/ à partir de window.LCFG ; la recherche de l'en-tête (#search) filtre les pistes. #}
 <main class='listen' id='listen' data-folder='{{ folder_name }}'>
   <section class='lplayer' id='l-player'>
     <div class='lhead'>
@@ -31,16 +31,16 @@
       <span id='l-dur' class='time'>0:00</span>
     </div>
     <div class='ctrls'>
-      <button id='b-shuffle' class='abtn' type='button' title='Lecture aléatoire (S)' aria-label='Lecture aléatoire' aria-pressed='false'>{{ icon shuffle 24 }}</button>
+      <button id='b-shuffle' class='abtn alt' type='button' title='Lecture aléatoire (S)' aria-label='Lecture aléatoire' aria-pressed='false'>{{ icon shuffle 24 }}</button>
       <button id='b-prev' class='abtn' type='button' title='Piste précédente (P)' aria-label='Piste précédente'>{{ icon prev 24 }}</button>
+      <button id='b-back' class='abtn skip' type='button' title='Reculer de 10 s (J)' aria-label='Reculer de 10 secondes'>{{ icon back10 24 }}</button>
       <button id='b-play' class='abtn big' type='button' title='Lecture / pause (espace)' aria-label='Lecture'>{{ icon play 24 }}</button>
+      <button id='b-fwd' class='abtn skip' type='button' title='Avancer de 10 s (L)' aria-label='Avancer de 10 secondes'>{{ icon fwd10 24 }}</button>
       <button id='b-next' class='abtn' type='button' title='Piste suivante (N)' aria-label='Piste suivante'>{{ icon next 24 }}</button>
-      <button id='b-repeat' class='abtn' type='button' title='Répétition (R)' aria-label='Répétition : désactivée' aria-pressed='false'>{{ icon repeat 24 }}</button>
+      <button id='b-repeat' class='abtn alt' type='button' title='Répétition (R)' aria-label='Répétition : désactivée' aria-pressed='false'>{{ icon repeat 24 }}</button>
     </div>
     <div class='ltools'>
       <div class='modes'>
-        <button id='b-back' class='abtn sm' type='button' title='Reculer de 10 s (J)' aria-label='Reculer de 10 secondes'>{{ icon back10 24 }}</button>
-        <button id='b-fwd' class='abtn sm' type='button' title='Avancer de 10 s (L)' aria-label='Avancer de 10 secondes'>{{ icon fwd10 24 }}</button>
         <button id='b-rate' class='pill sm' type='button' title='Vitesse de lecture (&lt; et &gt;)' aria-label='Vitesse de lecture'>1×</button>
         <button id='b-sleep' class='pill sm' type='button' title='Minuterie d&#39;arrêt (T)' aria-label='Minuterie d&#39;arrêt : désactivée' aria-pressed='false'>Minuterie</button>
         <a class='pill sm' id='l-dl' href='#' title='Télécharger la piste' aria-label='Télécharger la piste'>{{ icon download 16 }}<span class='lbl'>Télécharger</span></a>
@@ -85,13 +85,13 @@
   </section>
   <section class='labout'>
     <h2>{{ icon star_fill 22 }}À propos de ce morceau</h2>
+    <a class='pill lopen' id='l-open' href='#' target='_blank' rel='noopener' title='Ouvrir dans un nouvel onglet' aria-label='Ouvrir dans un nouvel onglet'>{{ icon external 18 }}<span class='lbl'>Ouvrir dans un nouvel onglet</span></a>
     <dl class='lfacts'>
-      <div class='lfact'><span class='lfi'>{{ icon eq 26 }}</span><div><dt>Format</dt><dd id='f-fmt'>—</dd></div></div>
-      <div class='lfact'><span class='lfi'>{{ icon audio_lines 26 }}</span><div><dt>Débit</dt><dd id='f-kbps'>—</dd></div></div>
-      <div class='lfact'><span class='lfi'>{{ icon clock 26 }}</span><div><dt>Durée</dt><dd id='f-len'>—</dd></div></div>
-      <div class='lfact'><span class='lfi'>{{ icon folder 26 }}</span><div><dt>Taille</dt><dd id='f-size'>—</dd></div></div>
+      <div class='lfact'><span class='lfi'>{{ icon eq 22 }}</span><div><dt>Format</dt><dd id='f-fmt'>—</dd></div></div>
+      <div class='lfact'><span class='lfi'>{{ icon audio_lines 22 }}</span><div><dt>Débit</dt><dd id='f-kbps'>—</dd></div></div>
+      <div class='lfact'><span class='lfi'>{{ icon clock 22 }}</span><div><dt>Durée</dt><dd id='f-len'>—</dd></div></div>
+      <div class='lfact'><span class='lfi'>{{ icon folder 22 }}</span><div><dt>Taille</dt><dd id='f-size'>—</dd></div></div>
     </dl>
-    <a class='pill lopen' id='l-open' href='#' target='_blank' rel='noopener'>{{ icon external 18 }}Ouvrir dans un nouvel onglet</a>
   </section>
 </main>
 <audio id='l-audio' preload='metadata'></audio>

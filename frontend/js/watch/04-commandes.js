@@ -47,7 +47,12 @@ class VideoPlayer {
     const dock = $('dock');
     const watch = $('watch');
     if (!dock || !watch || typeof ResizeObserver === 'undefined') return;
-    this.#dockObserver = new ResizeObserver(() => watch.style.setProperty('--dock-h', `${dock.offsetHeight}px`));
+    this.#dockObserver = new ResizeObserver(() => {
+      const before = watch.style.getPropertyValue('--dock-h');
+      const now = `${dock.offsetHeight}px`;
+      watch.style.setProperty('--dock-h', now);
+      if (before && before !== now && this.#listMode() === 'fixed') requestAnimationFrame(() => this.#revealCurrent(false));     // la zone fixe a changé de taille (forme de la vidéo connue) : la vidéo en cours ne doit pas rester cachée dessous
+    });
     this.#dockObserver.observe(dock);
   }
 
