@@ -37,6 +37,7 @@ class VideoPlayer {
     const list = this.#listMode();
     if (list === 'aside') document.querySelector('.row.cur')?.scrollIntoView({block: 'nearest'});
     else if (list === 'fixed') requestAnimationFrame(() => this.#revealCurrent(false));      // la liste défile sous le lecteur fixe : la vidéo en cours doit y être visible
+    this.#bindPlaylistBar();
     this.#order.restore(this.#shuffle);
     this.#renderModes();
   }
@@ -227,6 +228,7 @@ class VideoPlayer {
     this.#guard.reset();
     this.#resume.reset();
     this.#order.restore(this.#shuffle);                    // l'ordre (dans l'ordre ou mélangé) se poursuit depuis la nouvelle vidéo
+    this.#syncPlaylistUi();
     video.src = source;                                    // le plein écran reste sur le même élément : il n'est jamais fermé
     this.#ui.reload();
     play();
@@ -330,6 +332,8 @@ class VideoPlayer {
   setAutoNext(on) {
     this.#autoNext = on;
     prefs.set('autonext', on ? '1' : '0');
+    this.#syncPlaylistUi();
+    this.#ui.refreshMenu();
     say(on ? 'Lecture automatique activée.' : 'Lecture automatique désactivée.');
   }
 
@@ -354,6 +358,41 @@ class VideoPlayer {
   #renderModes() {
     this.#ui.renderModes({shuffle: this.#shuffle, repeat: this.#repeat});
     video.loop = this.#repeat === 'one';
+    this.#syncPlaylistUi();
+  }
+
+  /** La liste de lecture est UNE SEULE : « Dans ce dossier ». Ses trois réglages (lecture automatique, aléatoire, répétition) ont un seul état, celui de cette classe :
+      le menu des paramètres, la barre au-dessus de la liste et le clavier (S, R) le lisent et le modifient par les mêmes méthodes. */
+  #bindPlaylistBar() {
+    document.querySelector('.plmodes')?.addEventListener('click', (e) => {
+      const what = e.target.closest?.('[data-pl]')?.dataset.pl;
+      if (what === 'auto') this.setAutoNext(!this.#autoNext);
+      else if (what === 'shuffle') this.setShuffle(!this.#shuffle);
+      else if (what === 'repeat') this.cycleRepeat();
+    }, {signal: alive.signal});
+  }
+
+  /** Reporte l'état des réglages sur la barre de la liste, et repère dans la liste la vidéo où mène « suivante » (l'ordre mélangé y devient visible). */
+  #syncPlaylistUi() {
+    const label = {off: 'désactivée', all: 'toutes les vidéos', one: 'cette vidéo'}[this.#repeat];
+    for (const button of document.querySelectorAll('.plmodes [data-pl]')) {
+      const kind = button.dataset.pl;
+      const on = kind === 'auto' ? this.#autoNext : kind === 'shuffle' ? this.#shuffle : this.#repeat !== 'off';
+      button.setAttribute('aria-pressed', String(on));
+      if (kind === 'repeat') {
+        button.setAttribute('aria-label', `Répétition : ${label}`);
+        button.title = `Répétition (R) : ${label}`;
+        button.querySelector('.plv').textContent = {off: 'Répéter', all: 'Tout répéter', one: 'Une vidéo'}[this.#repeat];
+        const icon = this.#repeat === 'one' ? icons.repeat1 : icons.repeat;
+        if (icon) button.querySelector('.plic').innerHTML = icon;
+      }
+    }
+    const next = this.#order.next === undefined ? undefined : items[this.#order.next]?.f;
+    for (const row of document.querySelectorAll('.list .row')) {
+      let same = false;
+      try { same = next !== undefined && decodeURIComponent(row.dataset.f) === next; } catch { /* nom illisible : pas de repère */ }
+      row.classList.toggle('upnext', same);
+    }
   }
 
   /* ----- clavier ----- */

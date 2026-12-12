@@ -57,6 +57,8 @@ class PlayerUI {
   #locked = false;                                       // commandes verrouillées (boutons, gestes et clavier sont sans effet)
   #lockTimer = 0;
   #compact = false;                                      // lecteur étroit : précédente / suivante, cinéma et image dans l'image sont dans le menu des paramètres
+                                                         // Une seule liste de lecture : celle de la page (« Dans ce dossier »). Le menu n'en a pas : il porte seulement ses réglages (lecture automatique, aléatoire, répétition,
+                                                         // précédente / suivante), les mêmes que la barre au-dessus de la liste (VideoPlayer, 04-commandes.js).
   #observers = [];                                       // ResizeObserver et MutationObserver à déconnecter
 
   /** `settings` : PlaybackSettings (volume, vitesse) ; `host` : VideoPlayer (vidéo suivante / précédente). */
@@ -302,7 +304,7 @@ class PlayerUI {
       if (compact === this.#compact) return;
       this.#compact = compact;
       this.#box.classList.toggle('compact', compact);
-      if (!this.#menu.hidden) this.#openMenu(['view', 'nav'].includes(this.#panel) && !compact ? 'root' : this.#panel);
+      if (!this.#menu.hidden) this.#openMenu(this.#panel === 'view' && !compact ? 'root' : this.#panel);
     };
     if (typeof ResizeObserver !== 'undefined') {
       const observer = new ResizeObserver(apply);
@@ -717,10 +719,6 @@ class PlayerUI {
       row('Affichage', {header: true, onClick: () => this.#openMenu('root')});
       row('Mode cinéma', {icon: icons.theater ?? '', toggle: {on: this.#page.classList.contains('theater')}, onClick: () => { this.toggleTheater(); this.#renderMenu(true); }});
       if (this.#pip) row("Image dans l'image", {icon: icons.pip ?? '', toggle: {on: Boolean(document.pictureInPictureElement)}, onClick: () => { this.#closeMenu(); this.togglePip(); }});
-    } else if (this.#panel === 'nav' && this.#compact) {
-      row('Liste de lecture', {header: true, onClick: () => this.#openMenu('root')});
-      row('Vidéo précédente', {icon: icons.prev ?? '', onClick: () => { this.#closeMenu(); this.#host.previous(); }});
-      row('Vidéo suivante', {icon: icons.next ?? '', onClick: () => { this.#closeMenu(); this.#host.next(); }});
     } else if (this.#panel === 'sleep') {
       row("Minuterie d'arrêt", {header: true, onClick: () => this.#openMenu('root')});
       for (const choice of SleepTimer.CHOICES) {
@@ -736,11 +734,14 @@ class PlayerUI {
       row('Lecture automatique', {icon: ic('queue'), toggle: {on: host.autoNext}, onClick: () => { host.setAutoNext(!host.autoNext); this.#renderMenu(true); }});
       row('Lecture aléatoire', {icon: ic('shuffle'), toggle: {on: host.shuffle}, onClick: () => host.setShuffle(!host.shuffle)});
       row('Répétition', {icon: ic('repeat'), value: repeatLabel[host.repeat], onClick: () => this.#openMenu('repeat')});
+      if (this.#compact && items.length > 1) {          // petit lecteur : précédente / suivante ne sont plus dans la barre ; elles agissent sur la liste de la page, juste après ses réglages
+        row('Vidéo précédente', {icon: ic('prev'), onClick: () => { this.#closeMenu(); host.previous(); }});
+        row('Vidéo suivante', {icon: ic('next'), onClick: () => { this.#closeMenu(); host.next(); }});
+      }
       if (host.variants.length > 1) {                      // seulement s'il existe réellement d'autres résolutions de cette vidéo
         row('Qualité', {icon: ic('film'), value: host.variants.find((variant) => variant.current)?.label ?? '', onClick: () => this.#openMenu('quality')});
       }
       row('Vitesse de lecture', {icon: ic('gauge'), value: rateLabel(this.#settings.rate), onClick: () => this.#openMenu('speed')});
-      if (this.#compact && items.length > 1) row('Liste de lecture', {icon: ic('queue'), onClick: () => this.#openMenu('nav')});          // petit lecteur : précédente / suivante ne sont plus dans la barre
       if (this.#compact) row('Affichage', {icon: ic('theater'), value: this.#page.classList.contains('theater') ? 'Cinéma' : 'Standard', onClick: () => this.#openMenu('view')});      // cinéma, image dans l'image
       row("Minuterie d'arrêt", {icon: ic('moon'), value: host.sleep.active ? host.sleep.short() : 'Désactivée', onClick: () => this.#openMenu('sleep')});
       if (this.#fullscreen) {                            // pas de sens hors plein écran : le navigateur n'autorise le verrouillage qu'en plein écran

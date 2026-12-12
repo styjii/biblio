@@ -74,7 +74,7 @@ function makeWorld({shuffle = false, startPaused = false, fetch} = {}) {
   video.parentElement = {offsetHeight: 225};
   elements.player = video;
   const doc = {visibilityState: 'visible', fullscreenElement: null, documentElement: {style: {setProperty() {}}},
-    getElementById: (id) => (elements[id] ??= element()), querySelector: () => null, createElement: () => element()};
+    getElementById: (id) => (elements[id] ??= element()), querySelector: () => null, querySelectorAll: () => [], createElement: () => element()};
   listeners(doc);
 
   const win = {};

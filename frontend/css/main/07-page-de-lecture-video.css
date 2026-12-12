@@ -222,3 +222,15 @@ button.ctx-item{width:100%; border:0; background:none; font:inherit; text-align:
   .player{aspect-ratio:auto; height:calc(100vh - var(--tb) - 24px); height:calc(100dvh - var(--tb) - 24px); min-height:260px}
   .watch{padding-top:12px}
 }
+
+/* ---------- Liste de lecture unique : barre de réglages et repère « À suivre » ---------- */
+.plmodes{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px}
+.plbtn{display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 12px; border-radius:99px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); font:inherit; font-size:13px; font-weight:600; white-space:nowrap; cursor:pointer; transition:background .15s,border-color .15s,color .15s}
+.plbtn:hover{color:var(--text); border-color:var(--accent)}
+.plbtn[aria-pressed='true']{color:var(--accent); background:var(--accent-soft); border-color:var(--accent)}
+.plbtn:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.plic{display:inline-grid}
+.plic .i,.plic svg{width:16px; height:16px}
+.rnext{display:none; align-self:flex-start; margin-top:5px; padding:1px 9px; border-radius:99px; font-size:11.5px; font-weight:600; color:var(--muted); border:1px dashed var(--border)}
+.row.upnext:not(.cur) .rnext{display:block}
+.watch[data-lv='grid'] .plmodes{margin-bottom:10px}
