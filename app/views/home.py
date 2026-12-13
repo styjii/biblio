@@ -8,6 +8,7 @@ from app import config
 from app.assets import HOME_CSS, HOME_JS, PROGRESS_JS, SLEEP_JS, THEME_JS, WATCH_JS
 from app.devices import monitor
 from app.icons import icon
+from app.playable import is_playable
 from app.templating import render
 from app.utils import js_json
 from app.views.cards import folder_count, tone_of
@@ -79,6 +80,8 @@ def _recent(ip):
             continue
         p = config.paths.resolve(entry["file"], mount)
         if p is None or not p.is_file():
+            continue
+        if entry["cat"] == "video" and not is_playable(p):      # une vidéo supprimée, vidée ou devenue illisible n'est pas proposée à la reprise
             continue
         page, ic, cls = FREQUENT_OPEN[entry["cat"]]
         parent = entry["file"].rpartition("/")[0]

@@ -9,6 +9,7 @@ from app.catalog import index as file_index
 from app.filesystem import rel_of
 from app.icons import icon
 from app.media import media
+from app.playable import is_playable
 from app.templating import render
 from app.views.cards import video_row
 
@@ -49,7 +50,13 @@ def similar_videos(p, skip, limit=6):
             continue
         scored.append((-len(mine & _words(v)), v.parent != p.parent.parent, str(v).casefold(), v))
     scored.sort(key=lambda row: row[:3])
-    return [row[3] for row in scored[:limit]]
+    found = []
+    for row in scored:                                         # l'index peut dater : on ne garde que les vidéos qui existent et se lisent encore
+        if is_playable(row[3]):
+            found.append(row[3])
+            if len(found) == limit:
+                break
+    return found
 
 
 def similar_blocks(videos):

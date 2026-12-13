@@ -96,6 +96,8 @@ class FileHandler(HomeRoutes, GalleryRoutes, BrowseRoutes, ViewerRoutes, PlayerR
                 self.serve_meta(arg("f"))
             elif path == "/variants":
                 self.serve_variants(arg("f"))
+            elif path == "/playable":
+                self.serve_playable(q.get("f", []), arg("d"))
             elif path == "/cover":
                 self.serve_cover(arg("f"))
             elif path == "/sub":

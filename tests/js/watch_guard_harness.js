@@ -184,28 +184,7 @@ const out = {};
   out.pause_respectee = {paused: w.video.paused, error: !!w.video.error, time: w.video.currentTime};
 }
 
-// 5. Fin de vidéo hors connexion : la suivante n'est ouverte qu'au retour du réseau
-{
-  const w = started(makeWorld());
-  w.dropNetwork();
-  w.video.currentTime = 599.9;
-  w.video.ended = true;
-  w.video.paused = true;
-  w.video.emit('ended');
-  const during = w.ctx.location.href;
-  w.restoreNetwork();
-  out.suivante_hors_connexion = {during, after: w.ctx.location.href};
-}
-
-// 6. Fin de vidéo avec réseau : la suivante s'ouvre aussitôt
-{
-  const w = started(makeWorld());
-  w.video.currentTime = 599.9;
-  w.video.ended = true;
-  w.video.paused = true;
-  w.video.emit('ended');
-  out.suivante_en_ligne = {href: w.ctx.location.href};
-}
+// 5 et 6 : voir plus bas (le contrôle de disponibilité qui précède l'ouverture d'une vidéo est asynchrone).
 
 // 7. Erreur de décodage répétée en ligne (fichier abîmé) : on n'insiste pas à l'infini
 {
@@ -330,7 +309,32 @@ const out = {};
 
 // 12. Choix de la résolution : seulement avec de vraies versions du fichier ; même position, même état lecture / pause.
 (async () => {
-  const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
+  const flush = async (turns = 6) => { for (let i = 0; i < turns; i++) await Promise.resolve(); };
+  // 5. Fin de vidéo hors connexion : la suivante n'est ouverte qu'au retour du réseau
+  {
+    const w = started(makeWorld());
+    w.dropNetwork();
+    w.video.currentTime = 599.9;
+    w.video.ended = true;
+    w.video.paused = true;
+    w.video.emit('ended');
+    await flush(20);
+    const during = w.ctx.location.href;
+    w.restoreNetwork();
+    out.suivante_hors_connexion = {during, after: w.ctx.location.href};
+  }
+
+  // 6. Fin de vidéo avec réseau : la suivante s'ouvre aussitôt
+  {
+    const w = started(makeWorld());
+    w.video.currentTime = 599.9;
+    w.video.ended = true;
+    w.video.paused = true;
+    w.video.emit('ended');
+    await flush(20);
+    out.suivante_en_ligne = {href: w.ctx.location.href};
+  }
+
   const versions = () => [
     {f: 'a.mp4', q: 'a.mp4', w: 1920, h: 1080, tier: 1080, label: '1080p (Full HD)', current: true},
     {f: 'a_360p.mp4', q: 'a_360p.mp4', w: 640, h: 360, tier: 360, label: '360p', current: false},

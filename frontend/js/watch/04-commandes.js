@@ -17,6 +17,8 @@ class VideoPlayer {
   #repeat = ['off', 'all', 'one'].includes(prefs.get('repeat', 'off')) ? prefs.get('repeat', 'off') : 'off';   // off | all | one
   #local = local ? new LocalFiles(this) : null;            // lecteur de l'accueil : liste des fichiers de l'appareil
   #dockObserver = null;
+  #checking = false;                                     // contrôle de disponibilité de la liste en cours
+  #hiddenAt = 0;                                         // page masquée depuis (ms) : au retour, la liste est revérifiée
 
   constructor() {
     this.#guard = new PlaybackGuard();                     // s'abonne seul aux événements de la vidéo (reprise après coupure)
@@ -29,6 +31,8 @@ class VideoPlayer {
     this.#loadVariants();
     this.#ui = new PlayerUI(this.#settings, this);
     this.#guard.onFatal = (text) => this.#ui.showError(text);
+    this.#guard.isGone = () => this.#currentGone();
+    this.#watchAvailability();
 
     document.addEventListener('keydown', (e) => this.#onKey(e), {signal: alive.signal});
     this.#setupMediaSession();
@@ -70,15 +74,127 @@ class VideoPlayer {
     return Boolean(document.fullscreenElement || document.webkitFullscreenElement || video.webkitDisplayingFullscreen);
   }
 
-  #goto(target) {
+  /** Ouvre la vidéo `target`, après avoir vérifié qu'elle existe encore et se lit : une vidéo disparue est retirée de la liste et la suivante (dans le sens
+      `direction`, 1 ou -1) est ouverte à la place. `auto` : enchaînement de fin de vidéo (pas de retour au début de la liste sauf répétition). */
+  #goto(target, direction = 1, auto = false) {
     if (this.#switching) return;
-    this.#order.save(target);
-    if (local) return this.#loadLocal(target);             // aucune page à ouvrir : le fichier est lu sur place
-    if (!this.#isFullscreen()) return this.#leaveTo(target);
+    if (local) {                                           // aucune page à ouvrir : le fichier est lu sur place
+      this.#order.save(target);
+      return this.#loadLocal(target);
+    }
+    this.#switching = true;                                // le contrôle est asynchrone : pas de second départ pendant ce temps
+    this.#start(target, direction, auto);
+  }
+
+  async #start(target, direction, auto) {
+    const ready = await this.#available(target, direction, auto);
+    if (ready === null) { this.#switching = false; return; }
+    this.#order.save(ready);
+    this.#enter(ready);
+  }
+
+  #enter(target) {
+    if (!this.#isFullscreen()) { this.#switching = false; return this.#leaveTo(target); }
     // Plein écran : ouvrir une autre page le fermerait, et le navigateur interdit de le rouvrir sans geste de l'utilisateur.
     // La vidéo suivante est donc chargée dans le même lecteur, qui reste en plein écran. En cas d'échec : navigation classique.
-    this.#switching = true;
     this.#loadInPlace(target).catch(() => this.#leaveTo(target)).finally(() => { this.#switching = false; });
+  }
+
+  /* ----- disponibilité des vidéos de la liste ----- */
+  /** `target` si cette vidéo existe encore et se lit ; sinon elle est retirée de la liste (message) et on passe à la suivante. null : plus rien à ouvrir.
+      Sans réponse du serveur (réseau coupé), on laisse faire : le garde-fou de lecture prend le relais. */
+  async #available(target, direction, auto) {
+    for (let tries = items.length; tries > 0; tries--) {
+      const item = items[target];
+      if (!item) return null;
+      const result = await Availability.files([item.f]);
+      const reason = result?.[item.f];
+      if (!result || reason === null || reason === undefined) return target;
+      say(`« ${Availability.title(item.f)} » ${Availability.text(reason)} : vidéo ignorée.`);
+      this.#remove(new Set([item.f]));
+      const next = direction > 0 ? this.#order.next : this.#order.previous;
+      if (next !== undefined) target = next;
+      else if (direction < 0) target = this.#order.last;
+      else if (this.#repeat === 'all' || !auto) target = this.#order.wrap(this.#shuffle);
+      else { say('Fin de la liste.'); return null; }
+      if (items[target]?.f === items[index]?.f && items.length < 2) { say('Aucune autre vidéo disponible dans cette liste.'); return null; }
+    }
+    return null;
+  }
+
+  /** Retire de la liste (page, ordre de lecture, compteur) les vidéos `files`, sauf `keep` (la vidéo de référence : l'ouverte, par défaut). -> nombre retiré */
+  #remove(files, keep = items[index]?.f) {
+    const removed = [];
+    items.forEach((item, i) => { if (files.has(item.f) && item.f !== keep) removed.push(i); });
+    if (!removed.length) return 0;
+    for (const i of [...removed].reverse()) items.splice(i, 1);
+    index = Math.max(0, items.findIndex((item) => item.f === keep));
+    this.#order.remove(removed);                           // le mélange en cours est conservé
+    const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    for (const row of document.querySelectorAll('.list .row')) {
+      let path = '';
+      try { path = decodeURIComponent(row.dataset.f); } catch { continue; }
+      if (!files.has(path) || path === keep) continue;
+      if (calm) { row.remove(); continue; }
+      row.classList.add('gone');                           // la ligne se replie en douceur (CSS), puis disparaît
+      setTimeout(() => row.remove(), 280);
+    }
+    const count = $('list-pos');
+    if (count) count.textContent = `${index + 1} / ${items.length}`;
+    this.#order.save();
+    this.#syncPlaylistUi();
+    return removed.length;
+  }
+
+  /** Revérifie toute la liste auprès du serveur (au retour sur la page, du réseau ou de l'historique) et retire ce qui a disparu. */
+  async #refreshAvailability() {
+    if (local || this.#checking || this.#switching) return;
+    this.#checking = true;
+    try {
+      const found = await Availability.folder();
+      if (!found) return;                                  // pas de réponse : rien n'est retiré
+      const gone = new Set(items.filter((item) => found[item.f] !== null).map((item) => item.f));
+      const count = this.#remove(gone);
+      if (count) say(count === 1 ? '1 vidéo indisponible a été retirée de la liste.' : `${count} vidéos indisponibles ont été retirées de la liste.`);
+    } finally {
+      this.#checking = false;
+    }
+  }
+
+  #watchAvailability() {
+    if (local) return;
+    setTimeout(() => this.#refreshAvailability(), 1500);   // la liste reçue du serveur est déjà filtrée : ce contrôle rattrape une page restaurée du cache ou restée longtemps ouverte
+    window.addEventListener('pageshow', (e) => { if (e.persisted) this.#refreshAvailability(); }, {signal: alive.signal});
+    window.addEventListener('online', () => this.#refreshAvailability(), {signal: alive.signal});
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.#hiddenAt = Date.now();
+      else if (this.#hiddenAt && Date.now() - this.#hiddenAt > 20000) this.#refreshAvailability();
+    }, {signal: alive.signal});
+  }
+
+  /** (Garde de lecture, à chaque erreur du flux) La vidéo ouverte existe-t-elle encore et se lit-elle ? Sinon : message, retrait, passage à la suivante. -> true si elle a disparu */
+  async #currentGone() {
+    if (local) return false;
+    const file = items[index]?.f;
+    const result = file ? await Availability.files([file]) : null;
+    const reason = result?.[file];
+    if (!result || reason === null || reason === undefined) return false;      // le fichier est là : coupure réseau ou format, le garde-fou s'en occupe
+    this.#onGone(file, reason);
+    return true;
+  }
+
+  #onGone(file, reason) {
+    const text = `« ${Availability.title(file)} » ${Availability.text(reason)}.`;
+    video.pause();
+    this.#resume.forget();                                 // pas de position mémorisée pour un fichier qui n'existe plus
+    if (items.length < 2) {                                // dernière vidéo de la liste : rien à enchaîner
+      this.#ui.showError(`Vidéo indisponible : ${text}`);
+      return;
+    }
+    const aim = items[this.#order.next ?? this.#order.previous ?? 0]?.f;      // la suivante dans l'ordre de lecture (retenue par son nom : les numéros changent)
+    this.#remove(new Set([file]), aim);
+    say(`${text} Passage à la suivante.`);
+    this.#goto(index, 1, true);
   }
 
   /** Lecteur de l'accueil : lit le fichier local `target` dans le même lecteur (mêmes étapes que #loadInPlace, sans page à lire).
@@ -300,16 +416,16 @@ class VideoPlayer {
 
   /** Vidéo suivante ; `auto` : fin de lecture (et non une demande de l'utilisateur). */
   next(auto = false) {
-    if (this.#order.next !== undefined) return this.#goto(this.#order.next);
-    if (this.#repeat === 'all' || (!auto && this.#order.count > 1)) return this.#goto(this.#order.wrap(this.#shuffle));
+    if (this.#order.next !== undefined) return this.#goto(this.#order.next, 1, auto);
+    if (this.#repeat === 'all' || (!auto && this.#order.count > 1)) return this.#goto(this.#order.wrap(this.#shuffle), 1, auto);
     if (!auto) { video.currentTime = 0; return play(); }              // une seule vidéo : « suivante » la relance
     say('Fin de la liste.');
   }
 
   previous() {
     if (video.currentTime > 3) { video.currentTime = 0; return; }
-    if (this.#order.previous !== undefined) return this.#goto(this.#order.previous);
-    if (this.#order.count > 1) return this.#goto(this.#order.last);
+    if (this.#order.previous !== undefined) return this.#goto(this.#order.previous, -1);
+    if (this.#order.count > 1) return this.#goto(this.#order.last, -1);
     video.currentTime = 0;
   }
 

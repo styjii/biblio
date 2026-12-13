@@ -83,7 +83,7 @@ class WatchGuardTests(unittest.TestCase):
     # --- choix de la résolution ---
     def test_resolutions_demandees_au_serveur_pour_la_video_ouverte(self):
         r = self.r["qualite_chargee"]
-        self.assertEqual(r["appels"], ["/variants?f=a.mp4"])
+        self.assertEqual([url for url in r["appels"] if not url.startswith("/playable")], ["/variants?f=a.mp4"])      # (le contrôle de disponibilité de la liste est testé à part)
         self.assertEqual((r["libelles"], r["courante"]), (["1080p (Full HD)", "360p"], [True, False]))
 
     def test_changement_de_resolution_garde_position_et_lecture(self):

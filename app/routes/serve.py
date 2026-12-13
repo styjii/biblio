@@ -11,6 +11,7 @@ from app.config import BUNDLE
 from app.devices import monitor
 from app.filesystem import guess_mime, kind_of, rel_of
 from app.filetypes import AUDIO_EXT, IMAGE_EXT, VIDEO_EXT
+from app.playable import PROBLEMS, UNREADABLE, video_problem
 from app.routes.base import BaseHandler
 
 # Formats déjà compressés : stockés tels quels dans l'archive (gain de temps, pas de gain de taille à espérer).
@@ -45,6 +46,11 @@ class ServeRoutes(BaseHandler):
             self.send_error(404, "Fichier introuvable")
             return
         kind = kind_of(p)
+        if kind == "video" and not download:                        # lecture : jamais un fichier absent, vide, illisible ou qui n'est pas une vidéo
+            problem = video_problem(p)
+            if problem:
+                self.send_error(403 if problem == UNREADABLE else 404, "Vidéo indisponible : " + PROBLEMS[problem])
+                return
         if download:
             disp = "attachment; filename*=UTF-8''" + quote(p.name)
             ctype = "application/octet-stream"

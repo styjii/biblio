@@ -12,6 +12,8 @@ import unittest
 import zipfile
 from pathlib import Path
 
+from tests.media_files import write_video
+
 ROOT = Path(__file__).resolve().parent.parent
 PORT = 18765
 TOKEN = "test-token"
@@ -191,7 +193,7 @@ class ServerTests(unittest.TestCase):
     def test_lecteur_video_commandes_et_liste(self):
         lib = Path(self.tmp.name) / "lib"
         for name in ("clip-a.mp4", "clip-b.mp4", "clip-c.mp4"):
-            (lib / name).write_bytes(b"\x00" * 16)
+            write_video(lib / name)
         try:
             status, page = self.get("/watch?f=clip-b.mp4")
             self.assertEqual(status, 200)

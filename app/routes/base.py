@@ -1,6 +1,7 @@
 """Socle du gestionnaire HTTP : envoi des réponses, cookies, session."""
 
 import json
+import os
 import re
 from http.cookies import SimpleCookie
 from http import HTTPStatus
@@ -23,7 +24,7 @@ class BaseHandler(BaseHTTPRequestHandler):
         self.send_bytes_body(content, ctype, extra)
 
     # Ressources chargées par la page elle-même (vignettes, sous-titres, scripts…) : erreur brute, sans page HTML.
-    _PLAIN_ERROR_PREFIXES = ("/thumb", "/cover", "/meta", "/variants", "/sub", "/progress", "/static/", "/docs/", "/legacy/",
+    _PLAIN_ERROR_PREFIXES = ("/thumb", "/cover", "/meta", "/variants", "/playable", "/sub", "/progress", "/static/", "/docs/", "/legacy/",
                              "/build/", "/web/", "/dashboard/", "/index/", "/s/")
 
     def send_error(self, code, message=None, explain=None):
@@ -65,8 +66,22 @@ class BaseHandler(BaseHTTPRequestHandler):
                         {"Cache-Control": "no-store", **(extra or {})})
 
     def send_file(self, path, ctype, disposition=None, extra=None):
+        """Envoie un fichier (avec plages d'octets). Il est ouvert AVANT d'annoncer la réponse : un fichier supprimé ou illisible donne une vraie erreur
+        (404, 403) au lieu d'une réponse 200 aussitôt interrompue, que le lecteur vidéo prendrait pour une panne de réseau."""
         try:
-            size = path.stat().st_size
+            f = open(path, "rb")
+        except PermissionError:
+            self.send_error(403, "Fichier illisible")
+            return
+        except OSError:
+            self.send_error(404)
+            return
+        with f:
+            self._send_opened(f, ctype, disposition, extra)
+
+    def _send_opened(self, f, ctype, disposition, extra):
+        try:
+            size = os.fstat(f.fileno()).st_size
         except OSError:
             self.send_error(404)
             return
@@ -103,16 +118,15 @@ class BaseHandler(BaseHTTPRequestHandler):
             self.send_header(k, v)
         self.end_headers()
         try:
-            with open(path, "rb") as f:
-                f.seek(start)
-                remaining = length
-                while remaining > 0:
-                    chunk = f.read(min(256 * 1024, remaining))
-                    if not chunk:
-                        break
-                    self.wfile.write(chunk)
-                    monitor.history.add_bytes(self._entry, len(chunk))
-                    remaining -= len(chunk)
+            f.seek(start)
+            remaining = length
+            while remaining > 0:
+                chunk = f.read(min(256 * 1024, remaining))
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                monitor.history.add_bytes(self._entry, len(chunk))
+                remaining -= len(chunk)
         except (BrokenPipeError, ConnectionResetError):
             pass
 

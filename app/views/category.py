@@ -11,6 +11,7 @@ from app import config
 from app.catalog import index
 from app.filesystem import card_kind
 from app.icons import icon
+from app.playable import is_playable
 from app.templating import render
 from app.views.cards import file_card, video_card
 from app.views.layout import SIDEBAR_CATS
@@ -83,6 +84,14 @@ def category_content(cat):
     if len(present) < len(shown):
         notes.append(_note(f"{_plural(len(shown) - len(present), 'fichier de l’index a disparu', 'fichiers de l’index ont disparu')} "
                            "depuis la dernière mise à jour : clique sur « Mettre à jour les fichiers ».", warn=True))
+        total -= len(shown) - len(present)                               # le compteur du bandeau ne compte que ce qui existe
+    if cat == "videos":                                                  # une vidéo vide, illisible ou qui n'en est pas une n'a pas de lecteur : elle n'est pas proposée
+        playable = [(mount, p) for mount, p in present if is_playable(p)]
+        if len(playable) < len(present):
+            notes.append(_note(f"{_plural(len(present) - len(playable), 'vidéo illisible ou invalide non listée', 'vidéos illisibles ou invalides non listées')} "
+                               "(fichier vide, droits d'accès, contenu endommagé). Elles restent visibles dans « Mes fichiers ».", warn=True))
+        total -= len(present) - len(playable)
+        present = playable
     shown = present
     if total > MAX_CARDS:
         notes.append(_note(f"Affichage limité aux {MAX_CARDS} premiers fichiers sur {total} : affine avec un dossier précis dans « Mes fichiers ».", warn=True))

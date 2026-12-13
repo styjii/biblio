@@ -48,6 +48,14 @@ class PlayOrder {
     try { sessionStorage.setItem(this.#key, JSON.stringify({sig: this.#signature, order: this.#order, cur: index, next})); } catch { /* ordre non mémorisé */ }
   }
 
+  /** Des vidéos ont disparu de la liste : leur place est retirée de l'ordre (le mélange en cours est conservé) et les numéros qui suivent sont décalés.
+      `removed` : leurs numéros AVANT retrait ; `index` (vidéo de référence) doit déjà être celui d'APRÈS retrait. */
+  remove(removed) {
+    const gone = new Set(removed);
+    this.#order = this.#order.filter((i) => !gone.has(i)).map((i) => i - removed.filter((r) => r < i).length);
+    this.#pos = Math.max(0, this.#order.indexOf(index));
+  }
+
   get count() { return this.#count; }
   get next() { return this.#order[this.#pos + 1]; }      // undefined en fin de liste
   get previous() { return this.#order[this.#pos - 1]; }  // undefined au début

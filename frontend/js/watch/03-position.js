@@ -65,6 +65,9 @@ class ResumeTracker {
     this.#load();
   }
 
+  /** La vidéo ouverte n'existe plus : plus aucune position n'est enregistrée pour elle (pas de position fantôme). */
+  forget() { this.#resumed = false; }
+
   /** Lue jusqu'au bout : on oublie la position. */
   finish() { Progress.done(this.#rel); }
 }

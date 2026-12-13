@@ -10,6 +10,7 @@ import time
 import unittest
 from pathlib import Path
 
+from tests.media_files import write_video
 from app import config
 from app.devices import ActivityHistory
 from app.sysinfo import SystemInfo, folder_sizes
@@ -192,7 +193,10 @@ class HomeServerTests(unittest.TestCase):
         for name, files in (("interne", ["memo-interne.txt", "clip.mp4"]), ("externe", ["rapport.txt"])):
             (t / name / "dossier").mkdir(parents=True)
             for f in files:
-                (t / name / f).write_text("contenu\n", encoding="utf-8")
+                if f.endswith(".mp4"):
+                    write_video(t / name / f)
+                else:
+                    (t / name / f).write_text("contenu\n", encoding="utf-8")
         (t / "dossier-courant").mkdir()
         (t / "dossier-courant" / "local.txt").write_text("local\n", encoding="utf-8")
         cls.t = t

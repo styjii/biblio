@@ -9,6 +9,7 @@ import time
 import unittest
 from pathlib import Path
 
+from tests.media_files import write_video
 from app import assets
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,7 +26,7 @@ class EnTeteTests(unittest.TestCase):
         (lib / "sub" / "deep").mkdir(parents=True)
         (lib / "sub" / "deep" / "notes.txt").write_text("x\n", encoding="utf-8")
         for name in ("clip-a.mp4", "clip-b.mp4"):
-            (lib / "sub" / name).write_bytes(b"\0" * 64)
+            write_video(lib / "sub" / name)
         for name in ("a.mp3", "b.mp3"):
             (lib / "sub" / name).write_bytes(b"\0" * 64)
         env = tmp / "test.env"

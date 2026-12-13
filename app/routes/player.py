@@ -9,6 +9,7 @@ from app.assets import DECORATE_JS, HOVER_PREVIEW_JS, LISTEN_CSS, LISTEN_JS, PRO
 from app.filesystem import guess_mime, kind_of, list_dir, playback_key, rel_of
 from app.icons import icon
 from app.media import MediaLibrary, media
+from app.playable import MISSING, PROBLEMS, playable_videos, video_problem
 from app.playback import playback
 from app.resolution import find_variants
 from app.templating import render
@@ -26,8 +27,12 @@ class PlayerRoutes(BaseHandler):
         if p is None or not p.is_file() or kind_of(p) != "video":
             self.send_error(404, "Vidéo introuvable")
             return
+        problem = video_problem(p)                                   # existe, accessible, non vide, vraiment une vidéo : sinon pas de lecteur
+        if problem:
+            self.send_error(404, "Vidéo indisponible : " + PROBLEMS[problem])
+            return
         _, files = list_dir(p.parent)
-        siblings = [f for f in (files or []) if kind_of(f) == "video"] or [p]
+        siblings = playable_videos(files or []) or [p]               # la liste ne contient que des vidéos lisibles
         try:
             idx = siblings.index(p)
         except ValueError:
@@ -154,11 +159,11 @@ class PlayerRoutes(BaseHandler):
         """Versions d'une vidéo dans d'autres résolutions (fichiers du même dossier portant le même titre et la même durée), de la plus haute à
         la plus basse. Liste vide s'il n'y en a pas : le lecteur ne propose alors aucun choix de résolution."""
         p = config.paths.resolve(rel)
-        if p is None or not p.is_file() or kind_of(p) != "video":
+        if p is None or not p.is_file() or kind_of(p) != "video" or video_problem(p):
             self.send_error(404)
             return
         _, files = list_dir(p.parent)
-        siblings = [f for f in (files or []) if kind_of(f) == "video"]
+        siblings = playable_videos(files or [])
 
         def probe(path):
             with media.semaphore:
@@ -168,6 +173,26 @@ class PlayerRoutes(BaseHandler):
         self.send_json({"variants": [
             {"f": rel_of(v["path"]), "q": quote(rel_of(v["path"]), safe=""), "w": v["w"], "h": v["h"], "tier": v["tier"],
              "label": v["label"], "current": v["current"]} for v in variants]})
+
+    def serve_playable(self, files, folder):
+        """Disponibilité des vidéos, pour le lecteur (fichier supprimé, disque débranché, droits retirés depuis l'ouverture de la page).
+        `f` (répétable, 200 au plus) : ces vidéos ; sinon `d` : toutes les vidéos du dossier. -> {"videos": {chemin: None si lisible, sinon le motif}}.
+        Une vidéo absente de la réponse pour `d` n'existe plus. Dossier illisible : 503 (le lecteur ne retire alors rien)."""
+        result = {}
+        if files:
+            for rel in files[:200]:
+                p = config.paths.resolve(rel)
+                result[rel] = MISSING if p is None else video_problem(p)
+        else:
+            folder_path = config.paths.resolve(folder)
+            listed = list_dir(folder_path)[1] if folder_path is not None and folder_path.is_dir() else None
+            if listed is None:
+                self.send_error(503, "Dossier inaccessible")
+                return
+            for f in listed:
+                if kind_of(f) == "video":
+                    result[rel_of(f)] = video_problem(f)
+        self.send_json({"videos": result})
 
     def serve_cover(self, rel):
         p = config.paths.resolve(rel)

@@ -11,6 +11,9 @@ class PlaybackGuard {
   static DECODE_BACKOFF = [0, 5, 15];                     // erreur de décodage : 1er essai à la même position, puis 5 s plus tôt, puis 15 s plus tôt, puis depuis 0:00
                                                           // (un saut vers une position précise peut échouer alors que la lecture continue passe : on repart d'un point sûr)
 
+  isGone = null;                                          // async () => true si le FICHIER lui-même a disparu ou n'est plus lisible : inutile alors de recharger sans fin
+  #gone = false;                                          // le fichier a disparu : plus aucun rechargement jusqu'à une autre vidéo (ou un clic sur la vidéo)
+  #probing = false;
   onFatal = null;                                         // appelé avec un message quand plus rien n'est tenté (l'interface affiche alors l'écran d'erreur)
   #good = 0;                                              // dernière position où la lecture était réellement en cours (ou visée par un saut)
   #wantPlay = false;                                      // la lecture était voulue (pas mise en pause par l'utilisateur)
@@ -50,6 +53,7 @@ class PlaybackGuard {
 
   /** Autre vidéo chargée dans le même lecteur : on oublie tout de la précédente (position, reprises en cours, erreurs). */
   reset() {
+    this.#gone = false;
     this.#clearStall();
     clearTimeout(this.#retryTimer);
     this.#retryTimer = 0;
@@ -95,7 +99,29 @@ class PlaybackGuard {
     say(`Reprise à ${Progress.fmt(this.#good)}.`);
   }
 
+  /** Chaque erreur du flux fait vérifier que le fichier existe encore et se lit ; sinon on s'arrête, au lieu de recharger sans fin un fichier absent. */
+  async #probe() {
+    if (this.#probing || this.#gone || !this.isGone) return;
+    this.#probing = true;
+    try {
+      if (await this.isGone()) this.abandon();
+    } catch { /* vérification impossible : le garde-fou continue */ } finally {
+      this.#probing = false;
+    }
+  }
+
+  /** Plus aucun rechargement programmé ni en attente. */
+  abandon() {
+    this.#gone = true;
+    clearTimeout(this.#retryTimer);
+    this.#retryTimer = 0;
+    this.#clearStall();
+    this.#recovering = false;
+    this.#restore = null;
+  }
+
   #onError() {
+    this.#probe();
     console.warn(`Lecture : erreur ${video.error?.code} (${video.error?.message || 'sans détail'}) à ${Progress.fmt(video.currentTime || 0)}`);   // pour le diagnostic (console du navigateur)
     if (video.error?.code === 4 && !this.#everLoaded && navigator.onLine !== false) return;   // format non pris en charge dès le départ : un rechargement n'y changerait rien
     this.#recover('Lecture interrompue.');
@@ -141,6 +167,7 @@ class PlaybackGuard {
 
   /** Relance immédiatement la reprise (réseau revenu, page de nouveau visible) ; `play` : l'utilisateur veut lire la vidéo. */
   #retryNow(play = false) {
+    this.#gone = false;                                      // un clic ou le retour du réseau redonne sa chance au fichier (disque rebranché) : s'il manque toujours, l'erreur suivante l'écarte de nouveau
     this.#retries = 0;
     this.#recover('Connexion rétablie.', true);
     if (play && this.#restore) this.#restore.play = true;
@@ -150,6 +177,7 @@ class PlaybackGuard {
       Si le rechargement échoue (réseau encore coupé), l'erreur qui suit reprogramme un nouvel essai, un peu plus tard :
       on n'abandonne jamais, la lecture repart d'elle-même dès que le serveur répond de nouveau. */
   #recover(reason, now = false) {
+    if (this.#gone) return;
     this.#clearStall();
     const decode = video.error?.code === 3 && navigator.onLine !== false;
     if (decode && this.#retries > PlaybackGuard.DECODE_BACKOFF.length) {

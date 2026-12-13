@@ -234,3 +234,7 @@ button.ctx-item{width:100%; border:0; background:none; font:inherit; text-align:
 .rnext{display:none; align-self:flex-start; margin-top:5px; padding:1px 9px; border-radius:99px; font-size:11.5px; font-weight:600; color:var(--muted); border:1px dashed var(--border)}
 .row.upnext:not(.cur) .rnext{display:block}
 .watch[data-lv='grid'] .plmodes{margin-bottom:10px}
+
+/* ---------- Vidéo devenue indisponible : sa ligne se replie avant de disparaître ---------- */
+.row.gone{pointer-events:none; opacity:0; transform:scale(.96); transition:opacity .22s ease,transform .22s ease}
+@media(prefers-reduced-motion:reduce){.row.gone{transition:none}}
