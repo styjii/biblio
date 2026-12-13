@@ -29,6 +29,7 @@ class TrackList {
     tracks.forEach((track, i) => {
       const wrap = part('div', 'lrow');
       wrap.dataset.i = i;
+      wrap.style.setProperty('--i', Math.min(i, 12));          // apparition en cascade (les premières lignes seulement : les suivantes sont hors de vue)
       const row = part('button', 'ltrack');
       row.type = 'button';
       row.dataset.i = i;

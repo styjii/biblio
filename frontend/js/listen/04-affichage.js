@@ -5,13 +5,63 @@ class PlayerView {
   #image = $('l-img');
   #seek = $('l-seek');
   #volume = $('l-vol');
+  #root = $('listen');
+  #card = $('l-player');
+  #raf = 0;                                                // image d'animation de la barre de position (seulement en lecture, page visible)
+  #running = false;
+  #lastValue = -1;
+  #lastSecond = -1;
+  #reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  #lastPlaying = null;
   loading = false;                                         // en attente de données : le bouton lecture tourne
   seeking = false;                                         // le curseur de position est tenu par l'utilisateur
+  onPalette = null;                                        // appelé avec la couleur de la piste (le spectre la reprend)
 
   constructor() {
-    this.#image.addEventListener('load', () => { this.#cover.classList.add('has-img'); this.#image.hidden = false; });
+    this.#image.addEventListener('load', () => {
+      this.#cover.classList.add('has-img');
+      this.#image.hidden = false;
+      this.#tint(Palette.fromImage(this.#image) ?? Palette.fromText($('l-title').textContent));
+    });
     this.#image.addEventListener('error', () => { this.#cover.classList.remove('has-img'); this.#image.hidden = true; });
+    document.addEventListener('visibilitychange', () => this.#frames(this.#running));       // page masquée : plus d'animation ; de retour : elle reprend
   }
+
+  /** Teinte la carte du lecteur : la couleur change en douceur (transition CSS des fonds qui l'utilisent). */
+  #tint(color) {
+    const tuned = Palette.tune(color);
+    this.#root.style.setProperty('--lc', tuned.main);
+    this.#root.style.setProperty('--lc2', tuned.alt);
+    this.onPalette?.(tuned);
+  }
+
+  /** Changement de piste : titre, artiste et pastilles réapparaissent en douceur (animation CSS relancée). */
+  #swap() {
+    if (this.#reduced) return;
+    this.#card.classList.remove('lswap');
+    void this.#card.offsetWidth;                           // relance l'animation même si la classe était déjà posée
+    this.#card.classList.add('lswap');
+  }
+
+  /** Pendant la lecture, le curseur et son remplissage avancent à chaque image affichée (fluide) ; le reste du temps, seuls les événements de l'audio les mettent à jour. */
+  #frames(on) {
+    this.#running = on;
+    if (on && !this.#raf && !document.hidden) this.#raf = requestAnimationFrame(this.#step);
+  }
+
+  #step = () => {
+    this.#raf = 0;
+    if (!this.#running || document.hidden) return;
+    if (!this.seeking && isReady()) {
+      const ratio = Math.min(1, audio.currentTime / audio.duration);
+      this.#seek.style.setProperty('--p', `${(ratio * 100).toFixed(3)}%`);
+      const value = Math.round(ratio * 10000);
+      if (value !== this.#lastValue) { this.#lastValue = value; this.#seek.value = value; }
+      const second = Math.floor(audio.currentTime);
+      if (second !== this.#lastSecond) { this.#lastSecond = second; $('l-cur').textContent = formatTime(audio.currentTime); }
+    }
+    this.#raf = requestAnimationFrame(this.#step);
+  };
 
   renderPlay(playing) {
     const button = $('b-play');
@@ -20,7 +70,13 @@ class PlayerView {
     button.setAttribute('aria-busy', String(this.loading));
     button.setAttribute('aria-label', playing ? 'Pause' : 'Lecture');
     this.#cover.classList.toggle('playing', playing && !this.loading);
-    $('l-player').classList.toggle('playing', playing && !this.loading);      // disque vinyle qui tourne
+    this.#card.classList.toggle('playing', playing && !this.loading);        // pochette qui s'agrandit, disque qui sort et tourne, halo qui respire
+    this.#card.classList.toggle('paused', !playing);
+    this.#frames(playing && !this.loading);
+    if (this.#lastPlaying !== playing) {                                      // le bouton « pop » à chaque changement lecture / pause
+      this.#lastPlaying = playing;
+      button.classList.remove('pop'); void button.offsetWidth; button.classList.add('pop');
+    }
   }
 
   renderModes(shuffle, repeat) {
@@ -61,7 +117,7 @@ class PlayerView {
     const ready = isReady();
     const duration = ready ? audio.duration : 0;
     const percent = ready ? audio.currentTime / duration * 100 : 0;
-    if (!this.seeking) this.#seek.value = Math.round(percent * 10);
+    if (!this.seeking) this.#seek.value = this.#lastValue = Math.round(percent * 100);
     const shown = this.seeking ? this.#seek.value / 10 : percent;
     let buffered = 0;
     if (ready) {                                           // fin de la plage déjà en mémoire tampon autour de la position
@@ -74,7 +130,7 @@ class PlayerView {
     }
     this.#seek.style.setProperty('--p', `${shown}%`);
     this.#seek.style.setProperty('--b', `${Math.max(shown, buffered)}%`);
-    $('l-cur').textContent = formatTime(this.seeking && ready ? this.#seek.value / 1000 * duration : audio.currentTime);
+    $('l-cur').textContent = formatTime(this.seeking && ready ? this.#seek.value / 10000 * duration : audio.currentTime);
     $('l-dur').textContent = formatTime(duration);
     this.#seek.setAttribute('aria-valuetext', `${formatTime(audio.currentTime)} sur ${formatTime(duration)}`);
   }
@@ -85,6 +141,7 @@ class PlayerView {
   applyTitle(info, index) {
     const title = info?.title || tracks[index].n;
     const subtitle = [info?.artist, info?.album].filter(Boolean).join(' · ');
+    if (!info) this.#swap();                                 // début de piste (les informations complètes arrivent ensuite, sans nouvelle animation)
     $('l-title').textContent = title;
     $('l-artist').textContent = subtitle;
     $('l-artist').parentElement.hidden = !subtitle;
@@ -97,6 +154,7 @@ class PlayerView {
     this.#image.hidden = true;
     this.#image.removeAttribute('src');
     if (info?.cover) this.#image.src = PlayerView.coverUrl(index);
+    else this.#tint(Palette.fromText(tracks[index].n));      // sans pochette : couleur tirée du titre (la teinte de l'image la remplace dès qu'elle est chargée)
   }
 
   #updateSession(title, info, index) {

@@ -201,10 +201,10 @@
   .llist{max-height:max(320px,calc(100vh - var(--tb) - 230px)); max-height:max(320px,calc(100dvh - var(--tb) - 230px))}
   /* carte étroite : pochette centrée sous le titre de la piste, actions en haut à droite */
   .lhead{grid-template-columns:minmax(0,1fr); grid-template-areas:"art" "info" "viz"; justify-items:center; row-gap:16px}
-  .lart{--cv:min(clamp(150px,30dvh,280px),66cqw); width:var(--cv)}
+  .lart{--cv:min(clamp(140px,26dvh,280px),66cqw); width:var(--cv)}
   .vinyl,.cbadge{display:none}
   .lacts{position:absolute; top:16px; right:16px; z-index:2}
-  .lacts .abtn{background:rgba(15,12,45,.55); backdrop-filter:blur(6px)}
+  .lacts .abtn{background:rgba(15,12,45,.6)}
   .ltitle{text-align:center; width:100%}
   .lartist,.lmeta{justify-content:center}
   .lviz{width:100%; height:clamp(44px,6dvh,64px)}
@@ -299,3 +299,184 @@
 .lplayer:fullscreen .lacts{position:static}
 .lplayer:fullscreen .ltitle{text-align:left}
 .lplayer:fullscreen .lartist,.lplayer:fullscreen .lmeta{justify-content:flex-start}
+
+/* =====================================================================
+   Habillage « Spotify » : couleur de la pochette, halo, pochette qui respire, disque qui sort, barre fine, boutons, pistes en cascade.
+   Tout ce qui bouge n'utilise que transform et opacity (rien qui force la mise en page) ; les animations continues ne tournent que pendant
+   la lecture (.playing) ; « moins d'animations » (prefers-reduced-motion) les supprime. La couleur (--lc, --lc2) est posée sur .listen par le script (Palette).
+   ===================================================================== */
+.listen{--lc:#5b4bdb; --lc2:#a24bd6}
+
+.lplayer{
+  isolation:isolate;                                        /* le halo (z-index:-1) reste dans la carte */
+  background-color:color-mix(in srgb,var(--lc) 16%,#0a0920);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.3));
+  border-color:color-mix(in srgb,var(--lc) 40%,transparent);
+  transition:background-color .9s ease,border-color .9s ease;
+  animation:lrise .6s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes lrise{from{opacity:0; transform:translateY(14px)}}
+
+/* halo : deux nappes de la couleur de la pochette (et de sa voisine) qui dérivent lentement pendant la lecture */
+.lglow{position:absolute; inset:0; z-index:-1; overflow:hidden; border-radius:inherit; pointer-events:none}
+.lglow i{
+  position:absolute; width:120%; aspect-ratio:1; border-radius:50%; background:var(--lc); opacity:.55; will-change:transform;
+  -webkit-mask-image:radial-gradient(closest-side,#000,transparent); mask-image:radial-gradient(closest-side,#000,transparent);
+  transition:background-color .9s ease; animation:ldrift 16s ease-in-out infinite alternate paused;
+}
+.lglow i:first-child{top:-60%; left:-30%}
+.lglow i:last-child{bottom:-65%; right:-40%; background:var(--lc2); opacity:.4; animation-delay:-8s}
+.lplayer.playing .lglow i{animation-play-state:running}
+@keyframes ldrift{to{transform:translate3d(9%,7%,0) scale(1.14)}}
+
+/* pochette : plus petite en pause, elle s'agrandit en lecture ; son ombre prend la couleur de la pochette ; un halo pulse derrière elle */
+.cover{
+  transform:scale(.9); transform-origin:50% 58%;
+  box-shadow:0 14px 34px -8px rgba(0,0,0,.6);
+  transition:transform .6s cubic-bezier(.22,1.3,.4,1),box-shadow .6s ease;
+}
+.lplayer.playing .cover{transform:none; box-shadow:0 28px 60px -12px color-mix(in srgb,var(--lc) 80%,#000),0 12px 30px rgba(0,0,0,.45)}
+.cover.has-img img{animation:limg .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes limg{from{opacity:0; transform:scale(1.08)}}
+.lart::before{content:''; position:absolute; left:0; top:0; width:var(--cv); height:var(--cv); border-radius:50%; background:radial-gradient(closest-side,var(--lc),transparent); opacity:0; pointer-events:none}
+.lplayer.playing .lart::before{animation:lhalo 2.8s ease-out infinite}
+@keyframes lhalo{0%{opacity:.55; transform:scale(1)}100%{opacity:0; transform:scale(1.45)}}
+
+/* disque : il sort de derrière la pochette quand la lecture démarre, et tourne ; en pause il se range et s'arrête en douceur (la rotation est seulement suspendue) */
+.vinyl{
+  background:none; box-shadow:none; transform:translateX(-34%);
+  transition:transform .8s cubic-bezier(.22,1.2,.4,1);
+}
+.vinyl::before{
+  content:''; position:absolute; inset:0; border-radius:50%;
+  background:radial-gradient(circle,#0b0b12 0 17%,var(--lc) 17% 19%,#0b0b12 19% 100%),repeating-radial-gradient(circle,rgba(255,255,255,.07) 0 1px,transparent 1px 4px);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--lc) 60%,transparent),0 0 34px color-mix(in srgb,var(--lc) 55%,transparent);
+  animation:lspin 7s linear infinite paused;
+}
+.lplayer.playing .vinyl{animation:none; transform:none}
+.lplayer.playing .vinyl::before{animation-play-state:running}
+
+/* changement de piste : titre, artiste et pastilles remontent en douceur, la pochette se redresse */
+.lplayer.lswap .ltitle h1{animation:lin .5s cubic-bezier(.2,.8,.2,1) both}
+.lplayer.lswap .lartist{animation:lin .5s .06s cubic-bezier(.2,.8,.2,1) both}
+.lplayer.lswap .lmeta{animation:lin .5s .12s cubic-bezier(.2,.8,.2,1) both}
+.lplayer.lswap .cover{animation:lcover .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes lin{from{opacity:0; transform:translateY(10px)}}
+@keyframes lcover{from{opacity:.5; transform:scale(.82) rotate(-2deg)}}
+
+/* titre un peu plus affirmé */
+.ltitle h1{letter-spacing:-.01em; font-weight:800}
+.lartist{color:color-mix(in srgb,var(--lc) 35%,#fff)}
+.lchip{background:rgba(255,255,255,.1)}
+.lchip .i{color:color-mix(in srgb,var(--lc) 40%,#fff)}
+
+/* barre de position et volume, fines : elles grossissent et montrent leur poignée au survol, au clavier et pendant le glissement (toujours sur écran tactile) */
+.seek .rng,.vol .rng{height:22px}
+.seek .rng::-webkit-slider-runnable-track,.vol .rng::-webkit-slider-runnable-track{height:4px; background:linear-gradient(to right,#fff 0 var(--p),rgba(255,255,255,.34) var(--p) var(--b,var(--p)),rgba(255,255,255,.18) var(--b,var(--p)) 100%); transition:height .15s}
+.seek .rng::-moz-range-track,.vol .rng::-moz-range-track{height:4px; background:linear-gradient(to right,#fff 0 var(--p),rgba(255,255,255,.34) var(--p) var(--b,var(--p)),rgba(255,255,255,.18) var(--b,var(--p)) 100%)}
+.seek .rng::-webkit-slider-thumb,.vol .rng::-webkit-slider-thumb{width:0; height:12px; margin-top:-4px; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.45); transition:width .15s,margin .15s}
+.seek .rng::-moz-range-thumb,.vol .rng::-moz-range-thumb{width:0; height:12px; background:#fff; border:0; box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.seek .rng:hover::-webkit-slider-runnable-track,.seek .rng:focus-visible::-webkit-slider-runnable-track,.seek .rng:active::-webkit-slider-runnable-track,
+.vol .rng:hover::-webkit-slider-runnable-track,.vol .rng:focus-visible::-webkit-slider-runnable-track,.vol .rng:active::-webkit-slider-runnable-track{height:6px}
+.seek .rng:hover::-webkit-slider-thumb,.seek .rng:focus-visible::-webkit-slider-thumb,.seek .rng:active::-webkit-slider-thumb,
+.vol .rng:hover::-webkit-slider-thumb,.vol .rng:focus-visible::-webkit-slider-thumb,.vol .rng:active::-webkit-slider-thumb{width:12px; margin-top:-3px}
+.seek .rng:hover::-moz-range-thumb,.seek .rng:focus-visible::-moz-range-thumb,.seek .rng:active::-moz-range-thumb,
+.vol .rng:hover::-moz-range-thumb,.vol .rng:focus-visible::-moz-range-thumb,.vol .rng:active::-moz-range-thumb{width:12px}
+.seek .rng:focus-visible::-webkit-slider-thumb,.vol .rng:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px #15123d,0 0 0 4px #c4baff}
+@media(pointer:coarse){
+  .seek .rng,.vol .rng{height:30px}
+  .seek .rng::-webkit-slider-thumb,.vol .rng::-webkit-slider-thumb{width:14px; height:14px; margin-top:-5px}
+  .seek .rng::-moz-range-thumb,.vol .rng::-moz-range-thumb{width:14px; height:14px}
+}
+
+/* boutons : lecture blanche et ronde (le plus grand), pastille sous les modes actifs, légère « élasticité » à l'appui */
+.lplayer .abtn{position:relative; transition:background .15s,color .15s,transform .18s cubic-bezier(.3,1.5,.5,1)}
+.lplayer .abtn:active{transform:scale(.9)}
+.lplayer .abtn.big{background:#fff; color:#0d0b22; box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.lplayer .abtn.big:hover{background:#fff; filter:none; transform:scale(1.07)}
+.lplayer .abtn.big:active{transform:scale(.95)}
+.lplayer .abtn.big.pop:not(.loading) svg{animation:lpop .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes lpop{from{transform:scale(.6); opacity:.3}}
+.lplayer .abtn.on{background:none; color:color-mix(in srgb,var(--lc) 45%,#fff)}
+.lplayer .abtn.on::after{content:''; position:absolute; bottom:3px; left:50%; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:currentColor}
+.lplayer .pill{background:rgba(255,255,255,.1)}
+
+/* playlist : lignes en cascade, titre de la piste en cours dans la couleur de l'application, bouton lecture au survol de la pochette */
+.lrow{animation:lrowin .5s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(var(--i,0) * 35ms)}
+@keyframes lrowin{from{opacity:0; transform:translateY(8px)}}
+.lrow:has(.ltrack.cur) .tn{color:var(--accent)}
+@media(hover:hover){
+  .lthumb::before{content:''; position:absolute; inset:0; z-index:1; background:rgba(0,0,0,.5); opacity:0; transition:opacity .15s}
+  .lthumb::after{content:''; position:absolute; left:50%; top:50%; z-index:2; width:16px; height:18px; margin:-9px 0 0 -6px; background:#fff; clip-path:polygon(0 0,100% 50%,0 100%); opacity:0; transform:scale(.7); transition:opacity .15s,transform .2s cubic-bezier(.3,1.5,.5,1)}
+  .ltrack:not(.cur):hover .lthumb::before{opacity:1}
+  .ltrack:not(.cur):hover .lthumb::after{opacity:1; transform:none}
+}
+
+/* moins d'animations : tout est fixe, seules les couleurs et les états changent */
+@media(prefers-reduced-motion:reduce){
+  .lplayer,.lrow,.lglow i,.lart::before,.vinyl::before,.cover.has-img img,.lplayer.lswap .ltitle h1,.lplayer.lswap .lartist,.lplayer.lswap .lmeta,.lplayer.lswap .cover,.lplayer.xl,.lplayer .abtn.big.pop svg{animation:none!important}
+  .cover,.vinyl,.lplayer .abtn,.lthumb::after{transition:none}
+  .cover{transform:none}
+}
+
+/* ---------- grand lecteur (téléphone en portrait) ----------
+   La carte compacte collée en haut s'agrandit en plein écran (bouton, ou appui sur la pochette) : grande pochette, spectre, commandes comme sur grand écran ;
+   « Réduire » (flèche, touche Échap) la ramène à sa place. Sa place dans la page est réservée (--ph) : la page ne saute pas. */
+.lplayer .lexpand{display:none}
+.lexpand svg{transform:rotate(-90deg); transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+@media(max-width:639px){
+  .lplayer .lexpand{display:grid; position:absolute; grid-column:auto; grid-row:auto; top:8px; right:max(8px,env(safe-area-inset-right)); z-index:2; width:36px; height:36px; background:rgba(255,255,255,.1)}
+  .lplayer .ltitle{padding-right:38px}
+  .lplayer .cover{cursor:pointer}
+  html.lxl{overflow:hidden}
+  .listen.hasxl{padding-top:var(--ph,0)}
+  .lplayer.xl{
+    position:fixed; inset:0; z-index:58; margin:0; display:flex; flex-direction:column; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;
+    border:0; border-radius:0; box-shadow:none;
+    padding:max(14px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));
+    animation:lsheet .4s cubic-bezier(.2,.9,.2,1) both;
+  }
+  @keyframes lsheet{from{opacity:0; transform:translateY(10%)}}
+  .lplayer.xl .lexpand{left:max(10px,env(safe-area-inset-left)); right:auto; top:max(10px,env(safe-area-inset-top)); width:42px; height:42px}
+  .lplayer.xl .lexpand svg{transform:rotate(90deg)}
+  .lplayer.xl .lhead{display:grid; grid-template-columns:minmax(0,1fr); grid-template-areas:none; justify-items:center; row-gap:18px; margin-top:52px}
+  .lplayer.xl .lart{grid-column:1; grid-row:1; --cv:min(74vw,36vh); --cv:min(74vw,36dvh); width:var(--cv); height:var(--cv)}
+  .lplayer.xl .cover{width:var(--cv); border-radius:22px}
+  .lplayer.xl .cover-ico svg{width:96px; height:96px}
+  .lplayer.xl .ltitle{grid-column:1; grid-row:2; width:100%; padding:0; text-align:center}
+  .lplayer.xl .ltitle h1{display:-webkit-box; font-size:clamp(20px,6vw,24px); -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+  .lplayer.xl .lartist{margin:6px 0 12px; font-size:16px; justify-content:center}
+  .lplayer.xl .lartist .i{width:18px; height:18px}
+  .lplayer.xl .lmeta{margin-top:0; justify-content:center; gap:8px}
+  .lplayer.xl .lchip{padding:5px 12px; font-size:13.5px}
+  .lplayer.xl .lchip .i{width:16px; height:16px}
+  .lplayer.xl .lviz{display:block; grid-column:1; grid-row:3; width:100%; height:clamp(36px,6vh,56px)}
+  .lplayer.xl .lacts{display:flex; position:absolute; top:max(10px,env(safe-area-inset-top)); right:max(10px,env(safe-area-inset-right)); z-index:2}
+  .lplayer.xl .lacts .abtn{width:42px; height:42px; background:rgba(255,255,255,.1)}
+  .lplayer.xl .seek{margin-top:22px}
+  .lplayer.xl .ctrls{margin-top:12px}
+  .lplayer.xl .ctrls .abtn.big{width:72px; height:72px}
+  .lplayer.xl .ctrls .abtn.big svg{width:32px; height:32px}
+  .lplayer.xl .ltools{flex-wrap:wrap; justify-content:center; gap:12px; margin-top:16px; padding-top:16px; border-top:1px solid var(--lline)}
+  .lplayer.xl .vol{flex:1 1 100%; max-width:none}
+  .lplayer.xl .lmsg{margin-top:10px}
+}
+
+/* le halo de la pochette (qui dépasse de la pochette) passe sous le titre et le spectre ; le halo de la carte et le bouton « agrandir » se calent sur toute la carte,
+   pas sur la zone de grille du mode compact (un élément absolu d'une grille se cale sur sa zone dès qu'il a un emplacement) */
+.lhead .ltitle,.lhead .lviz{position:relative; z-index:1}
+.lplayer>.lglow{grid-column:auto; grid-row:auto}
+
+/* cartes empilées (grand écran étroit, grand lecteur du téléphone) : la barre de position prend toute la largeur, les temps sont dessous, comme sur Spotify */
+@media(min-width:1000px) and (min-height:521px){
+  .seek{flex-wrap:wrap; gap:2px 0}
+  .seek input{order:-1; flex:1 1 100%}
+  .seek .time{flex:0 0 50%; min-width:0; text-align:left; font-size:12.5px}
+  .seek .time:last-child{text-align:right}
+}
+@media(max-width:639px){
+  .lplayer.xl .seek{flex-wrap:wrap; gap:2px 0}
+  .lplayer.xl .seek input{order:-1; flex:1 1 100%}
+  .lplayer.xl .seek .time{flex:0 0 50%; min-width:0; text-align:left; font-size:12.5px}
+  .lplayer.xl .seek .time:last-child{text-align:right}
+}

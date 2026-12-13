@@ -27,6 +27,7 @@ class AudioPlayer {
     audio.volume = volume;
     audio.muted = prefs.get('muted', '0') === '1';
 
+    this.#view.onPalette = (color) => this.#spectrum.setColor(color);
     this.#bindAudioEvents();
     this.#bindControls();
     this.#bindKeyboard();
@@ -260,7 +261,7 @@ class AudioPlayer {
     const releaseSeek = releaseAfterPointer(seek);
     seek.addEventListener('input', () => { view.seeking = true; view.renderSeek(); });
     seek.addEventListener('change', () => {
-      if (Number.isFinite(audio.duration)) audio.currentTime = seek.value / 1000 * audio.duration;
+      if (Number.isFinite(audio.duration)) audio.currentTime = seek.value / 10000 * audio.duration;
       view.seeking = false;
       view.renderSeek();
       releaseSeek();

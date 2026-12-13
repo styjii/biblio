@@ -26,10 +26,34 @@ class PageChrome {
       $('l-list').hidden = !open;
     });
     $('l-count').textContent = `${tracks.length} ${tracks.length > 1 ? 'pistes' : 'piste'}`;
+    this.#bindSheet();
     document.addEventListener('click', (e) => { if (this.#menu && !e.target.closest('.ctx, .lmore, #b-more')) this.#close(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.#close(); });
     addEventListener('scroll', () => this.#close(), {capture: true, passive: true});
     addEventListener('resize', () => this.#close());
+  }
+
+  /* ----- grand lecteur (téléphone en portrait) : la carte compacte s'agrandit en plein écran (grande pochette, spectre, commandes), comme sur Spotify ----- */
+  #bindSheet() {
+    const card = $('l-player');
+    const button = $('b-expand');
+    const phone = matchMedia('(max-width:639px)');
+    const set = (open) => {
+      if (open === card.classList.contains('xl')) return;
+      if (open) $('listen').style.setProperty('--ph', `${card.offsetHeight + 14}px`);          // la place de la carte compacte est gardée : la page ne saute pas à la fermeture
+      card.classList.toggle('xl', open);
+      $('listen').classList.toggle('hasxl', open);
+      document.documentElement.classList.toggle('lxl', open);                                // la page dessous ne défile plus
+      const label = open ? 'Réduire le lecteur' : 'Agrandir le lecteur';
+      button.setAttribute('aria-expanded', String(open));
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      if (open) card.scrollTop = 0;
+    };
+    button.addEventListener('click', () => set(!card.classList.contains('xl')));
+    $('l-cover').addEventListener('click', () => { if (phone.matches) set(true); });          // un appui sur la pochette ouvre le grand lecteur
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+    phone.addEventListener('change', () => { if (!phone.matches) set(false); });              // écran élargi ou pivoté : retour à la disposition normale
   }
 
   /** Nouvelle piste : format, favoris, lien « Ouvrir » ; débit, durée et taille arrivent avec les informations. */
