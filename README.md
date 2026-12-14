@@ -545,6 +545,9 @@ le dossier (avec son contenu) ou le raccourci dans la corbeille au lieu de l'eff
 
 ## Architecture
 
+> **Pour comprendre le code** : [docs/architecture.md](docs/architecture.md) explique comment une page est fabriquée, dans quel ordre les scripts s'exécutent et comment
+> les fichiers du frontend s'appellent entre eux ; [docs/carte-frontend.md](docs/carte-frontend.md) en donne le détail fichier par fichier (générée par `python3 tools/carte_frontend.py`).
+
 ```
 server.py                 point d'entrée (ne contient que l'appel à app.cli.main)
 editor.bundle.js          éditeur de texte (bundle JavaScript tiers, servi sur /static/editor.js)
@@ -553,7 +556,8 @@ vendor/                   Mermaid et highlight.js (aperçu Markdown), servis sur
 app/                      code Python
 frontend/                 tout le front-end : CSS, JS et HTML
 tests/                    tests (unittest)
-docs/screenshots/         captures d'écran du README
+docs/                     architecture.md (comprendre le code), carte-frontend.md (générée), screenshots/ (captures du README)
+tools/                    carte_frontend.py : génère docs/carte-frontend.md
 ffmpeg/bin/               (facultatif) ffmpeg et ffprobe « portables », détectés automatiquement
 .env.example              modèle de configuration
 ```
