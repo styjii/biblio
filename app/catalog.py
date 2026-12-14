@@ -9,6 +9,8 @@ Il s'exécute dans un fil à part, avec un état de progression (`status`) que l
 Périmètre strict : seuls les dossiers d'entrée de `config.library.mounts` (les chemins du .env : `BIBLIO_DISKS`, ou le dossier passé
 au lancement) sont parcourus. Jamais le reste du système : un chemin absent est ignoré, un raccourci (lien) qui mène hors du dossier
 d'entrée n'est pas suivi, un dossier d'entrée imbriqué dans un autre n'est parcouru qu'une fois, un chemin n'est enregistré qu'une fois.
+Profondeur : au plus `MAX_DEPTH` (3) niveaux de sous-dossiers sous chaque dossier d'entrée ; ce qui est plus profond n'est ni parcouru ni indexé
+(le parcours reste court, et les fichiers de ces dossiers restent accessibles par « Mes fichiers »).
 Classement des fichiers : `filesystem.category_of` (une seule règle pour toute l'application).
 
 Format du JSON :
@@ -30,6 +32,7 @@ from app.media import media
 from app.utils import atomic_write, natural_key
 
 VERSION = 1
+MAX_DEPTH = 3          # niveaux de sous-dossiers parcourus sous chaque dossier d'entrée (0 = la racine seule) : les dossiers plus profonds ne sont pas indexés
 MAX_FILES = 200000      # fichiers examinés au plus par dossier d'entrée (garde-fou)
 MAX_SECONDS = 600.0     # durée maximale du parcours d'un dossier d'entrée
 
@@ -189,15 +192,15 @@ class FileIndex:
             self._scans, self._updated, self._exists = scans, updated, True
 
     def _walk(self, mount, meta, counted):
-        """Fichiers d'UN dossier d'entrée, récursivement, sans en sortir (ni dossiers cachés, ni corbeille)."""
+        """Fichiers d'UN dossier d'entrée, sur `MAX_DEPTH` niveaux de sous-dossiers au plus, sans en sortir (ni dossiers cachés, ni corbeille)."""
         base = _realpath(mount.path)
         skip = {_realpath(m.path) for m in config.library.mounts if m.id != mount.id}   # dossiers d'entrée imbriqués : parcourus pour eux-mêmes
         deadline = time.monotonic() + MAX_SECONDS
         env_path = config.ENV_PATH                                # le .env (jeton, mot de passe) n'est jamais listé
         env_name = env_path.name if env_path is not None else None
-        seen, result, stack, examined = set(), [], [mount.path], 0
+        seen, result, stack, examined = set(), [], [(mount.path, 0)], 0      # pile de (dossier, profondeur)
         while stack:
-            folder = stack.pop()
+            folder, depth = stack.pop()
             real = _realpath(folder)
             if real in seen:                                      # raccourci qui reboucle sur un dossier déjà vu
                 continue
@@ -210,8 +213,8 @@ class FileIndex:
                         try:
                             if entry.is_dir():
                                 target = _realpath(entry.path)
-                                if not name.startswith(".") and target not in skip and _inside(target, base):   # un lien vers l'extérieur n'est pas suivi
-                                    stack.append(Path(entry.path))
+                                if depth < MAX_DEPTH and not name.startswith(".") and target not in skip and _inside(target, base):   # un lien vers l'extérieur n'est pas suivi
+                                    stack.append((Path(entry.path), depth + 1))
                             elif entry.is_file():
                                 path = Path(entry.path)
                                 if env_name == name and config.paths.is_env_file(path):

@@ -130,6 +130,18 @@ class IndexTests(unittest.TestCase):
         found = [e for e in self.entries() if e["name"] == "doublon.pdf"]
         self.assertEqual([e["root"] for e in found], [nested.mounts[0].id])
 
+    def test_le_parcours_s_arrete_a_trois_niveaux_de_sous_dossiers(self):
+        deep = self.t / "cur" / "n1" / "n2" / "n3" / "n4"
+        deep.mkdir(parents=True)
+        for folder, name in ((self.t / "cur" / "n1", "v1.mp4"), (self.t / "cur" / "n1" / "n2", "v2.mp4"),
+                             (self.t / "cur" / "n1" / "n2" / "n3", "v3.mp4"), (deep, "v4.mp4")):
+            (folder / name).write_bytes(b"x")
+        self.build()
+        videos = self.names(self.lib.mounts[0], "videos")
+        self.assertIn("v3.mp4", videos)                  # 3e niveau : indexé
+        self.assertNotIn("v4.mp4", videos)               # 4e niveau : ignoré
+        self.assertEqual(catalog.MAX_DEPTH, 3)
+
     def test_categories_lues_dans_l_index(self):
         self.build()
         cur, ext = self.lib.mounts[0], self.lib.mounts[1]
