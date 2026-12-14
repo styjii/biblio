@@ -53,6 +53,11 @@ class BlockParser {
     cells.push(cur.trim());
     return cells;
   }
+  /** Cellule de texte « long » : au moins trois mots et 36 caractères une fois retirés les adresses des liens, les balises et la ponctuation Markdown. */
+  static isLongCell(text) {
+    const plain = text.replace(/\]\([^)]*\)/g, ']').replace(/<[^>]*>|[`*_~[\]]/g, '').trim();
+    return plain.length >= 36 && plain.split(/\s+/).length >= 3;
+  }
   static isTableAt(lines, i) {
     if (i + 1 >= lines.length || !lines[i].includes('|')) return false;
     const sep = lines[i + 1];
@@ -67,18 +72,24 @@ class BlockParser {
       const r = c.slice(-1) === ':';
       return l && r ? 'center' : r ? 'right' : l ? 'left' : '';
     });
-    const cell = (tag, c, k) => {
-      return `<${tag}${al[k] ? ` style="text-align:${al[k]}"` : ''}>${inlineRenderer.html(c)}</${tag}>`;
-    };
-    let h = `<div class="tblwrap"><table><thead><tr>${head.map((c, k) => cell('th', c, k)).join('')}</tr></thead><tbody>`;
     i += 2;
+    const rows = [];
     while (i < n && !BlockParser.isBlank(lines[i]) && !BlockParser.startsBlock(lines[i])) {
       const row = BlockParser.splitRow(lines[i]);
       while (row.length < head.length) row.push('');
       row.length = head.length;
-      h += `<tr>${row.map((c, k) => cell('td', c, k)).join('')}</tr>`;
+      rows.push(row);
       i++;
     }
+    // Colonne de texte (au moins une cellule de plusieurs mots) : elle reçoit une largeur minimale, pour que le tableau
+    // défile plutôt que de la comprimer en lignes d'un seul mot. Les colonnes courtes (nombres, codes) gardent leur largeur naturelle.
+    const long = head.map((c, k) => [c, ...rows.map((r) => r[k])].some((t) => BlockParser.isLongCell(t)));
+    const cell = (tag, c, k) => {
+      const cls = long[k] ? ' class="long"' : '';
+      return `<${tag}${cls}${al[k] ? ` style="text-align:${al[k]}"` : ''}>${inlineRenderer.html(c)}</${tag}>`;
+    };
+    let h = `<div class="tblwrap"><table><thead><tr>${head.map((c, k) => cell('th', c, k)).join('')}</tr></thead><tbody>`;
+    for (const row of rows) h += `<tr>${row.map((c, k) => cell('td', c, k)).join('')}</tr>`;
     return {html: `${h}</tbody></table></div>`, next: i};
   }
   quote(qb) {

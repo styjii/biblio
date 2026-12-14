@@ -54,7 +54,8 @@ class HtmlSanitizer {
       }
       if (tag === 'a' && external) attributes += ' target="_blank" rel="noopener noreferrer"';
       if (tag === 'img') attributes += ' loading="lazy"';
-      out += HtmlSanitizer.VOID.has(tag) ? `<${tag}${attributes}>` : `<${tag}${attributes}>${inner}</${tag}>`;
+      const element = HtmlSanitizer.VOID.has(tag) ? `<${tag}${attributes}>` : `<${tag}${attributes}>${inner}</${tag}>`;
+      out += tag === 'table' ? `<div class="tblwrap">${element}</div>` : element; // même défilement horizontal que les tableaux Markdown
     }
     return out;
   }

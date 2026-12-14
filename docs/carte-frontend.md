@@ -73,7 +73,7 @@ Dans un même dossier, les fichiers sont **concaténés dans l'ordre du tableau 
 
 ## `js/markdown/` — /view d'un .md (lecteur Markdown)
 
-15 fichiers, 1398 lignes ; assemblé par `app/assets.py` en `MD_JS`.
+15 fichiers, 1410 lignes ; assemblé par `app/assets.py` en `MD_JS`.
 
 | # | Fichier | Rôle | Déclare | Utilise (autres fichiers) | Utilisé par |
 |---|---|---|---|---|---|
