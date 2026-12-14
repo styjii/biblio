@@ -46,6 +46,7 @@ class Application:
         parser.add_argument("-r", "--readonly", action="store_true", help="désactive l'édition")
         parser.add_argument("-e", "--env", help="fichier .env : BIBLIO_TOKEN, BIBLIO_PASSWORD (défaut : .env à côté de server.py)")
         parser.add_argument("-j", "--pdfjs", help="dossier contenant legacy/web/viewer.html (pdf.js)")
+        parser.add_argument("--reset-index", action="store_true", help="supprime le fichier d'index des catégories : il est recréé au démarrage")
         return parser
 
     def configure(self):
@@ -111,6 +112,15 @@ class Application:
 
     # --- exécution ---
     @staticmethod
+    def reset_index():
+        """Supprime le fichier d'index des catégories (index.json) : `index.start()` le recrée aussitôt par un parcours complet."""
+        try:
+            config.INDEX_PATH.unlink(missing_ok=True)
+            print(f"Index des catégories réinitialisé : {config.INDEX_PATH} sera recréé.")
+        except OSError as e:
+            print(f"Attention : index des catégories non supprimé ({e}).")
+
+    @staticmethod
     def _on_sigterm(signum, frame):
         raise SystemExit(0)     # kill / arrêt du système : passe par le « finally » qui enregistre l'historique
 
@@ -118,6 +128,8 @@ class Application:
         self.configure()
         monitor.start()
         playback.start()
+        if self.args.reset_index:
+            self.reset_index()
         index.start()                    # charge l'index JSON des fichiers ; le crée (en arrière-plan) seulement s'il n'existe pas encore
         signal.signal(signal.SIGTERM, self._on_sigterm)
         self.print_status()

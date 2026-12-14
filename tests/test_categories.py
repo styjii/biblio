@@ -140,7 +140,37 @@ class IndexTests(unittest.TestCase):
         videos = self.names(self.lib.mounts[0], "videos")
         self.assertIn("v3.mp4", videos)                  # 3e niveau : indexé
         self.assertNotIn("v4.mp4", videos)               # 4e niveau : ignoré
-        self.assertEqual(catalog.MAX_DEPTH, 3)
+        self.assertEqual(config.INDEX_DEPTH, 3)
+
+    def test_la_profondeur_se_regle_dans_le_env(self):
+        deep = self.t / "cur" / "n1" / "n2"
+        deep.mkdir(parents=True)
+        (self.t / "cur" / "n1" / "v1.mp4").write_bytes(b"x")
+        (deep / "v2.mp4").write_bytes(b"x")
+        for depth, expected in ((0, {"clip.mp4"}), (1, {"clip.mp4", "v1.mp4"}), (2, {"clip.mp4", "v1.mp4", "v2.mp4"})):
+            with mock.patch.object(config, "INDEX_DEPTH", depth):
+                self.build()
+            self.assertEqual(set(self.names(self.lib.mounts[0], "videos")), expected, depth)
+
+    def test_changer_la_profondeur_reinitialise_l_index_au_demarrage(self):
+        self.build()
+        self.assertEqual(json.loads(self.json.read_text(encoding="utf-8"))["depth"], config.INDEX_DEPTH)
+        same = catalog.FileIndex()
+        self.assertTrue(same._load())                     # même profondeur : l'index est repris tel quel
+        with mock.patch.object(config, "INDEX_DEPTH", config.INDEX_DEPTH + 1):
+            self.assertFalse(catalog.FileIndex()._load())   # profondeur modifiée : périmé, recréé par un parcours
+        data = json.loads(self.json.read_text(encoding="utf-8"))
+        del data["depth"]                                 # index d'une version sans réglage : recréé une fois
+        self.json.write_text(json.dumps(data), encoding="utf-8")
+        self.assertFalse(catalog.FileIndex()._load())
+
+    def test_reset_index_supprime_le_fichier(self):
+        from app.cli import Application
+        self.build()
+        self.assertTrue(self.json.exists())
+        Application.reset_index()
+        self.assertFalse(self.json.exists())
+        Application.reset_index()                         # déjà absent : sans erreur
 
     def test_categories_lues_dans_l_index(self):
         self.build()

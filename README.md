@@ -178,6 +178,7 @@ python3 server.py [dossier] [-p PORT] [-r] [-e FICHIER_ENV] [-j DOSSIER_PDFJS]
 | `-r`, `--readonly` | Désactive toute écriture : édition, suppression, renommage, envoi | désactivé |
 | `-e`, `--env` | Fichier `.env` à utiliser (ou `BIBLIO_ENV`) | `.env` à côté de `server.py` |
 | `-j`, `--pdfjs` | Dossier contenant `legacy/web/viewer.html` (ou `BIBLIO_PDFJS`) | `legacy/` du projet |
+| `--reset-index` | Supprime le fichier d'index des catégories (`index.json`) ; il est recréé aussitôt par un parcours complet | désactivé |
 | `-h`, `--help` | Aide | |
 
 Exemples :
@@ -230,6 +231,7 @@ fichier.
 | `BIBLIO_PASSWORD` | Mot de passe du cadenas : renommer, supprimer, envoyer des fichiers. Absent ou vide : ces actions sont désactivées | aucun |
 | `BIBLIO_TRASH` | Corbeille : `1` (défaut) = « supprimer » déplace l'élément dans la corbeille, restaurable ; `0` = suppression définitive immédiate | `1` |
 | `BIBLIO_TRASH_DAYS` | Jours de conservation avant vidage automatique de la corbeille (`0` = jamais) | `0` |
+| `BIBLIO_INDEX_DEPTH` | Niveaux de sous-dossiers parcourus par « Mettre à jour les fichiers » (catégories) sous chaque dossier d'entrée ; `0` = la racine seule. Si la valeur change, l'index des catégories est recréé au démarrage suivant | `3` |
 | `BIBLIO_MAX_UPLOAD_MB` | Taille maximale d'un fichier envoyé, en Mo (`0` = illimitée) | `4096` |
 | `BIBLIO_UPLOAD_ALLOWED` | Types de fichiers acceptés à l'envoi : catégories (`image`, `video`, `audio`, `document`, `text`, `code`, `web`, `archive`), extensions avec leur point (`.pdf`) et `sans-extension`, séparées par des virgules. Vide : tous les types sont acceptés (sauf ceux de `BIBLIO_UPLOAD_BLOCKED`) | vide |
 | `BIBLIO_UPLOAD_BLOCKED` | Types refusés à l'envoi (mêmes valeurs). Remplace la liste par défaut ; `none` = aucun type refusé | `.exe .com .scr .pif .bat .cmd .msi .msp .vbs .vbe .wsf .wsh .hta .cpl .lnk .reg .ps1` |

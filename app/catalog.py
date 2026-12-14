@@ -9,12 +9,13 @@ Il s'exécute dans un fil à part, avec un état de progression (`status`) que l
 Périmètre strict : seuls les dossiers d'entrée de `config.library.mounts` (les chemins du .env : `BIBLIO_DISKS`, ou le dossier passé
 au lancement) sont parcourus. Jamais le reste du système : un chemin absent est ignoré, un raccourci (lien) qui mène hors du dossier
 d'entrée n'est pas suivi, un dossier d'entrée imbriqué dans un autre n'est parcouru qu'une fois, un chemin n'est enregistré qu'une fois.
-Profondeur : au plus `MAX_DEPTH` (3) niveaux de sous-dossiers sous chaque dossier d'entrée ; ce qui est plus profond n'est ni parcouru ni indexé
-(le parcours reste court, et les fichiers de ces dossiers restent accessibles par « Mes fichiers »).
+Profondeur : au plus `config.INDEX_DEPTH` niveaux de sous-dossiers sous chaque dossier d'entrée (BIBLIO_INDEX_DEPTH dans le .env, 3 par défaut,
+0 = la racine seule) ; ce qui est plus profond n'est ni parcouru ni indexé (les fichiers de ces dossiers restent accessibles par « Mes fichiers »).
+La profondeur est enregistrée dans le JSON : si le réglage change, l'index est considéré comme périmé et recréé au démarrage.
 Classement des fichiers : `filesystem.category_of` (une seule règle pour toute l'application).
 
 Format du JSON :
-    {"version": 1, "updated": <secondes>,
+    {"version": 1, "updated": <secondes>, "depth": <profondeur du parcours>,
      "roots": {"<id>": {"name", "path", "scanned", "available", "denied", "truncated"}},
      "files": [{"path": "<chemin absolu>", "name", "ext", "category", "root": "<id>"}, ...]}    # trié, sans doublon
 """
@@ -32,7 +33,6 @@ from app.media import media
 from app.utils import atomic_write, natural_key
 
 VERSION = 1
-MAX_DEPTH = 3          # niveaux de sous-dossiers parcourus sous chaque dossier d'entrée (0 = la racine seule) : les dossiers plus profonds ne sont pas indexés
 MAX_FILES = 200000      # fichiers examinés au plus par dossier d'entrée (garde-fou)
 MAX_SECONDS = 600.0     # durée maximale du parcours d'un dossier d'entrée
 
@@ -83,8 +83,8 @@ class FileIndex:
     def _load(self):
         try:
             data = json.loads(config.INDEX_PATH.read_text(encoding="utf-8"))
-            if data.get("version") != VERSION:
-                return False
+            if data.get("version") != VERSION or data.get("depth") != config.INDEX_DEPTH:
+                return False                                      # autre format, ou parcours fait avec une autre profondeur : recréé
             roots, entries = data["roots"], data["files"]
             scans = {}
             for mount in config.library.mounts:                  # seuls les dossiers d'entrée configurés comptent : le reste du JSON est ignoré
@@ -172,7 +172,7 @@ class FileIndex:
                     continue
                 seen.add(key)
                 entries.append({"path": key, "name": p.name, "ext": p.suffix[1:].casefold(), "category": category_of(p), "root": mount.id})
-        data = {"version": VERSION, "updated": time.time(), "roots": roots, "files": entries}
+        data = {"version": VERSION, "updated": time.time(), "depth": config.INDEX_DEPTH, "roots": roots, "files": entries}
         atomic_write(config.INDEX_PATH, json.dumps(data, ensure_ascii=False, separators=(",", ":")))
         self._publish(entries, roots, data["updated"])
         removed, added = before - seen, seen - before
@@ -192,7 +192,7 @@ class FileIndex:
             self._scans, self._updated, self._exists = scans, updated, True
 
     def _walk(self, mount, meta, counted):
-        """Fichiers d'UN dossier d'entrée, sur `MAX_DEPTH` niveaux de sous-dossiers au plus, sans en sortir (ni dossiers cachés, ni corbeille)."""
+        """Fichiers d'UN dossier d'entrée, sur `config.INDEX_DEPTH` niveaux de sous-dossiers au plus, sans en sortir (ni dossiers cachés, ni corbeille)."""
         base = _realpath(mount.path)
         skip = {_realpath(m.path) for m in config.library.mounts if m.id != mount.id}   # dossiers d'entrée imbriqués : parcourus pour eux-mêmes
         deadline = time.monotonic() + MAX_SECONDS
@@ -213,7 +213,7 @@ class FileIndex:
                         try:
                             if entry.is_dir():
                                 target = _realpath(entry.path)
-                                if depth < MAX_DEPTH and not name.startswith(".") and target not in skip and _inside(target, base):   # un lien vers l'extérieur n'est pas suivi
+                                if depth < config.INDEX_DEPTH and not name.startswith(".") and target not in skip and _inside(target, base):   # un lien vers l'extérieur n'est pas suivi
                                     stack.append((Path(entry.path), depth + 1))
                             elif entry.is_file():
                                 path = Path(entry.path)

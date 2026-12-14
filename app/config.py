@@ -57,6 +57,8 @@ ENV_PATH = None      # fichier .env (jeton, mot de passe)
 PDFJS_DIR = None     # dossier contenant legacy/web/viewer.html (pdf.js), s'il est trouvé
 TRASH = True         # BIBLIO_TRASH (.env) : « 1 » (défaut) = la suppression déplace vers la corbeille ; « 0 » = suppression définitive
 TRASH_DAYS = 0       # BIBLIO_TRASH_DAYS (.env) : jours de conservation avant vidage automatique (0 = jamais)
+DEFAULT_INDEX_DEPTH = 3
+INDEX_DEPTH = DEFAULT_INDEX_DEPTH   # BIBLIO_INDEX_DEPTH (.env) : niveaux de sous-dossiers parcourus par la mise à jour des fichiers (0 = la racine seule)
 TRASH_DIR = ".corbeille"   # dossier caché, à la racine de chaque dossier d'entrée, qui contient la corbeille de ce dossier
 UPLOAD_ALLOWED = ""      # BIBLIO_UPLOAD_ALLOWED (.env) : types acceptés (catégories ou extensions) ; vide = tous, sauf ceux refusés
 UPLOAD_BLOCKED = None    # BIBLIO_UPLOAD_BLOCKED (.env) : types refusés ; None = liste par défaut (voir app/uploads.py), « none » = aucun
@@ -397,7 +399,7 @@ def parse_flag(raw, default, name="option"):
 
 def load(root, port, readonly=False, env_file=None, pdfjs=None):
     """Renseigne toute la configuration : dossier courant (ou None), port, .env, chemins, mots de passe, jeton, limites, pdf.js."""
-    global ROOT, ROOT_ID, PORT, READONLY, TOKEN, PASSWORD, DASH_PASSWORD, ENV_PATH, PDFJS_DIR, DISKS, MAX_UPLOAD, TRASH, TRASH_DAYS, FFMPEG, FFPROBE
+    global ROOT, ROOT_ID, PORT, READONLY, TOKEN, PASSWORD, DASH_PASSWORD, ENV_PATH, PDFJS_DIR, DISKS, MAX_UPLOAD, TRASH, TRASH_DAYS, FFMPEG, FFPROBE, INDEX_DEPTH
     global UPLOAD_ALLOWED, UPLOAD_BLOCKED
     PORT = port
     READONLY = bool(readonly)
@@ -421,6 +423,11 @@ def load(root, port, readonly=False, env_file=None, pdfjs=None):
     except ValueError:
         TRASH_DAYS = 0
         print("Attention : BIBLIO_TRASH_DAYS invalide, la corbeille ne sera pas vidée automatiquement.")
+    try:
+        INDEX_DEPTH = max(0, int(env.get("BIBLIO_INDEX_DEPTH") or DEFAULT_INDEX_DEPTH))
+    except ValueError:
+        INDEX_DEPTH = DEFAULT_INDEX_DEPTH
+        print(f"Attention : BIBLIO_INDEX_DEPTH invalide (nombre entier attendu), valeur par défaut ({DEFAULT_INDEX_DEPTH}) utilisée.")
     PDFJS_DIR = find_pdfjs(pdfjs)
     FFMPEG = find_tool("ffmpeg", env.get("BIBLIO_FFMPEG"))
     FFPROBE = find_tool("ffprobe", env.get("BIBLIO_FFPROBE") or (str(Path(FFMPEG).parent) if FFMPEG else ""))

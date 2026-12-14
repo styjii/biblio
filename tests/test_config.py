@@ -12,7 +12,7 @@ class ConfigTests(unittest.TestCase):
     def setUpClass(cls):
         cls.saved = {k: getattr(config, k) for k in
                      ("ROOT", "PORT", "READONLY", "ENV_PATH", "TOKEN", "PASSWORD", "DASH_PASSWORD", "MAX_UPLOAD", "ROOT_ID",
-                      "MAX_FAILS", "LOCK_SECONDS")}
+                      "MAX_FAILS", "LOCK_SECONDS", "INDEX_DEPTH")}
         cls.tmp = tempfile.TemporaryDirectory()
         t = Path(cls.tmp.name)
         (t / "lib" / "sub").mkdir(parents=True)
@@ -27,6 +27,16 @@ class ConfigTests(unittest.TestCase):
         for k, v in cls.saved.items():
             setattr(config, k, v)
         cls.tmp.cleanup()
+
+    def test_profondeur_de_l_index(self):
+        self.assertEqual(config.INDEX_DEPTH, config.DEFAULT_INDEX_DEPTH)          # absent du .env : valeur par défaut (3)
+        for raw, expected in (("0", 0), ("5", 5), ("-2", 0), ("abc", 3), ("", 3)):
+            env = Path(self.tmp.name) / "depth.env"
+            env.write_text(f"BIBLIO_TOKEN=abc123\nBIBLIO_INDEX_DEPTH={raw}\n", encoding="utf-8")
+            env.chmod(0o600)
+            config.load(Path(self.tmp.name) / "lib", 9999, True, str(env))
+            self.assertEqual(config.INDEX_DEPTH, expected, raw)
+        config.load(Path(self.tmp.name) / "lib", 9999, True, str(self.env))
 
     def test_lecture_du_env_et_chargement(self):
         self.assertEqual(config.EnvFile.read(self.env)["BIBLIO_TOKEN"], "abc123")
