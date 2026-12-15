@@ -119,8 +119,8 @@ class BrowseRoutes(BaseHandler):
                                 layout="files", content=content))
 
         parts.append(render("browse/no_result") if has_content else render("browse/empty_folder"))
-        back = folder_url(current.parent) if relative.parts else "/"        # dossier parent (ou accueil à la racine) : repli du bouton « Retour » de l'en-tête
-        page = (doc_open(f"{title} — Ma bibliothèque") + shell_open("files", "Rechercher un fichier, dossier…" if has_content else None, back=back)
+        back = folder_url(current.parent) if relative.parts else "/"        # dossier parent (ou accueil à la racine) : cible du bouton « Retour » de l'en-tête (toujours le parent, voir nav.js)
+        page = (doc_open(f"{title} — Ma bibliothèque") + shell_open("files", "Rechercher un fichier, dossier…" if has_content else None, back=back, back_to_parent=True)
                 + render("browse/main", content="".join(parts)) + shell_close())
         parts = [page, render("browse/sheet")]
 

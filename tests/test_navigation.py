@@ -24,7 +24,7 @@ const run = (opts) => {
   const history = {length: opts.length ?? 3, state: opts.state ?? null, scrollRestoration: 'auto',
     back() { calls.back++; }, replaceState(s) { this.state = s; calls.replaced.push(s); }};
   const win = {
-    scrollY: opts.scrollY ?? 0, location: {origin: 'http://h', search: '', href: 'http://h/browse', pathname: '/browse', set href(v) { calls.href = v; }, get href() { return calls.href; }},
+    scrollY: opts.scrollY ?? 0, location: {origin: 'http://h', search: '', href: 'http://h/browse', pathname: '/browse', set href(v) { calls.href = v; }, get href() { return calls.href ?? opts.url ?? null; }},
     addEventListener: (t, f) => { (listeners.win[t] ??= []).push(f); },
     scrollTo: (x, y) => { win.scrollY = y; calls.scrolls.push(y); }, setTimeout: (f) => { f(); return 1; }, clearTimeout() {},
     requestAnimationFrame: (f) => f(),
@@ -73,6 +73,30 @@ const item = (f, top) => ({dataset: {f}, offsetParent: {}, getBoundingClientRect
   const plain = run({referrer: APP}); let p2 = false;
   plain.listeners.doc.click[0]({target: {closest: () => link}, ctrlKey: true, preventDefault() { p2 = true; }, button: 0});
   out.ctrlClic = {prevented: p2, back: plain.calls.back}; }
+// ----- Retour d'une page de dossier : toujours le dossier parent -----
+const PARENT = '/browse?folder=parent';
+const HERE = 'http://h/browse?folder=parent%2Fchild&r=ID';
+{ const r = run({referrer: 'http://h/browse?folder=parent&r=ID', url: HERE}); r.nav.back(PARENT, true);
+  out.parentPrecedent = {back: r.calls.back, href: r.calls.href}; }
+{ const r = run({referrer: 'http://h/view?f=parent%2Fchild%2Fa.txt&r=ID', url: HERE}); r.nav.back(PARENT, true);
+  out.apresUnFichier = {back: r.calls.back, href: r.calls.href, flag: r.session['fl:parent']}; }
+{ const r = run({referrer: 'http://h/browse?folder=autre&r=ID', url: HERE}); r.nav.back(PARENT, true);
+  out.apresUnAutreDossier = {back: r.calls.back, href: r.calls.href}; }
+{ const r = run({referrer: 'http://h/browse?folder=parent&r=AUTRE', url: HERE}); r.nav.back(PARENT, true);
+  out.autreDossierDEntree = {back: r.calls.back, href: r.calls.href}; }
+{ const r = run({referrer: 'http://h/browse?cat=docs', url: 'http://h/browse?folder=top'}); r.nav.back('/browse', true);
+  out.racineApresCategorie = {back: r.calls.back, href: r.calls.href}; }
+{ const r = run({referrer: '', url: HERE}); r.nav.back(PARENT, true);
+  out.parentSansReferent = {back: r.calls.back, href: r.calls.href}; }
+{ const r = run({referrer: 'http://h/view?f=x', url: HERE}); const link = {dataset: {back: 'parent'}, getAttribute: () => PARENT}; let prevented = false;
+  r.listeners.doc.click[0]({target: {closest: (q) => (q === '[data-back]' ? link : null)}, preventDefault() { prevented = true; }, button: 0});
+  out.clicParent = {prevented, back: r.calls.back, href: r.calls.href}; }
+const MIRROR = JSON.stringify({y: 900, g: 'pdf', q: 'x'});
+{ const r = run({url: 'http://h/browse?folder=parent&r=ID', session: {'fl:parent': 'fl:pos:/browse?folder=parent', 'fl:pos:/browse?folder=parent': MIRROR}});
+  r.nav.track(); r.nav.restore(); out.parentRetrouve = {saved: r.nav.saved(), scrolls: r.calls.scrolls, flag: r.session['fl:parent'] ?? null}; }
+{ const r = run({url: 'http://h/browse?folder=parent&r=ID', session: {'fl:parent': 'fl:pos:/browse?folder=autre', 'fl:pos:/browse?folder=parent': MIRROR}});
+  out.autreParent = r.nav.saved(); }
+{ const r = run({url: 'http://h/browse?folder=parent&r=ID', session: {'fl:pos:/browse?folder=parent': MIRROR}}); out.lienSimpleSansEtat = r.nav.saved(); }
 console.log(JSON.stringify(out));
 """
 
@@ -116,6 +140,26 @@ class NavJsTests(unittest.TestCase):
     def test_ne_lutte_pas_contre_l_utilisateur(self):
         self.assertEqual(self.r["utilisateurReprendLaMain"], [])
 
+    def test_retour_d_un_dossier_revient_au_parent_precedent_par_l_historique(self):
+        self.assertEqual(self.r["parentPrecedent"], {"back": 1, "href": None})       # le parent est l'entrée précédente : il revient tel quel, sans entrée en plus
+
+    def test_retour_d_un_dossier_ne_revient_pas_a_l_action_precedente(self):
+        for case in ("apresUnFichier", "apresUnAutreDossier", "autreDossierDEntree", "racineApresCategorie", "parentSansReferent"):
+            with self.subTest(case=case):
+                self.assertEqual(self.r[case]["back"], 0)                           # jamais history.back() vers autre chose que le parent
+        self.assertEqual(self.r["apresUnFichier"]["href"], "/browse?folder=parent")
+        self.assertEqual(self.r["apresUnFichier"]["flag"], "fl:pos:/browse?folder=parent")   # la position du parent sera remise
+        self.assertEqual(self.r["racineApresCategorie"]["href"], "/browse")
+        self.assertEqual(self.r["clicParent"], {"prevented": True, "back": 0, "href": "/browse?folder=parent"})
+
+    def test_le_parent_retrouve_sa_position_son_filtre_et_sa_recherche(self):
+        found = self.r["parentRetrouve"]
+        self.assertEqual(found["saved"], {"y": 900, "g": "pdf", "q": "x"})
+        self.assertIn(900, found["scrolls"])
+        self.assertIsNone(found["flag"])                                            # le drapeau ne sert qu'une fois
+        self.assertEqual(self.r["autreParent"], {})                                 # drapeau d'un autre dossier : rien n'est repris
+        self.assertEqual(self.r["lienSimpleSansEtat"], {})                          # simple lien vers un dossier : début de liste, comme avant
+
     def test_clic_sur_un_retour(self):
         self.assertEqual(self.r["clic"], {"prevented": True, "back": 1})
         self.assertEqual(self.r["ctrlClic"], {"prevented": False, "back": 0})        # ctrl+clic : nouvel onglet, lien d'origine
@@ -130,7 +174,14 @@ class MarquageTests(unittest.TestCase):
     def test_les_boutons_retour_passent_par_l_historique(self):
         self.assertIn("data-back", render("viewer/header", back="/browse", title="t", dirty="", small_attrs="", subtitle="", save_button="", theme_button="", tools=""))
         self.assertIn("data-back", render("components/pill_back", href="/browse"))
-        self.assertIn("data-back", render("layout/app_back", href="/browse"))             # bouton Retour de l'en-tête de la coque
+        self.assertIn("data-back", render("layout/app_back", href="/browse", mode=""))    # bouton Retour de l'en-tête de la coque
+
+    def test_le_retour_des_pages_de_dossier_est_marque_parent(self):
+        from app.views.layout import shell_open
+        self.assertIn("data-back='parent'", shell_open("files", back="/browse", back_to_parent=True))
+        self.assertNotIn("data-back='parent'", shell_open("files", back="/"))            # catégories, lecteurs : historique d'abord
+        source = (ROOT / "app/routes/browse.py").read_text(encoding="utf-8")
+        self.assertEqual(source.count("back_to_parent=True"), 1)                         # page de dossier seulement, pas la catégorie
 
     def test_les_liens_vers_un_dossier_ne_sont_pas_des_retours(self):
         self.assertNotIn("data-back", sidebar("files"))

@@ -10,7 +10,11 @@
    Retour sur une liste : la position exacte (défilement, filtre, recherche) est remise, et si la lecture a avancé entre-temps (vidéo ou piste suivante,
    image suivante), la liste se place au niveau de la DERNIÈRE page ouverte plutôt qu'à celle qui a été cliquée. Tout est ici : les listes (navigation,
    catégories, accueil, corbeille) sont repérées et branchées automatiquement ; les pages de lecture n'ont qu'à dire quel élément est ouvert (`opened`).
-   API : BiblioNav.back(repli), .saved(), .save({…}), .track(), .restore(), .opened(chemin). */
+   Exception : dans une page de DOSSIER (`data-back="parent"`), « Retour » mène toujours au dossier PARENT, jamais à l'action précédente de
+   l'historique (fichier ouvert, envoi, autre dossier…). Si la page précédente est justement ce dossier parent, c'est `history.back()` (position, filtre
+   et recherche reviennent tels quels, sans empiler d'entrée). Sinon on ouvre le parent par un lien, et sa position, son filtre et sa recherche, mémorisés
+   dans l'onglet, sont remis. Le mode d'affichage (icônes, liste…) est un réglage global, donc déjà identique.
+   API : BiblioNav.back(repli, versLeParent), .saved(), .save({…}), .track(), .restore(), .opened(chemin). */
 (() => {
   const own = () => (history.state && typeof history.state === 'object' ? history.state : {});
   /** Type de la navigation qui a amené cette page : « back_forward » (Retour), « reload », « navigate » (lien)… */
@@ -18,16 +22,23 @@
 
   /** Double de l'état de la liste dans la mémoire de l'onglet : si le navigateur perd l'état de l'entrée d'historique (retour depuis une autre
       page, entrée recréée), le Retour et le rechargement retrouvent quand même la position. Jamais utilisé pour un simple lien vers la liste. */
-  const mirrorKey = () => { const url = new URL(location.href); url.searchParams.delete('r'); return `fl:pos:${url.pathname}${url.search}`; };
+  const keyOf = (href) => { const url = new URL(href, location.origin); url.searchParams.delete('r'); return `fl:pos:${url.pathname}${url.search}`; };
+  const mirrorKey = () => keyOf(location.href);
   const mirror = {
     read() { try { return JSON.parse(sessionStorage.getItem(mirrorKey())) ?? {}; } catch { return {}; } },
     write(state) { try { sessionStorage.setItem(mirrorKey(), JSON.stringify(state)); } catch { /* pas de mémoire d'onglet */ } },
   };
 
+  /** « Retour » vers le dossier parent (lien, non historique) : la page ouverte est CE parent, dont la position et le filtre mémorisés sont remis. */
+  const PARENT = 'fl:parent';
+  const returning = (() => {
+    try { const key = sessionStorage.getItem(PARENT); sessionStorage.removeItem(PARENT); return key !== null && key === mirrorKey(); } catch { return false; }
+  })();
+
   const saved = () => {
     const state = own().nav;
     if (state && Object.keys(state).length) return state;
-    return ['back_forward', 'reload'].includes(navType()) ? mirror.read() : {};
+    return returning || ['back_forward', 'reload'].includes(navType()) ? mirror.read() : {};
   };
   const save = (patch) => {
     const next = {...saved(), ...patch};
@@ -44,7 +55,22 @@
   const revealNext = () => { try { sessionStorage.setItem('fl:reveal', '1'); } catch { /* pas de mémoire d'onglet */ } };
   const takeReveal = () => { try { const on = sessionStorage.getItem('fl:reveal') === '1'; sessionStorage.removeItem('fl:reveal'); return on; } catch { return false; } };
 
-  const back = (fallback) => {
+  /** Identité d'une page de liste : chemin, dossier et catégorie (sans le dossier d'entrée `r`, comparé à part). */
+  const listId = (href) => { try { const url = new URL(href, location.origin); return `${url.pathname}|${url.searchParams.get('folder') ?? ''}|${url.searchParams.get('cat') ?? ''}`; } catch { return ''; } };
+  const rootOf = (href) => { try { return new URL(href, location.origin).searchParams.get('r'); } catch { return null; } };
+
+  /** Retour d'une page de dossier : toujours le dossier parent `parent`. */
+  const backToParent = (parent) => {
+    const here = rootOf(location.href);
+    const came = rootOf(document.referrer);
+    const cameFromParent = fromApp() && listId(document.referrer) === listId(parent) && (!here || !came || here === came);
+    if (cameFromParent && history.length > 1) { history.back(); return; }      // le parent est l'entrée précédente : il revient tel quel
+    try { sessionStorage.setItem(PARENT, keyOf(parent)); } catch { /* pas de mémoire d'onglet */ }
+    location.href = parent;                                                   // le dossier d'entrée (`r`) suit : l'adresse de la page accompagne la requête
+  };
+
+  const back = (fallback, toParent = false) => {
+    if (toParent && fallback) return backToParent(fallback);
     if (fromApp() && history.length > 1) history.back();
     else if (fallback) { revealNext(); location.href = fallback; }       // repli : la liste s'ouvre sur le dernier élément ouvert
   };
@@ -54,7 +80,7 @@
     const link = event.target.closest('[data-back]');
     if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
     event.preventDefault();
-    back(link.getAttribute('href'));
+    back(link.getAttribute('href'), link.dataset?.back === 'parent');
   });
 
   /** Liste : mémorise le défilement de cette entrée d'historique. La restauration est faite par `restore` (le navigateur la ferait trop tôt,
