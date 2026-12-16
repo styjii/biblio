@@ -236,6 +236,171 @@ class CorbeilleDesactiveeTests(unittest.TestCase):
         self.assertEqual((s.lib / "vieux.txt").read_text(encoding="utf-8"), "ancien")
 
 
+class CorbeilleSynchronisationTests(unittest.TestCase):
+    """Régression : le compteur annonçait des éléments que la liste n'affichait pas (et qu'on ne pouvait ni restaurer ni supprimer)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.s = Server(18773)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.s.stop()
+
+    def setUp(self):
+        self.s.reset()
+
+    @property
+    def trash_dir(self):
+        return self.s.lib / ".corbeille"
+
+    def counter(self, cookie=None):
+        """Nombre affiché par la barre latérale (0 si aucune pastille)."""
+        import re
+        m = re.search(r"href='/trash'.*?<span class='sl-tag'>(\d+)</span>", self.s.get("/browse", cookie)[1], re.S)
+        return int(m.group(1)) if m else 0
+
+    def listed(self, cookie=None):
+        import re
+        return re.findall(r"class='titem' data-id='([^']+)'", self.s.get("/trash", cookie)[1])
+
+    def plant(self, item_id, meta, data="x"):
+        self.trash_dir.mkdir(exist_ok=True)
+        if data is not None:
+            (self.trash_dir / item_id).write_text(data, encoding="utf-8")
+        if meta is not None:
+            (self.trash_dir / f"{item_id}.json").write_text(meta, encoding="utf-8")
+
+    def test_compteur_liste_et_disque_toujours_identiques(self):
+        s, cookie = self.s, self.s.unlock()
+        (s.lib / "vide").mkdir()
+        for n in ("f1.txt", "f2.txt", "f3.txt"):
+            (s.lib / n).write_text(n, encoding="utf-8")
+            self.assertEqual(s.post(f"/delete?f={n}", cookie)[0], 200)
+        for d in ("vide", "dossier"):                                   # dossier vide et dossier avec sous-dossier
+            self.assertEqual(s.post(f"/delete?f={d}", cookie)[0], 200)
+        self.assertEqual(len(self.listed(cookie)), 5)
+        self.assertEqual(self.counter(cookie), 5)
+        self.assertEqual(len(list(self.trash_dir.glob("*.json"))), 5)
+
+    def test_fiche_corrompue_visible_restaurable_et_supprimable(self):
+        s, cookie = self.s, self.s.unlock()
+        self.plant("1700000000001-aaaaaa", "", "contenu 1")              # fiche vide (écriture interrompue)
+        self.plant("1700000000002-bbbbbb", json.dumps({"name": "x", "path": 7}), "contenu 2")   # fiche mal typée
+        self.plant("1700000000003-cccccc", None, "contenu 3")            # élément sans fiche
+        self.assertEqual(sorted(self.listed(cookie)), ["1700000000001-aaaaaa", "1700000000002-bbbbbb", "1700000000003-cccccc"])
+        self.assertEqual(self.counter(cookie), 3)
+        status, answer = s.post("/trash/restore?id=1700000000001-aaaaaa", cookie)
+        self.assertEqual((status, answer["ok"]), (200, True))
+        self.assertEqual((s.lib / answer["path"]).read_text(encoding="utf-8"), "contenu 1")       # rien n'est perdu
+        self.assertEqual(s.post("/trash/purge?id=1700000000003-cccccc", cookie)[0], 200)
+        self.assertEqual(s.post("/trash/empty", cookie)[1]["count"], 1)
+        self.assertEqual(self.listed(cookie), [])
+        self.assertEqual(self.counter(cookie), 0)
+        self.assertEqual([p.name for p in self.trash_dir.iterdir()], [])                           # plus aucun résidu sur le disque
+
+    def test_fiche_sans_element_est_nettoyee_et_non_comptee(self):
+        cookie = self.s.unlock()
+        self.plant("1700000000004-dddddd", json.dumps({"name": "z", "path": "z"}), None)
+        self.assertEqual(self.counter(cookie), 0)
+        self.assertEqual(self.listed(cookie), [])
+        self.assertEqual(list(self.trash_dir.glob("*.json")), [])
+
+    def test_restauration_en_groupe_conserve_noms_et_structure(self):
+        s, cookie = self.s, self.s.unlock()
+        (s.lib / "vide").mkdir()
+        (s.lib / "dossier" / "sous" / "profond").mkdir()
+        (s.lib / "dossier" / "sous" / "profond" / "b.txt").write_text("b\n", encoding="utf-8")
+        for target in ("notes.txt", "vide", "dossier"):
+            s.post(f"/delete?f={target}", cookie)
+        ids = self.listed(cookie)
+        self.assertEqual(len(ids), 3)
+        status, answer = s.post("/trash/restore?" + "&".join(f"id={i}" for i in ids), cookie)
+        self.assertEqual((status, answer["ok"], answer["count"]), (200, True, 3))
+        self.assertEqual((s.lib / "notes.txt").read_text(encoding="utf-8"), "bonjour\n")
+        self.assertTrue((s.lib / "vide").is_dir() and not list((s.lib / "vide").iterdir()))
+        self.assertEqual((s.lib / "dossier" / "sous" / "a.txt").read_text(encoding="utf-8"), "a\n")
+        self.assertEqual((s.lib / "dossier" / "sous" / "profond" / "b.txt").read_text(encoding="utf-8"), "b\n")
+        self.assertEqual((self.listed(cookie), self.counter(cookie)), ([], 0))
+
+    def test_suppression_definitive_en_groupe_et_partielle(self):
+        s, cookie = self.s, self.s.unlock()
+        for n in ("g1.txt", "g2.txt", "g3.txt"):
+            (s.lib / n).write_text(n, encoding="utf-8")
+            s.post(f"/delete?f={n}", cookie)
+        ids = self.listed(cookie)
+        status, answer = s.post(f"/trash/purge?id={ids[0]}&id={ids[1]}", cookie)
+        self.assertEqual((status, answer["ok"], answer["count"]), (200, True, 2))
+        self.assertEqual(self.listed(cookie), [ids[2]])
+        self.assertEqual(self.counter(cookie), 1)
+        # un identifiant inconnu dans le lot n'empêche pas de traiter les autres, et il est signalé
+        status, answer = s.post(f"/trash/purge?id={ids[2]}&id=1700000000009-ffffff", cookie)
+        self.assertEqual((status, answer["count"], answer["missing"], answer["ok"]), (200, 1, 1, False))
+        self.assertEqual(self.listed(cookie), [])
+
+    def test_dossier_imbriques_restaures_dans_le_desordre_sans_perte(self):
+        s, cookie = self.s, self.s.unlock()
+        s.post("/delete?f=dossier/sous/a.txt", cookie)
+        s.post("/delete?f=dossier/sous", cookie)
+        s.post("/delete?f=dossier", cookie)
+        for item_id in reversed(self.listed(cookie)):                    # du plus ancien au plus récent, puis l'inverse : jamais de perte
+            self.assertEqual(s.post(f"/trash/restore?id={item_id}", cookie)[0], 200)
+        found = sorted(p.relative_to(s.lib).as_posix() for p in s.lib.rglob("a.txt"))
+        self.assertEqual(len(found), 1)
+        self.assertEqual((s.lib / found[0]).read_text(encoding="utf-8"), "a\n")
+        self.assertEqual(self.listed(cookie), [])
+
+    def test_cadenas_verrouille_puis_deverrouille(self):
+        s = self.s
+        cookie = s.unlock()
+        s.post("/delete?f=notes.txt", cookie)
+        (item_id,) = self.listed(cookie)
+        locked = s.cookie                                                  # session sans déverrouillage
+        for path in (f"/trash/restore?id={item_id}", f"/trash/purge?id={item_id}", "/trash/empty"):
+            status, _, body = s.fetch("POST", path, b"", XHR, locked)
+            self.assertEqual((status, '"locked": true' in body), (403, True), path)
+        self.assertEqual(self.listed(cookie), [item_id])                    # rien n'a bougé
+        self.assertIn(item_id, s.get("/trash", locked)[1])                  # la page reste lisible et affiche l'élément
+        self.assertEqual(s.post(f"/trash/restore?id={item_id}", cookie)[0], 200)   # et tout fonctionne après déverrouillage
+
+    def test_page_vide_et_compteur_a_zero_apres_vidage(self):
+        s, cookie = self.s, self.s.unlock()
+        s.post("/delete?f=notes.txt", cookie)
+        s.post("/trash/empty", cookie)
+        self.assertIn("La corbeille est vide", s.get("/trash", cookie)[1])
+        self.assertEqual(self.counter(cookie), 0)
+
+
+class CorbeilleConservationTests(unittest.TestCase):
+    """BIBLIO_TRASH_DAYS=30 : seuls les éléments de plus de 30 jours disparaissent ; un élément récupéré ne expire jamais d'emblée."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.s = Server(18774, "BIBLIO_TRASH_DAYS=30\n")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.s.stop()
+
+    def test_delai_de_30_jours(self):
+        s = self.s
+        trash = s.lib / ".corbeille"
+        trash.mkdir()
+        old = time.time() - 31 * 86400
+        recent = time.time() - 29 * 86400
+        for item_id, at in (("1600000000001-aaaaaa", old), ("1600000000002-bbbbbb", recent)):
+            (trash / item_id).write_text(item_id, encoding="utf-8")
+            (trash / f"{item_id}.json").write_text(json.dumps({"name": item_id, "path": item_id, "dir": False, "size": 1, "at": at}), encoding="utf-8")
+        (trash / "1600000000003-cccccc").write_text("sans fiche", encoding="utf-8")     # très ancien fichier, mais sans date connue
+        os.utime(trash / "1600000000003-cccccc", (old - 999 * 86400, old - 999 * 86400))
+        page = s.get("/trash")[1]
+        self.assertNotIn("1600000000001-aaaaaa'", page)                 # expiré : supprimé
+        self.assertFalse((trash / "1600000000001-aaaaaa").exists())
+        self.assertIn("data-id='1600000000002-bbbbbb'", page)           # 29 jours : conservé
+        self.assertIn("data-id='1600000000003-cccccc'", page)           # récupéré : le délai repart d'aujourd'hui
+        self.assertTrue((trash / "1600000000003-cccccc").exists())
+
+
 class ReglageTests(unittest.TestCase):
     def test_valeurs_du_reglage(self):
         sys.path.insert(0, str(ROOT))

@@ -1,1 +1,5 @@
+<label class='tsel tall' title='Tout sélectionner'><input type='checkbox' id='tr-all' aria-label='Tout sélectionner'></label>
+<span class='tcount' id='tr-count' data-total='{{ count }}'>{{ count }} élément{{ plural }}</span>
+<button id='tr-restore-sel' class='pill' type='button' hidden>{{ restore_icon }}<span>Restaurer la sélection</span></button>
+<button id='tr-purge-sel' class='pill' type='button' data-label='Supprimer la sélection' hidden>{{ icon_svg }}<span>Supprimer la sélection</span></button>
 <button id='tr-empty' class='pill' type='button' data-label='Vider la corbeille'>{{ icon_svg }}<span>Vider la corbeille</span></button>

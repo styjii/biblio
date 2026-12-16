@@ -538,6 +538,12 @@ le dossier (avec son contenu) ou le raccourci dans la corbeille au lieu de l'eff
 - **Page `/trash`** (entrée « Corbeille » de la barre latérale, avec le nombre d'éléments) : **Restaurer** remet l'élément à son
   emplacement d'origine (dossiers parents recréés ; si le nom est pris, il devient « nom (restauré).ext »), **Supprimer** l'efface pour de bon,
   **Vider la corbeille** efface tout. Les actions demandent le cadenas ; la suppression définitive se confirme par un second clic.
+- **Une seule source de vérité** : le compteur de la barre latérale, la liste, la restauration, la suppression et le vidage s'appuient sur le même
+  scan (`trash.scan`), qui réconcilie fiches et éléments : une fiche illisible est reconstruite (l'élément apparaît sous « récupéré <id> » et
+  se restaure à la racine), un élément sans fiche est recensé, une fiche sans élément est nettoyée. Rien n'est jamais masqué ni perdu, et les
+  fiches sont écrites avant le déplacement, de façon atomique. Un élément récupéré démarre son délai de conservation à la date de sa découverte.
+- **Sélection multiple** : cases à cocher, « Restaurer la sélection » et « Supprimer la sélection » (plusieurs `id` sur `/trash/restore` et
+  `/trash/purge`) ; un élément en échec ne bloque pas les autres et est signalé.
 - **Invisible ailleurs** : `.corbeille` n'apparaît ni dans la liste (même avec « Fichiers cachés »), ni dans les archives ZIP, et aucune route
   de lecture, d'édition ou de suppression ne peut l'atteindre.
 - `BIBLIO_TRASH_DAYS=30` vide automatiquement les éléments de plus de 30 jours (au passage sur la page ou à chaque suppression).

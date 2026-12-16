@@ -17,3 +17,9 @@
   .titem .text{flex:1 1 calc(100% - 70px)}
   .tact{width:100%; justify-content:flex-start}
 }
+/* sélection multiple : cases à cocher et compteur */
+#trash .toolrow{display:flex; flex-wrap:wrap; align-items:center; gap:10px}
+.tsel{display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:24px; height:24px; cursor:pointer}
+.tsel input{width:18px; height:18px; margin:0; cursor:pointer; accent-color:var(--accent)}
+.tcount{font-size:14px; color:var(--muted); margin-right:auto}
+.titem.sel{border-color:var(--accent)}

@@ -26,7 +26,7 @@ class TrashRoutes(BaseHandler):
         for e in found:
             where = e["path"].rpartition("/")[0]
             size = "" if e["dir"] or e["size"] is None else f", {fmt_size(e['size'])}"
-            rows.append(render("trash/item", id=e["id"], key=escape(e["name"].casefold(), quote=True),
+            rows.append(render("trash/item", id=e["id"], kind="folder" if e["dir"] else "file", key=escape(e["name"].casefold(), quote=True),
                                cls="folder t0" if e["dir"] else "text", icon_svg=icon("folder_fill" if e["dir"] else "file", 26),
                                name=escape(e["name"]), title=escape(e["path"], quote=True),
                                when=escape(ago(now - e["at"]).replace("Il y a", "Supprimé il y a", 1) if e["at"] else "Supprimé"),
@@ -46,9 +46,11 @@ class TrashRoutes(BaseHandler):
         body = render("trash/body",
                       hero=hero("Corbeille", f"Éléments supprimés de « {mount.name} » : restaure-les ou supprime-les pour de bon.", "trash", compact=True),
                       notice="".join(render("trash/notice", text=escape(t)) for t in notes),
-                      empty_button=render("trash/empty_button", icon_svg=icon("trash", 16)) if found else "",
+                      empty_button=render("trash/empty_button", icon_svg=icon("trash", 16), restore_icon=icon("restore", 16),
+                                          count=len(found), plural="s" if len(found) > 1 else "") if found else "",
                       content=content)
-        cfg = {"readonly": config.READONLY, "canAct": bool(config.PASSWORD) and not config.READONLY}
+        unlocked = not config.PASSWORD or "files" in config.sessions.scopes(self.dash_session_id())
+        cfg = {"readonly": config.READONLY, "canAct": bool(config.PASSWORD) and not config.READONLY, "unlocked": unlocked}
         self.send_html(doc_open("Corbeille — Ma bibliothèque") + shell_open("trash", back="/") + body + shell_close()
                        + doc_close(f"window.TRCFG = {js_json(cfg)}; {THEME_JS}{TRASH_JS}", after=lock_script(), shell=True))
 
@@ -63,21 +65,35 @@ class TrashRoutes(BaseHandler):
         if "files" not in config.sessions.scopes(self.dash_session_id()):
             self.send_json({"ok": False, "error": "Accès verrouillé", "locked": True}, 403)
             return
-        item_id = q.get("id", [""])[0]
+        ids = [i for i in q.get("id", []) if i]              # un ou plusieurs « id » : action individuelle ou en groupe
         try:
             if path == "/trash/empty":
-                self.send_json({"ok": True, "count": trash.empty()})
-            elif path == "/trash/purge":
-                if not trash.purge(item_id):
+                done, failed = trash.empty()
+                self.send_json({"ok": not failed, "count": done, "failed": failed,
+                                **({"error": f"{failed} élément{'s' if failed > 1 else ''} n'a pas pu être supprimé"} if failed else {})},
+                               500 if failed and not done else 200)
+            elif path in ("/trash/purge", "/trash/restore"):
+                if not ids:
                     self.send_json({"ok": False, "error": "Élément introuvable dans la corbeille"}, 404)
                     return
-                self.send_json({"ok": True})
-            elif path == "/trash/restore":
-                restored = trash.restore(item_id)
-                if restored is None:
+                if path == "/trash/purge":
+                    done, missing, failed = trash.purge_many(ids)
+                    paths = None
+                else:
+                    paths, missing, failed = trash.restore_many(ids)
+                    done = list(paths)
+                if not done and not failed:
                     self.send_json({"ok": False, "error": "Élément introuvable dans la corbeille"}, 404)
                     return
-                self.send_json({"ok": True, "path": restored})
+                answer = {"ok": not failed and not missing, "count": len(done), "missing": len(missing), "failed": len(failed)}
+                if paths is not None:
+                    answer["paths"] = paths
+                    if len(ids) == 1 and done:
+                        answer["path"] = paths[done[0]]           # compatibilité : action individuelle
+                if failed or missing:
+                    answer["error"] = ("Opération impossible pour " if failed else "Introuvable dans la corbeille : ") \
+                        + f"{len(failed) or len(missing)} élément{'s' if (len(failed) or len(missing)) > 1 else ''}"
+                self.send_json(answer, 500 if failed and not done else 200)
             else:
                 self.send_error(404)
         except OSError as e:

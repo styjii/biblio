@@ -1,4 +1,5 @@
-<div class='titem' data-id='{{ id }}' data-name='{{ key }}' title='{{ title }}'>
+<div class='titem' data-id='{{ id }}' data-kind='{{ kind }}' data-name='{{ key }}' title='{{ title }}'>
+  <label class='tsel' title='Sélectionner'><input type='checkbox' class='tcheck' aria-label='Sélectionner {{ name }}'></label>
   <span class='ico {{ cls }}'>{{ icon_svg }}</span>
   <span class='text'><span class='name'>{{ name }}</span><span class='sub'>{{ when }} · {{ where }}</span></span>
   <span class='tact'>
