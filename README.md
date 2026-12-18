@@ -564,8 +564,8 @@ vendor/                   Mermaid et highlight.js (aperçu Markdown), servis sur
 app/                      code Python
 frontend/                 tout le front-end : CSS, JS et HTML
 tests/                    tests (unittest)
-docs/                     architecture.md (comprendre le code), carte-frontend.md (générée), screenshots/ (captures du README)
-tools/                    carte_frontend.py : génère docs/carte-frontend.md
+docs/                     architecture.md (comprendre le code), carte-frontend.md (générée), performances-wlan.md (causes, mesures), screenshots/ (captures du README)
+tools/                    carte_frontend.py : génère docs/carte-frontend.md ; bench_wlan.py, bench_browser.py : mesures de performance sur WLAN émulé
 ffmpeg/bin/               (facultatif) ffmpeg et ffprobe « portables », détectés automatiquement
 .env.example              modèle de configuration
 ```
@@ -619,6 +619,14 @@ flowchart LR
 
 Les dépendances vont toujours dans le même sens (`config` → services → `views` → `routes` → `handler` → `cli`) :
 aucun import circulaire.
+
+### Performances sur réseau sans fil
+
+Le serveur parle HTTP/1.1 (connexions persistantes, `TCP_NODELAY`, file d'attente de 256 connexions), compresse les pages HTML en gzip, valide le cache
+des fichiers par `ETag` (304, `If-Range`) et sert les plages d'octets par blocs de 256 Ko sans jamais charger un fichier en mémoire. Toute réponse porte un
+`Content-Length` (ou annonce `Connection: close`) : en ajouter une qui n'en a pas désynchroniserait la connexion suivante. Le détail des causes corrigées,
+les mesures avant / après et les limites connues sont dans [docs/performances-wlan.md](docs/performances-wlan.md) ; `tools/bench_wlan.py` et
+`tools/bench_browser.py` les reproduisent.
 
 **Règle importante** : les réglages renseignés au démarrage (`TOKEN`, `PASSWORD`, `READONLY`…) se lisent avec
 `config.TOKEN`, jamais avec `from app.config import TOKEN` (la valeur serait figée au chargement du module). Le dossier

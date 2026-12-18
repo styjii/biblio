@@ -1,8 +1,11 @@
 """Socle du gestionnaire HTTP : envoi des réponses, cookies, session."""
 
+import gzip
 import json
 import os
 import re
+import socket
+from email.utils import formatdate
 from http.cookies import SimpleCookie
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler
@@ -14,10 +17,50 @@ from app.filesystem import CATEGORIES
 from app.views.layout import error_page, message_page
 
 
+STREAM_CHUNK = 256 * 1024      # octets lus puis envoyés à la fois pendant le service d'un fichier (RAM constante par lecteur)
+STREAM_STALL = 300            # s : un navigateur qui n'avale plus rien (vidéo en pause, onglet en arrière-plan) garde sa lecture 5 min, puis le fil est libéré (il reprendra par une nouvelle plage)
+GZIP_MIN = 1400               # en dessous, la compression ne fait gagner aucun paquet
+GZIP_LEVEL = 3                # compromis : ~3x plus rapide que le niveau 6 pour un résultat à quelques % près sur du HTML
+
+_RANGE = re.compile(r"bytes=(\d*)-(\d*)$")
+
+
 class BaseHandler(BaseHTTPRequestHandler):
     server_version = "Biblio/1.0"
+    # HTTP/1.1 : la connexion TCP reste ouverte entre deux requêtes. En HTTP/1.0 chaque requête (chaque saut dans la timeline, chaque vignette, chaque
+    # appel de /meta…) payait une poignée de main TCP et repartait en « démarrage lent » : sur un WLAN, un aller-retour de plus à chaque fois.
+    # Toute réponse porte un Content-Length (ou ferme explicitement la connexion : voir send_error, route_zip, upload).
+    protocol_version = "HTTP/1.1"
+    timeout = 60              # s : une connexion inactive (ou un client qui n'avale plus rien) libère son fil au lieu de le garder indéfiniment
+    wbufsize = 64 * 1024      # en-têtes et petit corps partent dans le MÊME paquet (voir flush_stream pour les flux)
 
     _entry = None      # action d'historique de la requête en cours (voir parse_request)
+
+    def setup(self):
+        super().setup()
+        try:
+            self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)     # pas d'attente de l'ACK du client (délayed ACK : 40 à 200 ms)
+        except OSError:
+            pass
+
+    def end_headers(self):
+        """Une connexion qui va être fermée le dit au navigateur : il n'ira pas la réutiliser (et ne verra pas de coupure inexpliquée)."""
+        if self.close_connection and not any(h[:11].lower() == b"connection:" for h in getattr(self, "_headers_buffer", ())):
+            self.send_header("Connection", "close")
+        super().end_headers()
+
+    def log_error(self, format, *args):
+        if format.startswith("Request timed out"):         # connexion inactive refermée au bout de `timeout` : normal en keep-alive
+            return
+        super().log_error(format, *args)
+
+    def accepts_gzip(self):
+        """Le navigateur accepte-t-il le gzip (« gzip;q=0 » le refuse) ?"""
+        for part in self.headers.get("Accept-Encoding", "").split(","):
+            name, _, params = part.strip().partition(";")
+            if name.strip().lower() in ("gzip", "x-gzip", "*"):
+                return params.replace(" ", "").lower() not in ("q=0", "q=0.0", "q=0.00", "q=0.000")
+        return False
 
     def send_bytes(self, content, ctype, status=200, extra=None):
         self.send_response(status)
@@ -58,8 +101,13 @@ class BaseHandler(BaseHTTPRequestHandler):
         monitor.history.add_bytes(self._entry, len(content))
 
     def send_html(self, html, status=200):
-        self.send_bytes(html.encode("utf-8"), "text/html; charset=utf-8", status,
-                        {"Cache-Control": "no-store"})
+        """Les pages embarquent leur CSS et leur JS (350 à 900 Ko) mais se compressent de 85 à 90 % : sur un WLAN partagé, c'est autant de débit rendu au flux vidéo."""
+        body = html.encode("utf-8")
+        extra = {"Cache-Control": "no-store", "Vary": "Accept-Encoding"}
+        if len(body) >= GZIP_MIN and self.accepts_gzip():
+            body = gzip.compress(body, GZIP_LEVEL, mtime=0)
+            extra["Content-Encoding"] = "gzip"
+        self.send_bytes(body, "text/html; charset=utf-8", status, extra)
 
     def send_json(self, obj, status=200, extra=None):
         self.send_bytes(json.dumps(obj).encode(), "application/json", status,
@@ -79,16 +127,44 @@ class BaseHandler(BaseHTTPRequestHandler):
         with f:
             self._send_opened(f, ctype, disposition, extra)
 
+    @staticmethod
+    def _etag_matches(header, etag):
+        """If-None-Match / If-Range : l'étiquette du fichier figure-t-elle dans l'en-tête (« * » : n'importe laquelle) ?"""
+        return any(tag.strip() in (etag, "W/" + etag, "*") for tag in header.split(","))
+
     def _send_opened(self, f, ctype, disposition, extra):
         try:
-            size = os.fstat(f.fileno()).st_size
+            st = os.fstat(f.fileno())
         except OSError:
             self.send_error(404)
             return
+        size = st.st_size
+        # Validateurs : un fichier inchangé n'est pas retransféré (images, PDF, scripts), et une plage n'est jamais mélangée à une autre version du fichier.
+        etag = f'"{st.st_mtime_ns:x}-{size:x}"'
+        modified = formatdate(st.st_mtime, usegmt=True)
+        headers = self.headers
         start, end, status = 0, size - 1, 200
-        header = self.headers.get("Range")
-        if header:
-            m = re.match(r"bytes=(\d*)-(\d*)$", header.strip())
+        range_header = headers.get("Range")
+        if range_header:
+            if_range = headers.get("If-Range", "").strip()
+            if if_range and if_range != etag and if_range != modified:
+                range_header = None                              # le fichier a changé depuis : on renvoie tout, pas un morceau d'une autre version
+        else:
+            none_match = headers.get("If-None-Match")
+            if none_match is not None:
+                not_modified = self._etag_matches(none_match, etag)
+            else:
+                since = headers.get("If-Modified-Since", "")
+                not_modified = bool(since) and since.strip() == modified
+            if not_modified:
+                self.send_response(304)
+                self.send_header("ETag", etag)
+                self.send_header("Last-Modified", modified)
+                self.send_header("Cache-Control", (extra or {}).get("Cache-Control", "private, no-cache"))
+                self.end_headers()
+                return
+        if range_header:
+            m = _RANGE.match(range_header.strip())
             if m and (m.group(1) or m.group(2)):
                 s, e = m.groups()
                 if s == "":
@@ -110,27 +186,48 @@ class BaseHandler(BaseHTTPRequestHandler):
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(length))
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("ETag", etag)
+        self.send_header("Last-Modified", modified)
         if status == 206:
             self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
         if disposition:
             self.send_header("Content-Disposition", disposition)
+        if "Cache-Control" not in (extra or {}):
+            self.send_header("Cache-Control", "private, no-cache")     # toujours revalider (ETag) : un fichier modifié n'est jamais servi périmé
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
+        self.wfile.flush()                    # le navigateur reçoit les en-têtes sans attendre la première lecture du disque (disque en veille, carte SD lente)
+        sent = 0
+        self.connection.settimeout(STREAM_STALL)
+        pending = 0                           # octets envoyés pas encore comptés dans l'historique (un seul verrou pris par mégaoctet, pas par bloc)
         try:
             f.seek(start)
             remaining = length
             while remaining > 0:
-                chunk = f.read(min(256 * 1024, remaining))
+                chunk = f.read(min(STREAM_CHUNK, remaining))
                 if not chunk:
                     break
                 self.wfile.write(chunk)
-                monitor.history.add_bytes(self._entry, len(chunk))
+                sent += len(chunk)
+                pending += len(chunk)
                 remaining -= len(chunk)
-        except (BrokenPipeError, ConnectionResetError):
-            pass
+                if pending >= 1024 * 1024:
+                    monitor.history.add_bytes(self._entry, pending)
+                    pending = 0
+        except (ConnectionError, TimeoutError, OSError):
+            self.close_connection = True          # navigateur parti (saut dans la timeline, onglet fermé) ou qui n'avale plus rien : la connexion n'est plus utilisable
+        finally:
+            monitor.history.add_bytes(self._entry, pending)
+            try:
+                self.connection.settimeout(self.timeout)
+            except OSError:
+                pass
+        if sent < length:
+            self.close_connection = True          # fichier raccourci pendant l'envoi : Content-Length non tenu, la connexion ne doit pas resservir
 
     def parse_request(self):
+        self._entry = None                  # la connexion sert à plusieurs requêtes : rien ne doit rester de la précédente
         if not super().parse_request():
             return False
         ip = self.client_address[0]
@@ -141,7 +238,6 @@ class BaseHandler(BaseHTTPRequestHandler):
         req = urlsplit(self.path)
         authed = self.has_cookie()
         monitor.track(ip, self.headers.get("User-Agent", ""), authed, hit=not req.path.startswith(("/dashboard/", "/progress")))
-        self._entry = None
         mount, problem = config.library.pick(self._explicit_root(req), self._referer_root(req.path), self.root_cookie())
         config.library.use(mount)                       # dossier d'entrée de CETTE requête (avant tout calcul de chemin)
         # La page d'une catégorie (« /browse?cat=… ») parcourt tous les dossiers d'entrée : un seul disque débranché ne doit pas la refuser.

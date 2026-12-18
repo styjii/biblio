@@ -1,5 +1,6 @@
 """Lecteur vidéo : le même composant (gabarit, icônes, script) sert la page de lecture et le lecteur local de l'accueil."""
 
+import os
 import re
 from html import escape
 from urllib.parse import quote
@@ -35,25 +36,64 @@ def _words(p):
     return {w for w in re.split(r"\W+", p.stem.casefold()) if len(w) > 2}
 
 
+class _SimilarIndex:
+    """Les vidéos d'un dossier d'entrée préparées pour la recherche de « vidéos similaires » : mots du titre -> vidéos, vidéos par dossier, ordre alphabétique.
+    Construit UNE fois par version de l'index des fichiers (il est remplacé en bloc à chaque mise à jour) et rangé sur lui, au lieu de redécouper les titres
+    de toutes les vidéos à chaque ouverture d'une page de lecture (345 ms de CPU pour 10 000 vidéos, pendant lesquelles les autres lectures n'avançaient plus)."""
+
+    def __init__(self, videos):
+        self.videos = videos
+        self.folded = [str(v).casefold() for v in videos]
+        self.by_word = {}
+        self.by_parent = {}
+        for i, v in enumerate(videos):
+            for w in _words(v):
+                self.by_word.setdefault(w, []).append(i)
+            self.by_parent.setdefault(os.path.dirname(str(v)), []).append(i)
+        for members in self.by_parent.values():
+            members.sort(key=lambda i: (self.folded[i], i))
+        self.alphabetical = sorted(range(len(videos)), key=self.folded.__getitem__)
+
+    @classmethod
+    def of(cls, scan):
+        """L'index de recherche attaché à ce parcours de l'index des fichiers (recréé si la liste de vidéos a été remplacée)."""
+        videos = scan.files.get("videos", [])
+        cached = getattr(scan, "_similar", None)
+        if cached is None or cached.videos is not videos or len(cached.folded) != len(videos):
+            cached = scan._similar = cls(videos)
+        return cached
+
+    def ranked(self, p):
+        """Indices des vidéos, de la plus proche de `p` à la moins proche : plus de mots communs d'abord, puis même dossier parent que `p.parent`
+        (frère du dossier), puis ordre alphabétique du chemin. Paresseux : l'appelant s'arrête dès qu'il a assez de résultats."""
+        grand = os.path.dirname(os.path.dirname(str(p)))
+        scores = {}
+        for w in _words(p):
+            for i in self.by_word.get(w, ()):
+                scores[i] = scores.get(i, 0) + 1
+        yield from sorted(scores, key=lambda i: (-scores[i], os.path.dirname(str(self.videos[i])) != grand, self.folded[i], i))
+        yield from (i for i in self.by_parent.get(grand, ()) if i not in scores)          # même dossier que le parent : trié par chemin à la construction
+        for i in self.alphabetical:
+            if i not in scores and os.path.dirname(str(self.videos[i])) != grand:
+                yield i
+
+
 def similar_videos(p, skip, limit=6):
     """Vidéos de la bibliothèque proches de `p` (mots communs du titre, puis même dossier parent), hors `skip` (déjà listées dans le dossier).
     Lues dans l'index des fichiers : liste vide tant qu'il n'est pas créé."""
     skip = set(skip) | {p}
-    mine = _words(p)
-    scored = []
-    for v in file_index.scan(config.library.current).files.get("videos", []):
+    found = []
+    index = _SimilarIndex.of(file_index.scan(config.library.current))
+    for i in index.ranked(p):
+        v = index.videos[i]
         if v in skip:
             continue
         try:
             v.relative_to(config.library.root)                 # seules les vidéos du dossier d'entrée actif ont une page de lecture ici
         except ValueError:
             continue
-        scored.append((-len(mine & _words(v)), v.parent != p.parent.parent, str(v).casefold(), v))
-    scored.sort(key=lambda row: row[:3])
-    found = []
-    for row in scored:                                         # l'index peut dater : on ne garde que les vidéos qui existent et se lisent encore
-        if is_playable(row[3]):
-            found.append(row[3])
+        if is_playable(v):                                     # l'index peut dater : on ne garde que les vidéos qui existent et se lisent encore
+            found.append(v)
             if len(found) == limit:
                 break
     return found

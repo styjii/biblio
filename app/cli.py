@@ -29,6 +29,15 @@ def ffmpeg_hint():
     return f"{how} ; ou BIBLIO_FFMPEG=chemin dans le .env"
 
 
+class BiblioServer(ThreadingHTTPServer):
+    """Serveur HTTP : un fil par connexion, avec une file d'attente d'acceptation réaliste.
+
+    `request_queue_size` vaut 5 par défaut : dès que plus de 6 connexions arrivent ensemble (une page de vignettes, plusieurs appareils), le noyau
+    en jette et le client attend la retransmission du SYN, 1 s plus tard (puis 3 s). Sur un WLAN, c'est un « chargement » interminable."""
+    request_queue_size = 256
+    daemon_threads = True
+
+
 class Application:
     """Une exécution de biblio : options -> configuration -> surveillance des appareils -> serveur HTTP."""
 
@@ -136,7 +145,7 @@ class Application:
         leftovers = uploads.sweep_orphans()      # temporaires d'un envoi interrompu par un arrêt brutal
         if leftovers:
             print(f"Nettoyage : {leftovers} fichier(s) temporaire(s) d'envois interrompus supprimé(s).")
-        self.server = ThreadingHTTPServer(("0.0.0.0", config.PORT), FileHandler)
+        self.server = BiblioServer(("0.0.0.0", config.PORT), FileHandler)
         self.print_links()
         try:
             self.server.serve_forever()

@@ -207,7 +207,8 @@ class EnvoiDeFichierTests(unittest.TestCase):
         self.assertIn("self.send_error(403", send_file)
         self.assertIn("self.send_error(404)", send_file)
         opened = source.split("    def _send_opened(")[1].split("    def parse_request(")[0]
-        self.assertIn("os.fstat(f.fileno()).st_size", opened)
+        self.assertIn("os.fstat(f.fileno())", opened)           # taille lue sur le fichier DÉJÀ ouvert, pas par chemin
+        self.assertIn("st.st_size", opened)
         self.assertNotIn('open(path, "rb")', opened)
 
     def test_erreurs_distinctes_selon_le_motif(self):
@@ -219,7 +220,7 @@ class EnvoiDeFichierTests(unittest.TestCase):
 class AutresListesTests(unittest.TestCase):
     def test_suggestions_et_categorie_et_accueil(self):
         player = (ROOT / "app/views/player.py").read_text(encoding="utf-8")
-        self.assertIn("if is_playable(row[3]):", player)
+        self.assertIn("if is_playable(v):", player)
         self.assertIn("if len(found) == limit:", player)
         category = (ROOT / "app/views/category.py").read_text(encoding="utf-8")
         self.assertIn('if cat == "videos":', category)

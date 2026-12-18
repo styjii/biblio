@@ -1,5 +1,7 @@
 """Service de fichiers : contenu brut, sites, bundle de l'éditeur, PDF et pdf.js."""
 
+import gzip
+import hashlib
 import os
 import zipfile
 from pathlib import Path
@@ -19,6 +21,9 @@ STORED_EXT = VIDEO_EXT | AUDIO_EXT | IMAGE_EXT | {
     ".zip", ".gz", ".tgz", ".bz2", ".xz", ".7z", ".rar", ".pdf", ".docx", ".xlsx", ".pptx", ".odt", ".ods",
     ".jar", ".apk", ".woff", ".woff2",
 }
+
+
+_SCRIPTS = {}       # source du script -> (ETag, brut, gzip) : préparés une fois
 
 
 class _ZipSink:
@@ -151,8 +156,24 @@ class ServeRoutes(BaseHandler):
             self.send_bytes(b["raw"], "text/javascript; charset=utf-8", 200, headers)
 
     def route_script(self, source):
-        """Script du front-end servi à part (worker d'envoi, moteur de repli) ; l'URL porte la version du code."""
-        self.send_bytes(source.encode("utf-8"), "text/javascript; charset=utf-8", 200, {"Cache-Control": "no-cache"})
+        """Script du front-end servi à part (worker d'envoi, moteur de repli) ; l'URL porte la version du code.
+        Revalidé par ETag (304 sans corps tant que le code ne change pas) et compressé ; les deux versions sont préparées une seule fois."""
+        cached = _SCRIPTS.get(source)
+        if cached is None:
+            raw = source.encode("utf-8")
+            cached = _SCRIPTS[source] = (f'"{hashlib.sha1(raw).hexdigest()[:16]}"', raw, gzip.compress(raw, 6, mtime=0))
+        etag, raw, packed = cached
+        headers = {"Cache-Control": "no-cache", "ETag": etag, "Vary": "Accept-Encoding"}
+        if self._etag_matches(self.headers.get("If-None-Match", ""), etag):
+            self.send_response(304)
+            for k, v in headers.items():
+                self.send_header(k, v)
+            self.end_headers()
+            return
+        if self.accepts_gzip():
+            headers["Content-Encoding"] = "gzip"
+            raw = packed
+        self.send_bytes(raw, "text/javascript; charset=utf-8", 200, headers)
 
     def route_pdf(self, rel):
         p = config.paths.resolve(rel)

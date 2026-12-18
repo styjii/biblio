@@ -124,12 +124,14 @@ class FileHandler(HomeRoutes, GalleryRoutes, BrowseRoutes, ViewerRoutes, PlayerR
                 self.route_pdfjs(path)
             else:
                 self.send_error(404, "Page introuvable")
-        except (BrokenPipeError, ConnectionResetError):
-            pass
+        except (ConnectionError, TimeoutError):
+            self.close_connection = True        # client parti ou muet : plus rien à envoyer, la connexion n'est pas réutilisable
 
     def do_POST(self):
         req = urlsplit(self.path)
         q = parse_qs(req.query)
+        if self.headers.get("Content-Length", "0").strip() not in ("", "0"):
+            self.close_connection = True        # annoncé AVANT la réponse (« Connection: close ») : un corps a pu rester non lu (refus avant lecture) et fausserait la requête suivante
         try:
             if req.path not in POSTS + DASH_POSTS:
                 self.send_error(404)
@@ -163,6 +165,6 @@ class FileHandler(HomeRoutes, GalleryRoutes, BrowseRoutes, ViewerRoutes, PlayerR
                 self.route_upload(q)
             else:
                 self.route_save(q)
-        except (BrokenPipeError, ConnectionResetError):
-            pass
+        except (ConnectionError, TimeoutError):
+            self.close_connection = True
 
