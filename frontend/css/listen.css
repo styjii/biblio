@@ -213,6 +213,51 @@
 }
 @media(min-width:1000px) and (min-height:521px) and (max-height:820px){.lviz{display:none}}
 
+/* PC peu haut (portable, fenêtre réduite, zoom du navigateur) : la carte reste limitée à la hauteur de l'écran et défile en interne ; le volume, tout en bas,
+   était coupé sans aucun indice (barre de défilement masquée). On resserre donc la carte d'après la hauteur disponible, avec le même design, pour que le volume
+   (et, dès que la place le permet, le message d'état) reste à l'écran. La pochette rétrécit de façon continue (pas de saut quand on redimensionne la fenêtre).
+   Un titre très long ne doit pas non plus repousser le volume hors de la carte : le titre tient sur trois lignes au plus (deux sur écran bas, une sur écran très bas), l'artiste sur une seule.
+   Réservé aux appareils à souris (hover + pointer:fine) : téléphones et tablettes tactiles gardent exactement leur mise en page ; le plein écran aussi. */
+@media(min-width:1000px) and (min-height:521px) and (hover:hover) and (pointer:fine){
+  .lplayer:not(:fullscreen) .ltitle h1{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden}
+  .lplayer:not(:fullscreen) .lartist{min-width:0}
+  .lplayer:not(:fullscreen) .lartist span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+}
+@media(min-width:1000px) and (min-height:521px) and (max-height:860px) and (hover:hover) and (pointer:fine){
+  .lplayer:not(:fullscreen) .ltitle h1{-webkit-line-clamp:2}
+}
+@media(min-width:1000px) and (min-height:521px) and (max-height:820px) and (hover:hover) and (pointer:fine){
+  .lhead{grid-template-areas:"art" "info"}                 /* le spectre est masqué : sa rangée vide ne réserve plus d'espacement */
+  .lart{--cv:max(64px,min(26dvh,66cqw,calc(100dvh - 540px)))}
+}
+@media(min-width:1000px) and (min-height:521px) and (max-height:780px) and (hover:hover) and (pointer:fine){
+  .lplayer{padding:18px 22px}
+  .lhead{row-gap:10px}
+  .lartist{margin-bottom:8px}
+  .seek{margin-top:10px}
+  .ltools{margin-top:6px; padding-top:8px}
+  .lmsg{margin-top:4px}
+  .lkeys{margin-top:4px}
+}
+@media(min-width:1000px) and (min-height:521px) and (max-height:600px) and (hover:hover) and (pointer:fine){
+  .lplayer{padding:14px 20px}
+  .lhead{row-gap:8px}
+  .lartist{margin-bottom:6px}
+  .lchip{padding:4px 12px}
+  .seek{margin-top:6px}
+  .ctrls{margin-top:2px}
+  .lmsg{min-height:0; margin-top:2px}
+  .lkeys summary{padding:2px 0}
+}
+@media(min-width:1000px) and (min-height:521px) and (max-height:560px) and (hover:hover) and (pointer:fine){
+  .ltools{margin-top:4px; padding-top:6px}
+  .lplayer:not(:fullscreen) .ltitle h1{-webkit-line-clamp:1}
+}
+/* filet de sécurité sur PC (souris) : s'il reste malgré tout du contenu sous la carte (raccourcis clavier), une fine barre de défilement discrète le signale */
+@media(min-width:1000px) and (min-height:521px) and (hover:hover) and (pointer:fine){
+  .lplayer{scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.32) transparent}
+}
+
 /* téléphone en portrait : le lecteur (pochette, titre, position, commandes, volume) reste collé sous l'en-tête pendant que la playlist défile.
    Le conteneur n'est plus une grille : dans une grille, un élément collant ne dépasse pas la hauteur de sa propre ligne. */
 @media(max-width:639px){
