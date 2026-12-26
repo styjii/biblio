@@ -11,6 +11,7 @@ class TrackList {
     this.#info = info;
     this.#build(onSelect, onMore);
     $('search')?.addEventListener('input', () => this.applyFilter());
+    addEventListener('biblio:panels', () => { if (this.#current) this.reveal(Number(this.#current.dataset.i)); });      // playlist réaffichée
   }
 
   #build(onSelect, onMore) {

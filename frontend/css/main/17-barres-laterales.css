@@ -1,0 +1,38 @@
+/* ---------- Barres latérales affichables / masquables ----------
+   « nav-off » et « list-off » sont posées sur <html> par theme_init.html et js/shell.js. La mise en page se recalcule seule :
+   la colonne masquée disparaît de la grille et le contenu reprend toute la place.
+   Les sélecteurs commencent par « html.… » : ils l'emportent aussi sur les feuilles de page (listen.css, home.css), ajoutées après celle-ci. */
+
+/* navigation (grands écrans ; en dessous, c'est le tiroir de 14-coque-application.css) */
+@media(min-width:1024px){
+  .sidebar{transition:margin-left .28s cubic-bezier(.2,.8,.2,1),visibility .28s}
+  html.nav-off .sidebar{margin-left:calc(-1 * var(--sw)); visibility:hidden}        /* invisible : ni focus clavier ni lecteur d'écran */
+  html.nav-off .idx-toast{visibility:visible}                                       /* fin de mise à jour de l'index : toujours annoncée */
+  html.nav-off .app-main > main{max-width:1560px}
+}
+@media(prefers-reduced-motion:reduce){.sidebar{transition:none}}
+
+/* liste de médias */
+html.list-off .watch > .next,html.list-off .listen > .lqueue{display:none}
+
+@media(min-width:1000px){
+  html.list-off .watch{grid-template-columns:minmax(0,1fr); grid-template-areas:"crumb" "player" "info" "tabs"; grid-template-rows:auto}
+}
+/* audio en deux colonnes (grand écran, ou téléphone en paysage) : une seule colonne centrée, le lecteur puis « À propos » */
+@media(min-width:1000px) and (min-height:521px),(min-width:640px) and (max-height:520px){
+  html.list-off .listen{grid-template-columns:minmax(0,640px); grid-template-rows:auto; justify-content:center; grid-template-areas:"player" "about"}
+  html.list-off .listen .lplayer:not(:fullscreen){grid-area:player; position:static; max-height:none}
+  html.list-off .listen .labout{grid-area:about}
+}
+
+/* le lecteur élargi (liste masquée) reste entier à l'écran, sous le fil d'Ariane */
+@media(min-width:1000px) and (min-height:701px){
+  html.list-off .watch .player{max-height:calc(100vh - var(--tb) - 76px); max-height:calc(100dvh - var(--tb) - 76px)}
+}
+
+/* petits téléphones : boutons d'en-tête plus étroits, la recherche garde sa place malgré le bouton de la liste */
+@media(max-width:480px){
+  .apphead,.apphead .head-actions{gap:6px}
+  .apphead{padding-left:10px; padding-right:10px}
+  .apphead .ibtn,.apphead .backbtn{width:38px}
+}

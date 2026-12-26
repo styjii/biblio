@@ -525,3 +525,8 @@
   .lplayer.xl .seek .time{flex:0 0 50%; min-width:0; text-align:left; font-size:12.5px}
   .lplayer.xl .seek .time:last-child{text-align:right}
 }
+
+/* grand écran étroit avec la navigation affichée : colonne du lecteur resserrée, la playlist et « À propos » ne débordent plus */
+@media(min-width:1000px) and (max-width:1279px) and (min-height:521px){
+  html:not(.nav-off):not(.list-off) .listen{grid-template-columns:340px minmax(0,1fr)}
+}

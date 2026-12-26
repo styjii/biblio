@@ -56,7 +56,7 @@ Dans un même dossier, les fichiers sont **concaténés dans l'ordre du tableau 
 
 ## `js/listen/` — /listen (lecteur audio)
 
-10 fichiers, 1156 lignes ; assemblé par `app/assets.py` en `LISTEN_JS`.
+10 fichiers, 1157 lignes ; assemblé par `app/assets.py` en `LISTEN_JS`.
 
 | # | Fichier | Rôle | Déclare | Utilise (autres fichiers) | Utilisé par |
 |---|---|---|---|---|---|
@@ -73,7 +73,7 @@ Dans un même dossier, les fichiers sont **concaténés dans l'ordre du tableau 
 
 ## `js/markdown/` — /view d'un .md (lecteur Markdown)
 
-15 fichiers, 1410 lignes ; assemblé par `app/assets.py` en `MD_JS`.
+15 fichiers, 1412 lignes ; assemblé par `app/assets.py` en `MD_JS`.
 
 | # | Fichier | Rôle | Déclare | Utilise (autres fichiers) | Utilisé par |
 |---|---|---|---|---|---|
@@ -105,7 +105,7 @@ Dans un même dossier, les fichiers sont **concaténés dans l'ordre du tableau 
 
 ## `js/watch/` — /watch (lecteur vidéo) et lecteur de l'accueil
 
-12 fichiers, 2595 lignes ; assemblé par `app/assets.py` en `WATCH_JS`.
+12 fichiers, 2596 lignes ; assemblé par `app/assets.py` en `WATCH_JS`.
 
 | # | Fichier | Rôle | Déclare | Utilise (autres fichiers) | Utilisé par |
 |---|---|---|---|---|---|

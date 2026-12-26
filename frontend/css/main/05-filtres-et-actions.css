@@ -37,3 +37,5 @@
 .vcard .more{position:absolute; top:8px; right:8px; z-index:2; color:#fff; background:rgba(0,0,0,.55); backdrop-filter:blur(4px)}
 .vcard .more:hover{background:rgba(0,0,0,.78); color:#fff}
 
+/* téléphone : « Affichage » et « Trier par » passent à la ligne au lieu de déborder de l'écran */
+@media(max-width:640px){.sortbox{flex-wrap:wrap; min-width:0}.sortsel{min-width:0; flex:1 1 170px}}

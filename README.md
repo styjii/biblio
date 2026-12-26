@@ -90,6 +90,7 @@ s'adapte au téléphone comme à l'ordinateur.
 | Accès | Jeton d'accès dans le lien, cadenas protégé par mot de passe pour les actions d'écriture, mode lecture seule |
 | Supervision | Tableau de bord : mémoire (Windows, macOS, Linux), espace libre de chaque disque, appareils connectés, historique d'activité, blocage par adresse IP |
 | Corbeille (`/trash`) | Éléments supprimés du dossier d'entrée actif : restaurer, supprimer définitivement, vider (cadenas requis) |
+| Barres latérales | Navigation et listes de médias (vidéos, playlist, file d’attente) affichables ou masquables avec les boutons de l’en-tête ; choix mémorisé dans le navigateur |
 | Interface | Thème clair et sombre, adaptée au téléphone comme à l'ordinateur, sans aucune étape de compilation, textes en français |
 
 ### Compatibilité par système

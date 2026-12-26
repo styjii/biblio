@@ -382,6 +382,7 @@ class VideoPlayer {
       - 'static' : lecteur non fixé et liste dans la page (mode cinéma, mobile en paysage bas) : aucun défilement automatique, la page reste où
                    l'on est (sinon elle quitterait le lecteur pour descendre à la ligne en cours) ; la ligne en cours reste surlignée. */
   #listMode() {
+    if (document.documentElement?.classList?.contains('list-off')) return 'static';      // liste masquée : rien à faire défiler
     if (VideoPlayer.FIXED_MOBILE.matches) return 'fixed';
     if (innerWidth >= 1000 && !$('watch')?.classList.contains('theater')) return 'aside';
     return 'static';

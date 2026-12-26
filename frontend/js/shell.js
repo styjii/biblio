@@ -1,4 +1,4 @@
-/* Coque de l'application (pages à barre latérale) : tiroir de navigation sur petit écran, favoris, entrée active du menu.
+/* Coque de l'application (pages à barre latérale) : affichage des barres latérales, favoris, entrée active du menu.
    Les favoris sont propres à ce navigateur (localStorage « fl:fav ») : liste de {open, name, kind}, où `open` est un lien
    « /open?root=<id>&to=<page> » qui active le bon dossier d'entrée avant d'ouvrir l'élément.
    Deux adresses qui désignent le même élément (encodage différent entre le serveur et le navigateur, paramètre « r » de la vue par
@@ -94,24 +94,85 @@
   window.addEventListener('pageshow', sync);
   sync();
 
-  // tiroir de navigation (petits écrans)
+  /* Barres latérales : navigation (bouton « menu ») et liste de médias (vidéos du dossier, playlist, file d'attente).
+     Grand écran : la navigation se replie et la page reprend sa place ; petit écran : c'est un tiroir. Les choix « masquée » sont mémorisés
+     (« ui:nav », « ui:list ») et posés en classes sur <html> (« nav-off », « list-off ») ; theme_init.html les applique avant l'affichage.
+     L'événement « biblio:panels » prévient les lecteurs qu'une liste vient de réapparaître. */
+  const root = document.documentElement;
+  const stored = (name) => { try { return localStorage.getItem(`ui:${name}`) === 'off'; } catch { return root.classList.contains(`${name}-off`); } };
+  const remember = (name, off) => { try { localStorage.setItem(`ui:${name}`, off ? 'off' : 'on'); } catch { /* choix non mémorisé */ } };
+  const describe = (button, shown, what) => {
+    const label = `${shown ? 'Masquer' : 'Afficher'} ${what}`;
+    button.setAttribute('aria-expanded', String(shown));
+    button.setAttribute('aria-label', label);
+    button.title = label;
+  };
+  const resized = () => window.dispatchEvent(new Event('resize'));          // le lecteur vidéo se recadre sur sa nouvelle largeur
+
   const side = document.getElementById('sidebar');
   const scrim = document.getElementById('scrim');
   const toggle = document.getElementById('nav-toggle');
+  let paintNav = () => {};
   if (side && toggle) {
+    const wide = matchMedia('(min-width:1024px)');
+    paintNav = () => describe(toggle, wide.matches ? !root.classList.contains('nav-off') : side.classList.contains('open'), 'la navigation');
     const set = (open) => {
       side.classList.toggle('open', open);
-      document.documentElement.classList.toggle('noscroll-nav', open);
-      toggle.setAttribute('aria-expanded', String(open));
+      root.classList.toggle('noscroll-nav', open);
       if (scrim) scrim.hidden = !open;
+      paintNav();
       if (open) side.querySelector('a')?.focus({preventScroll: true}); else if (document.activeElement && side.contains(document.activeElement)) toggle.focus();
     };
-    toggle.addEventListener('click', () => set(!side.classList.contains('open')));
+    toggle.addEventListener('click', () => {
+      if (!wide.matches) { set(!side.classList.contains('open')); return; }
+      remember('nav', root.classList.toggle('nav-off'));
+      paintNav();
+      setTimeout(resized, 300);                                              // après le glissement de la barre
+    });
     scrim?.addEventListener('click', () => set(false));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && side.classList.contains('open')) set(false); });
     side.addEventListener('click', (e) => { if (e.target.closest('a') && !e.defaultPrevented) set(false); });
-    matchMedia('(min-width:1024px)').addEventListener('change', (e) => { if (e.matches) set(false); });
+    wide.addEventListener('change', () => set(false));
+    paintNav();
   }
+
+  // liste de médias : le bouton de l'en-tête n'existe que sur les pages qui en ont une (et, à l'accueil, seulement quand le lecteur local est ouvert)
+  const list = document.querySelector('.watch > .next, .listen > .lqueue');
+  const listButton = document.getElementById('list-toggle');
+  let paintList = () => {};
+  if (list && listButton) {
+    const host = list.parentElement;
+    list.id ||= 'media-list';
+    listButton.setAttribute('aria-controls', list.id);
+    paintList = () => {
+      listButton.hidden = host.hidden;
+      describe(listButton, !root.classList.contains('list-off'), 'la liste');
+    };
+    const show = (shown, keep = true) => {
+      root.classList.toggle('list-off', !shown);
+      if (keep) remember('list', !shown);
+      paintList();
+      const current = shown && list.querySelector('.row.cur');
+      if (current && list.scrollHeight > list.clientHeight) {                // volet à défilement propre : on recentre la vidéo en cours, sans bouger la page
+        list.scrollTop += current.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - current.offsetHeight) / 2;
+      }
+      requestAnimationFrame(() => { resized(); window.dispatchEvent(new Event('biblio:panels')); });
+    };
+    listButton.addEventListener('click', () => show(root.classList.contains('list-off')));
+    // une recherche porte sur la liste : elle réapparaît le temps de cette page
+    document.getElementById('search')?.addEventListener('input', (e) => { if (e.target.value && root.classList.contains('list-off')) show(true, false); });
+    new MutationObserver(paintList).observe(host, {attributes: true, attributeFilter: ['hidden']});
+    paintList();
+  }
+
+  // retour arrière depuis le cache du navigateur : le choix a pu changer sur une autre page
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    root.classList.toggle('nav-off', stored('nav'));
+    root.classList.toggle('list-off', stored('list'));
+    paintNav();
+    paintList();
+  });
 
   // entrées « Favoris » et « Récents » : soulignées quand la section est visée par l'adresse
   const marks = [...document.querySelectorAll('.sl-hash')];

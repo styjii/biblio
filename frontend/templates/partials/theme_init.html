@@ -4,5 +4,10 @@
   try { theme = localStorage.getItem('theme'); } catch { /* thème par défaut */ }
   if (theme !== 'light' && theme !== 'dark') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   document.documentElement.dataset.theme = theme;
+  // barres latérales masquées (voir shell.js) : appliqué avant le premier affichage, pour que la page ne saute pas
+  try {
+    if (localStorage.getItem('ui:nav') === 'off') document.documentElement.classList.add('nav-off');
+    if (localStorage.getItem('ui:list') === 'off') document.documentElement.classList.add('list-off');
+  } catch { /* barres affichées */ }
 })();
 </script>

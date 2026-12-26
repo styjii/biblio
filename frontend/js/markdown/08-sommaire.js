@@ -44,6 +44,8 @@ class TableOfContents {
   #sync() {
     const on = this.#wide.matches ? !document.body.classList.contains('toc-off') : this.isOpen;
     this.#button.classList.toggle('on', on);
+    this.#button.setAttribute('aria-expanded', String(on));
+    this.#button.title = on ? 'Masquer le sommaire' : 'Afficher le sommaire';
   }
 
   close() {
