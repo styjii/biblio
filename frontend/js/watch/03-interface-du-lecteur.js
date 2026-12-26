@@ -116,9 +116,15 @@ class PlayerUI {
 
   /** « Précédente » et « suivante » n'ont de sens que s'il y a plusieurs vidéos ; appelée à chaque changement de la liste (lecteur local compris). */
   syncPlaylist() {
-    const single = items.length < 2;
-    for (const button of this.#ui.querySelectorAll('.vp-nav')) button.hidden = single;
+    this.#syncSkip();
     if (!this.#menu.hidden) this.#renderMenu(true);
+  }
+
+  /** La barre « Précédente / Suivante » reste toujours affichée : ses boutons sont seulement grisés quand ils ne peuvent rien faire
+      (une seule vidéo, ou commandes verrouillées). */
+  #syncSkip() {
+    const off = this.#locked || items.length < 2;
+    for (const button of this.#box.querySelectorAll('.vp-step')) button.disabled = off;
   }
 
   /* ----- actions (aussi appelées par le clavier) ----- */
@@ -192,7 +198,7 @@ class PlayerUI {
     this.#box.classList.toggle('tall', !!(w && h && h > w * 1.05));                     // vidéo verticale : le lecteur est moins large que haut (CSS .player.tall)
     let fill = false;
     if (this.#page.classList.contains('theater') && this.#fullscreen && w && h && this.#box.clientHeight) {
-      const r = (this.#box.clientWidth / this.#box.clientHeight) / (w / h);             // écran / vidéo : > 1 = écran plus large que la vidéo
+      const r = (this.#box.clientWidth / (video.clientHeight || this.#box.clientHeight)) / (w / h);             // écran / vidéo : > 1 = écran plus large que la vidéo
       fill = 1 - Math.min(r, 1 / r) <= PlayerUI.FILL_MAX_CROP;                         // part de l'image qui serait rognée
     }
     this.#box.classList.toggle('fill', fill);
@@ -248,6 +254,13 @@ class PlayerUI {
 
   /* ----- boutons ----- */
   #bindButtons() {
+    $('vp-skip').addEventListener('click', (e) => {          // hors de la couche « .vp-ui » : la barre a son propre écouteur
+      const button = e.target.closest('[data-act]');
+      if (!button || this.#locked) return;
+      if (!this.#menu.hidden) this.#closeMenu();
+      if (button.dataset.act === 'prev') this.#host.previous(); else this.#host.next();
+      if (e.detail > 0) button.blur();
+    });
     this.#ui.addEventListener('click', (e) => {
       if (this.#locked) return;
       const button = e.target.closest('[data-act]');
@@ -255,8 +268,6 @@ class PlayerUI {
       ({
         exit: () => this.#exit(),
         play: () => this.toggle(),
-        prev: () => this.#host.previous(),
-        next: () => this.#host.next(),
         back: () => this.skip(-PlayerUI.SKIP),
         fwd: () => this.skip(PlayerUI.SKIP),
         mute: () => { this.#settings.toggleMute(); this.peekVolume(); },       // en très petit lecteur, le curseur s'ouvre un instant
@@ -296,7 +307,7 @@ class PlayerUI {
 
   /* ----- lecteur compact ----- */
   /** Source unique de la forme de la barre : la largeur du lecteur (fenêtre, mode cinéma ou plein écran). La classe « compact » masque dans la barre les commandes
-      qui passent dans le menu des paramètres (CSS : « .player.compact .vp-nav, .vp-opt »). */
+      qui passent dans le menu des paramètres (CSS : « .player.compact .vp-opt »). */
   #bindCompact() {
     const apply = () => {
       const width = this.#box.clientWidth;
@@ -531,6 +542,7 @@ class PlayerUI {
   toggleLock(force = !this.#locked) {
     if (force === this.#locked) return;
     this.#locked = force;
+    this.#syncSkip();
     this.#box.classList.toggle('locked', force);
     clearTimeout(this.#lockTimer);
     this.#box.classList.remove('lock-peek');
@@ -734,10 +746,6 @@ class PlayerUI {
       row('Lecture automatique', {icon: ic('queue'), toggle: {on: host.autoNext}, onClick: () => { host.setAutoNext(!host.autoNext); this.#renderMenu(true); }});
       row('Lecture aléatoire', {icon: ic('shuffle'), toggle: {on: host.shuffle}, onClick: () => host.setShuffle(!host.shuffle)});
       row('Répétition', {icon: ic('repeat'), value: repeatLabel[host.repeat], onClick: () => this.#openMenu('repeat')});
-      if (this.#compact && items.length > 1) {          // petit lecteur : précédente / suivante ne sont plus dans la barre ; elles agissent sur la liste de la page, juste après ses réglages
-        row('Vidéo précédente', {icon: ic('prev'), onClick: () => { this.#closeMenu(); host.previous(); }});
-        row('Vidéo suivante', {icon: ic('next'), onClick: () => { this.#closeMenu(); host.next(); }});
-      }
       if (host.variants.length > 1) {                      // seulement s'il existe réellement d'autres résolutions de cette vidéo
         row('Qualité', {icon: ic('film'), value: host.variants.find((variant) => variant.current)?.label ?? '', onClick: () => this.#openMenu('quality')});
       }

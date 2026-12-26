@@ -6,7 +6,7 @@
 }
 .player{
   grid-area:player; aspect-ratio:16/9; background:#000; border-radius:20px; overflow:hidden; border:1px solid var(--border);
-  box-shadow:var(--shadow-hover); max-height:calc(100vh - 110px); width:100%;
+  box-shadow:var(--shadow-hover); max-height:calc(100vh - 110px - var(--vp-navh,0px)); width:100%;
   position:relative; container:vp / inline-size;      /* les commandes (12-lecteur-youtube.css) s'adaptent à la largeur du lecteur, en fenêtre comme en plein écran */
 }
 .player video{width:100%; height:100%; display:block; background:#000; object-fit:contain}
@@ -46,7 +46,8 @@ a.chip:hover,a.btn:hover{background:var(--accent-soft); border-color:var(--accen
   .next{align-self:start; position:sticky; top:calc(var(--tb) + 16px); max-height:calc(100vh - var(--tb) - 32px); overflow-y:auto; padding-right:4px}
   /* mode cinéma : le lecteur prend toute la largeur, la liste passe dessous */
   .watch.theater{grid-template-columns:minmax(0,1fr); grid-template-areas:"crumb" "player" "info" "tabs" "next"; grid-template-rows:auto}
-  .watch.theater .player{max-height:calc(100vh - var(--tb) - 24px)}
+  .watch.theater .player{max-height:calc(100vh - var(--tb) - 24px - var(--vp-navh,0px))}
+  .watch.theater .player.vp-on{max-height:calc(100vh - var(--tb) - 40px - var(--vp-navh)); max-height:calc(100dvh - var(--tb) - 40px - var(--vp-navh))}
   .watch.theater .next{position:static; max-height:none; overflow:visible}
   .watch.theater .list{display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
 }
@@ -62,7 +63,8 @@ a.chip:hover,a.btn:hover{background:var(--accent-soft); border-color:var(--accen
   .next{margin-top:18px}
 }
 @media(max-width:999px) and (max-height:500px){      /* écran en paysage : pas de place pour un lecteur fixe, le lecteur tient dans la hauteur de l'écran */
-  .player{position:relative; top:auto; max-height:calc(100vh - var(--tb) - 8px)}
+  .player{position:relative; top:auto; max-height:calc(100vh - var(--tb) - 8px - var(--vp-navh,0px))}
+  .player.vp-on{max-height:calc(100vh - var(--tb) - 18px - var(--vp-navh)); max-height:calc(100dvh - var(--tb) - 18px - var(--vp-navh))}
 }
 /* mobile, lecteur fixe (la complémentaire exacte du bloc ci-dessus) : le lecteur ET ses informations (titre, dossier, taille, sous-titres) restent collés
    ensemble sous la barre du haut ; la liste défile dessous et la vidéo en cours y est mise en évidence (frontend/js/watch/04-commandes.js) */
@@ -87,6 +89,7 @@ a.chip:hover,a.btn:hover{background:var(--accent-soft); border-color:var(--accen
   .next h2{position:sticky; top:calc(var(--tb) + var(--dock-h,0px)); z-index:9; margin:0 -16px 12px; padding:11px 16px 10px; background:var(--bg); border-bottom:1px solid var(--border); touch-action:pinch-zoom}
   /* mode cinéma sur écran étroit : le lecteur prend la forme de la vidéo (--vp-ar, posée par le script), sans dépasser la hauteur utile de l'écran */
   .watch.theater .dock .player{aspect-ratio:var(--vp-ar,16/9); max-height:calc(100vh - var(--tb) - 190px); max-height:calc(100dvh - var(--tb) - 190px)}
+  .watch.theater .dock .player.vp-on{max-height:calc(100dvh - var(--tb) - 190px - var(--vp-navh,0px))}
   /* la playlist défile avec la page : sa barre de défilement (celle de la page) ne doit pas se dessiner par-dessus le lecteur fixe. Elle est masquée sur cette page,
      dans ce seul mode ; la liste défile toujours normalement au doigt, et PC / paysage bas / autres pages gardent leur barre. */
   html:has(#watch:not([hidden])){scrollbar-width:none}
@@ -212,6 +215,7 @@ button.ctx-item{width:100%; border:0; background:none; font:inherit; text-align:
 @media screen and (min-width:1000px){.player.tall{aspect-ratio:4/3}}
 @media screen and (max-width:999px) and (min-height:501px){
   .dock .player.tall{aspect-ratio:1/1; max-height:44vh; max-height:44dvh}
+  .dock .player.tall.vp-on{max-height:calc(44vh - var(--vp-navh)); max-height:calc(44dvh - var(--vp-navh))}
   .dock .chips [data-meta-wrap='dur'],.dock .chips .chip:first-child{display:none}      /* la durée est dans le lecteur, le type dans l'icône de la page : place pour les autres pastilles */
 }
 @media screen and (max-width:360px) and (min-height:501px){.dock .chips{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent); mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent)}}
@@ -220,6 +224,7 @@ button.ctx-item{width:100%; border:0; background:none; font:inherit; text-align:
 @media screen and (min-width:1000px) and (max-height:700px){
   .wcrumb{display:none}
   .player{aspect-ratio:auto; height:calc(100vh - var(--tb) - 24px); height:calc(100dvh - var(--tb) - 24px); min-height:260px}
+  .player.vp-on{height:calc(100vh - var(--tb) - 24px - var(--vp-navh)); height:calc(100dvh - var(--tb) - 24px - var(--vp-navh)); min-height:220px}
   .watch{padding-top:12px}
 }
 

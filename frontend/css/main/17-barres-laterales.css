@@ -27,7 +27,7 @@ html.list-off .watch > .next,html.list-off .listen > .lqueue{display:none}
 
 /* le lecteur élargi (liste masquée) reste entier à l'écran, sous le fil d'Ariane */
 @media(min-width:1000px) and (min-height:701px){
-  html.list-off .watch .player{max-height:calc(100vh - var(--tb) - 76px); max-height:calc(100dvh - var(--tb) - 76px)}
+  html.list-off .watch .player{max-height:calc(100vh - var(--tb) - 76px - var(--vp-navh,0px)); max-height:calc(100dvh - var(--tb) - 76px - var(--vp-navh,0px))}
 }
 
 /* petits téléphones : boutons d'en-tête plus étroits, la recherche garde sa place malgré le bouton de la liste */

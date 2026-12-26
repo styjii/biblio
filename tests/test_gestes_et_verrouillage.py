@@ -120,7 +120,7 @@ class MenuSansDoublonsTests(unittest.TestCase):
             self.assertNotIn(ident, WATCH_HTML)
         for act in ("shuffle", "repeat", "rate"):
             self.assertNotIn(f"data-act='{act}'", bar)
-        for act in ("prev", "back", "play", "fwd", "next", "mute", "cc", "settings", "theater", "pip", "fs"):
+        for act in ("back", "play", "fwd", "mute", "cc", "settings", "theater", "pip", "fs"):
             self.assertIn(f"data-act='{act}'", bar)
 
     def test_commandes_du_menu_toujours_accessibles(self):

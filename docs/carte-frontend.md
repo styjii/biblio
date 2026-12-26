@@ -105,7 +105,7 @@ Dans un même dossier, les fichiers sont **concaténés dans l'ordre du tableau 
 
 ## `js/watch/` — /watch (lecteur vidéo) et lecteur de l'accueil
 
-12 fichiers, 2596 lignes ; assemblé par `app/assets.py` en `WATCH_JS`.
+12 fichiers, 2604 lignes ; assemblé par `app/assets.py` en `WATCH_JS`.
 
 | # | Fichier | Rôle | Déclare | Utilise (autres fichiers) | Utilisé par |
 |---|---|---|---|---|---|

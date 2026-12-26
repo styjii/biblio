@@ -1,4 +1,4 @@
-{# Lecteur vidéo (zone « player » : image, commandes, menu, verrouillage) : le MÊME gabarit sert la page de lecture (/watch) et le lecteur local de l'accueil ; il est animé par frontend/js/watch/. `src_attr` : « src='…' » (vide pour un lecteur sans fichier encore choisi). Trois zones, et UNE SEULE commande par fonction : barre supérieure (retour, titre, résolution), image (au centre, seulement un bouton de lecture éphémère en pause, qui n'est pas une commande de plus : il est masqué aux lecteurs d'écran), barre inférieure (position, puis lecture, ±10 s, précédente / suivante, volume | sous-titres, paramètres, cinéma, image dans l'image, plein écran). #}
+{# Lecteur vidéo (zone « player » : image, commandes, menu, verrouillage) : le MÊME gabarit sert la page de lecture (/watch) et le lecteur local de l'accueil ; il est animé par frontend/js/watch/. `src_attr` : « src='…' » (vide pour un lecteur sans fichier encore choisi). Trois zones, et UNE SEULE commande par fonction : barre supérieure (retour, titre, résolution), image (au centre, seulement un bouton de lecture éphémère en pause, qui n'est pas une commande de plus : il est masqué aux lecteurs d'écran), barre inférieure (position, puis lecture, ±10 s, volume | sous-titres, paramètres, cinéma, image dans l'image, plein écran). Sous l'image, hors des commandes qui se masquent : la barre « Précédente / Suivante », toujours visible. #}
   <div class='player' id='vbox' role='region' aria-label='Lecteur vidéo'>
     <video id='player' controls controlsList='nodownload' autoplay playsinline preload='metadata'{{ src_attr }}>{{ tracks }}</video>
     <div class='vp-cap' id='vp-cap'></div>
@@ -34,11 +34,9 @@
         </div>
         <div class='vp-row' role='group' aria-label='Commandes du lecteur'>
           <div class='vp-l'>
-            <button class='vp-b vp-nav' type='button' data-act='prev' title='Vidéo précédente (P)' aria-label='Vidéo précédente'>{{ icon prev 24 }}</button>
             <button class='vp-b' type='button' data-act='back' title='Reculer de 10 s (J)' aria-label='Reculer de 10 secondes'>{{ icon back10 24 }}</button>
             <button class='vp-b' type='button' data-act='play' data-state='play' title='Lecture (K)' aria-label='Lecture'>{{ icon play 24 }}</button>
             <button class='vp-b' type='button' data-act='fwd' title='Avancer de 10 s (L)' aria-label='Avancer de 10 secondes'>{{ icon fwd10 24 }}</button>
-            <button class='vp-b vp-nav' type='button' data-act='next' title='Vidéo suivante (N)' aria-label='Vidéo suivante'>{{ icon next 24 }}</button>
             <span class='vp-vol' id='vp-volbox'>
               <button id='vp-mute' class='vp-b' type='button' data-act='mute' title='Muet (M)' aria-label='Muet' aria-pressed='false'>{{ icon volume 24 }}</button>
               <input id='vp-vol' class='vp-rng' type='range' min='0' max='100' value='100' step='1' aria-label='Volume'>
@@ -54,6 +52,10 @@
         </div>
       </div>
       <div class='vp-menu' id='vp-menu' role='menu' hidden></div>
+    </div>
+    <div class='vp-skip' id='vp-skip' role='group' aria-label='Changer de vidéo'>
+      <button class='vp-step' type='button' data-act='prev' aria-label='Vidéo précédente' aria-keyshortcuts='P'>{{ icon prev 22 }}<span>Précédente</span></button>
+      <button class='vp-step' type='button' data-act='next' aria-label='Vidéo suivante' aria-keyshortcuts='N'><span>Suivante</span>{{ icon next 22 }}</button>
     </div>
     <button id='vp-lock' class='vp-lock' type='button' title='Verrouiller les commandes (V)' aria-label='Verrouiller les commandes' aria-pressed='false'>{{ icon lock 22 }}</button>
   </div>

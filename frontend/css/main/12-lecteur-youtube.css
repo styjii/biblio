@@ -4,8 +4,8 @@
    - image : seulement, en pause, un gros bouton de lecture éphémère (masqué aux lecteurs d'écran : ce n'est pas une commande de plus) ;
    - barre inférieure : 1re ligne = temps écoulé, position, durée ; 2e ligne = précédente, -10 s, lecture, +10 s, suivante, volume | sous-titres, paramètres,
      mode cinéma, image dans l'image, plein écran.
-   Lecteur étroit (classe « compact », posée par le script d'après la largeur du lecteur) : précédente / suivante, cinéma et image dans l'image quittent la barre
-   pour le menu des paramètres (« Liste de lecture », « Affichage »), qui regroupe aussi lecture automatique, aléatoire, répétition, qualité (seulement si le dossier
+   Lecteur étroit (classe « compact », posée par le script d'après la largeur du lecteur) : cinéma et image dans l'image quittent la barre
+   pour le menu des paramètres (« Affichage »), qui regroupe aussi lecture automatique, aléatoire, répétition, qualité (seulement si le dossier
    contient d'autres résolutions de la vidéo), vitesse, minuterie, orientation, sous-titres, téléchargement.
    Les commandes ne sont dessinées que si le script a ajouté la classe « vp-on » (sinon, commandes natives du navigateur).
    Les tailles suivent la largeur du lecteur (requêtes de conteneur), donc aussi en plein écran et en mode cinéma.
@@ -82,7 +82,7 @@
 .vp-b svg{width:24px; height:24px; fill:none}
 .vp-b[hidden]{display:none}
 /* lecteur étroit : ces commandes sont dans le menu des paramètres (une seule commande par fonction : jamais dans la barre ET dans le menu) */
-.player.compact .vp-nav,.player.compact .vp-opt{display:none}
+.player.compact .vp-opt{display:none}
 /* infobulles (le « title » des boutons est repris dans « data-tip » par le script : une seule infobulle, au style du lecteur) ; souris seulement */
 @media(hover:hover){
   .vp-b[data-tip]::after,.vp-lock[data-tip]::after{content:attr(data-tip); position:absolute; bottom:calc(100% + 10px); left:50%; z-index:3; padding:5px 10px; border-radius:7px; background:var(--vp-glass); border:1px solid var(--vp-line); font-size:12.5px; font-weight:600; line-height:1.2; white-space:nowrap; opacity:0; transform:translate(-50%,4px); pointer-events:none; transition:opacity .12s,transform .12s var(--vp-ease)}
@@ -259,3 +259,25 @@
   .vp-spin svg{animation-duration:2.5s}
   .vp-ui,.vp-cap,.vp-rail,.vp-thumb,.vp-rng,.vp-lock{transition:none}
 }
+
+/* ---------- « Précédente / Suivante » : barre fixe SOUS l'image ----------
+   Elle n'est pas dans « .vp-ui » : elle ne se masque jamais (lecture, petit lecteur, cinéma, plein écran) et ne recouvre ni l'image ni les autres commandes.
+   « content-box » : la hauteur de la barre s'ajoute à celle de l'image (« aspect-ratio » porte sur l'image seule) ; en plein écran, le navigateur impose
+   « border-box » et l'image prend le reste de l'écran. Tout ce qui est posé sur l'image s'arrête au-dessus de la barre. */
+.player.vp-on{--vp-navh:52px; box-sizing:content-box; border-width:0; padding-bottom:var(--vp-navh)}
+.player:not(.vp-on) .vp-skip{display:none}
+.vp-skip{position:absolute; left:0; right:0; bottom:0; height:var(--vp-navh); display:flex; align-items:center; justify-content:center; gap:10px; padding:0 10px; background:#111116; border-top:1px solid var(--vp-line)}
+.vp-step{display:flex; flex:1 1 0; max-width:220px; min-width:0; height:40px; align-items:center; justify-content:center; gap:8px; padding:0 12px; border:1px solid var(--vp-line); border-radius:99px; background:rgba(255,255,255,.08); color:#fff; font:inherit; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .15s,transform .12s}
+.vp-step svg{flex:none; width:22px; height:22px; fill:none}
+.vp-step:hover:not(:disabled){background:rgba(255,255,255,.2)}
+.vp-step:active:not(:disabled){transform:scale(.97)}
+.vp-step:focus-visible{outline:2px solid #fff; outline-offset:2px}
+.vp-step:disabled{opacity:.38; cursor:default}
+.player.vp-on :is(.vp-ui,.vp-err,.vp-seekfx){bottom:var(--vp-navh)}
+.player.vp-on :is(.vp-fx,.vp-spin){top:calc((100% - var(--vp-navh)) / 2)}
+.player.vp-on .vp-cap{bottom:calc(var(--vp-navh) + 7%)}
+.player.vp-on:not(.ui-off):not(.locked) .vp-cap{bottom:calc(var(--vp-navh) + var(--vp-bar) + 40px)}
+.player.vp-on:fullscreen{--vp-navh:calc(60px + env(safe-area-inset-bottom))}
+.player.vp-on:-webkit-full-screen{--vp-navh:calc(60px + env(safe-area-inset-bottom))}
+.player:fullscreen .vp-skip{padding-bottom:env(safe-area-inset-bottom)}
+.player:fullscreen .vp-bar{padding-bottom:8px}            /* l'encoche du bas est déjà comptée par la barre du dessous */

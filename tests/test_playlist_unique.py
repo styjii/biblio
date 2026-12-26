@@ -15,12 +15,15 @@ class MenuSansSecondeListeTests(unittest.TestCase):
         self.assertNotIn("openMenu('nav')", JS)
         self.assertNotIn("panel === 'nav'", JS)
 
-    def test_precedente_suivante_directement_apres_la_repetition_en_lecteur_compact(self):
+    def test_precedente_suivante_hors_du_menu(self):
+        """Toujours visibles sous l'image : le menu ne les répète pas."""
         root = JS.split("const ic = (name) => icons[name] ?? '';")[1].split("this.#menu.replaceChildren(")[0]
-        order = [m for m in re.findall(r"row\((?:'|\")([^'\"]+)(?:'|\")", root)]
-        at = order.index("Répétition")
-        self.assertEqual(order[at:at + 3], ["Répétition", "Vidéo précédente", "Vidéo suivante"])
-        self.assertIn("this.#compact && items.length > 1", root)        # seulement quand la barre ne les porte plus, et s'il y a plusieurs vidéos
+        self.assertNotIn("Vidéo précédente", root)
+        self.assertNotIn("Vidéo suivante", root)
+        controls = HTML.split("<div class='vp-ui'")[1].split("<div class='vp-skip'")
+        self.assertNotIn("data-act='prev'", controls[0])
+        self.assertIn("data-act='prev'", controls[1])
+        self.assertIn("data-act='next'", controls[1])
 
     def test_les_reglages_de_la_liste_sont_dans_le_menu(self):
         root = JS.split("const ic = (name) => icons[name] ?? '';")[1].split("this.#menu.replaceChildren(")[0]

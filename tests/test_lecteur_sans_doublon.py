@@ -15,7 +15,7 @@ def box():
 class UneSeuleCommandeTests(unittest.TestCase):
     def test_chaque_action_n_a_qu_un_bouton_dans_la_barre(self):
         bar = box().split("<div class='vp-bar'>")[1].split("<div class='vp-menu'")[0]
-        for act in ("prev", "back", "fwd", "next", "mute", "cc", "settings", "theater", "pip", "fs"):
+        for act in ("back", "fwd", "mute", "cc", "settings", "theater", "pip", "fs"):
             self.assertEqual(bar.count(f"data-act='{act}'"), 1, act)
         self.assertEqual(bar.count("data-act='play'"), 1)                       # le seul bouton lecture / pause de la barre
         self.assertEqual(bar.count("id='vp-seek'"), 1)                          # une seule barre de position
@@ -24,7 +24,7 @@ class UneSeuleCommandeTests(unittest.TestCase):
         zone = box()
         outside = zone.split("<div class='vp-bar'>")[0] + zone.split("<div class='vp-menu'")[1]
         acts = re.findall(r"data-act='(\w+)'", outside)
-        self.assertEqual(sorted(acts), ["exit", "play"])                       # retour (barre supérieure) et bouton central éphémère
+        self.assertEqual(sorted(acts), ["exit", "next", "play", "prev"])       # retour, bouton central, et la barre fixe précédente / suivante
         big = re.search(r"<button[^>]*vp-big[^>]*>", zone).group(0)
         self.assertIn("aria-hidden='true'", big)                               # le bouton central n'est pas une seconde commande pour les lecteurs d'écran
         self.assertIn("tabindex='-1'", big)
