@@ -423,20 +423,21 @@ Formats : `.mp4`, `.webm`, `.mkv`, `.mov`, `.m4v`, `.avi`, `.ogv` (selon la pris
   dépoli, rayon, animation) ; infobulles au survol, gros bouton de lecture au centre en pause (souris), aperçu du point
   visé sur la barre de position, menus animés, interrupteurs.
   Volume : bouton muet en carré arrondi d'accent tant que le curseur est ouvert, curseur à la partie réglée en accent et
-  pastille blanche, identiques à toutes les tailles (ouvert au survol sur grand écran, toujours visible au doigt ou en
-  lecteur étroit) ; les barres de position et de volume ont le même rail. Le menu des paramètres ne défile jamais : ses
+  pastille blanche, de même largeur à toutes les tailles (ouvert au survol sur grand écran, toujours visible au doigt, en
+  bulle sur un lecteur étroit) ; les barres de position et de volume ont le même rail. Le menu des paramètres ne défile jamais : ses
   lignes se resserrent, puis passent sur deux colonnes si le lecteur est petit (téléphone en paysage, par exemple).
 - **Zone fixe (mobile, portrait)** : le lecteur, ses informations (titre, dossier, taille) et l'en-tête de la liste
   (« Dans ce dossier ») restent collés en haut de l'écran ; seules les lignes de la liste défilent dessous. Un
   glissement du doigt commencé dans cette zone ne fait défiler ni la liste ni la page (hors gestes du lecteur : volume,
   position). La barre de défilement de la page est masquée dans ce mode, pour ne pas se dessiner par-dessus le lecteur.
-- **Structure** : trois zones et **une seule commande par fonction**. *Barre supérieure* : retour (ou sortie du plein écran), titre tronqué, résolution et cadenas. *Image* : aucun contrôle permanent ; en pause seulement, un gros bouton de lecture éphémère (masqué aux lecteurs d'écran). *Barre inférieure* : 1re ligne temps écoulé, position, durée ; 2e ligne précédente, -10 s, lecture/pause, +10 s, suivante, volume | sous-titres (si la vidéo en a), paramètres, mode cinéma, image dans l'image (si prise en charge), plein écran. Précédente/suivante n'apparaissent que s'il y a plusieurs vidéos.
-- **Lecteur compact** (largeur < 460 px à la souris, < 560 px au doigt, décidée par le script d'après la largeur réelle du lecteur) : précédente/suivante, cinéma et image dans l'image quittent la barre pour le menu des paramètres (« Liste de lecture », « Affichage »), jamais affichés aux deux endroits.
+- **Structure** : **une seule commande par fonction**. *Haut* : retour (ou sortie du plein écran), titre tronqué, résolution et cadenas. *Bas* : temps écoulé, position, durée, puis une rangée avec le groupe de lecture (précédente, -10 s, lecture/pause, +10 s, suivante), le volume, les réglages (sous-titres, paramètres, mode cinéma, image dans l'image) et le plein écran. Précédente et suivante se masquent avec les autres commandes et sont grisées s'il n'y a qu'une vidéo.
+- **Lecteur étroit** (620 px ou moins, téléphone en portrait ou petite fenêtre) : les mêmes boutons sont replacés par le CSS. Le groupe de lecture passe au centre de l'image, les réglages à côté du cadenas, et le bas garde une ligne (volume, position, plein écran) ; le curseur de volume s'ouvre au-dessus du bouton muet. Le lecteur ne descend pas sous 180 px de haut.
+- **Lecteur compact** (largeur < 460 px à la souris, < 560 px au doigt, décidée par le script d'après la largeur réelle du lecteur) : cinéma et image dans l'image passent dans le menu des paramètres (« Affichage »), jamais affichés aux deux endroits.
 - **Menu des paramètres** (un seul bouton) : lecture automatique, aléatoire, répétition, qualité, vitesse de 0,25× à 2×, minuterie, orientation (plein écran), sous-titres, téléchargement. « Qualité » n'apparaît que si le dossier contient de vrais fichiers de résolutions différentes de la même vidéo (`/variants`) ; aucune résolution n'est jamais inventée, et jamais pour un fichier local.
 - **Barre de position** : plage chargée, bulle de temps au survol, glissement à la souris ou au doigt, redessinée à
   chaque image pendant la lecture. Les commandes se masquent après 3 s d'inactivité **pendant la lecture**, réapparaissent au mouvement ou au toucher, et restent affichées en pause, vidéo terminée ou pendant un glissement. Pas de miniatures d'aperçu : le serveur ne génère qu'une image par vidéo.
 - **Tactile** : tape = afficher ou masquer les commandes, double tape à gauche ou à droite = -10 s ou +10 s (les sauts
-  s'additionnent), double tape au centre = lecture ou pause ; (le gros bouton du centre n'apparaît qu'en pause).
+  s'additionnent), double tape au centre = lecture ou pause ; (le gros bouton du centre n'apparaît qu'en pause, sur un lecteur large).
   Aucun glissement du doigt (volume, position) : le volume se règle avec le curseur du lecteur, la position avec la
   barre de position.
 - **Verrouillage** : le bouton cadenas (en haut à droite, touche `V`) désactive boutons, gestes et clavier ; il devient

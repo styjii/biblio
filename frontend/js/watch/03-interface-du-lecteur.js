@@ -120,11 +120,10 @@ class PlayerUI {
     if (!this.#menu.hidden) this.#renderMenu(true);
   }
 
-  /** La barre « Précédente / Suivante » reste toujours affichée : ses boutons sont seulement grisés quand ils ne peuvent rien faire
-      (une seule vidéo, ou commandes verrouillées). */
+  /** « Précédente » et « suivante » sont grisées quand elles ne peuvent rien faire (une seule vidéo, ou commandes verrouillées). */
   #syncSkip() {
     const off = this.#locked || items.length < 2;
-    for (const button of this.#box.querySelectorAll('.vp-step')) button.disabled = off;
+    for (const button of this.#ui.querySelectorAll('[data-act="prev"],[data-act="next"]')) button.disabled = off;
   }
 
   /* ----- actions (aussi appelées par le clavier) ----- */
@@ -254,19 +253,14 @@ class PlayerUI {
 
   /* ----- boutons ----- */
   #bindButtons() {
-    $('vp-skip').addEventListener('click', (e) => {          // hors de la couche « .vp-ui » : la barre a son propre écouteur
-      const button = e.target.closest('[data-act]');
-      if (!button || this.#locked) return;
-      if (!this.#menu.hidden) this.#closeMenu();
-      if (button.dataset.act === 'prev') this.#host.previous(); else this.#host.next();
-      if (e.detail > 0) button.blur();
-    });
     this.#ui.addEventListener('click', (e) => {
       if (this.#locked) return;
       const button = e.target.closest('[data-act]');
       if (!button) return;
       ({
         exit: () => this.#exit(),
+        prev: () => this.#host.previous(),
+        next: () => this.#host.next(),
         play: () => this.toggle(),
         back: () => this.skip(-PlayerUI.SKIP),
         fwd: () => this.skip(PlayerUI.SKIP),

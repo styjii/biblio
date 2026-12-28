@@ -16,14 +16,12 @@ class MenuSansSecondeListeTests(unittest.TestCase):
         self.assertNotIn("panel === 'nav'", JS)
 
     def test_precedente_suivante_hors_du_menu(self):
-        """Toujours visibles sous l'image : le menu ne les répète pas."""
+        """Dans le lecteur, de part et d'autre de -10 s, lecture et +10 s : le menu ne les répète pas."""
         root = JS.split("const ic = (name) => icons[name] ?? '';")[1].split("this.#menu.replaceChildren(")[0]
         self.assertNotIn("Vidéo précédente", root)
         self.assertNotIn("Vidéo suivante", root)
-        controls = HTML.split("<div class='vp-ui'")[1].split("<div class='vp-skip'")
-        self.assertNotIn("data-act='prev'", controls[0])
-        self.assertIn("data-act='prev'", controls[1])
-        self.assertIn("data-act='next'", controls[1])
+        group = HTML.split("<div class='vp-transport'")[1].split("</div>")[0]
+        self.assertEqual(re.findall(r"data-act='(\w+)'", group), ["prev", "back", "play", "fwd", "next"])
 
     def test_les_reglages_de_la_liste_sont_dans_le_menu(self):
         root = JS.split("const ic = (name) => icons[name] ?? '';")[1].split("this.#menu.replaceChildren(")[0]

@@ -49,12 +49,13 @@ class LecteurVideoTests(unittest.TestCase):
         self.assertRegex(assets.CSS, r"@media\(pointer:coarse\)\{[^@]*\.vp-vol \.vp-rng\{[^}]*opacity:1")
 
     def test_meme_barre_de_volume_partout(self):
-        """Une seule barre de volume (celle du plein écran) : aucune règle de taille de lecteur ne la modifie, et sa largeur est un jeton unique."""
+        """Une seule barre de volume : sa largeur est un jeton unique. Le lecteur étroit ne fait que la replacer au-dessus du bouton muet (bulle)."""
         css = assets.CSS
         self.assertIn("--vp-volw:80px", css)
-        self.assertEqual(css.count("width:var(--vp-volw)"), 2)               # survol (souris) et écran tactile : même largeur
+        self.assertEqual(css.count("width:var(--vp-volw)"), 3)               # survol, écran tactile et bulle du lecteur étroit : même largeur
         for block in re.findall(r"@container vp \([^)]*\)\{((?:[^{}]|\{[^{}]*\})*)\}", css):
-            self.assertNotIn(".vp-rng", block)                                 # ni largeur, ni pastille, ni opacité propres à un lecteur étroit
+            self.assertNotIn("--vp-volw:", block)                              # aucune largeur propre à une taille de lecteur
+            self.assertNotIn("slider-thumb", block)                            # ni pastille propre
 
     def test_icones_toutes_en_contour(self):
         """Lecture, pause, précédent, suivant : contour arrondi comme l'icône du volume, jamais remplis."""
