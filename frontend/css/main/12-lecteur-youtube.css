@@ -90,7 +90,7 @@
 /* lecteur étroit : ces commandes sont dans le menu des paramètres (une seule commande par fonction : jamais dans la barre ET dans le menu) */
 .player.compact .vp-opt{display:none}
 /* infobulles (le « title » des boutons est repris dans « data-tip » par le script : une seule infobulle, au style du lecteur) ; souris seulement */
-@media(hover:hover){
+@media(hover:hover) and (pointer:fine){
   .vp-b[data-tip]::after,.vp-lock[data-tip]::after{content:attr(data-tip); position:absolute; bottom:calc(100% + 10px); left:50%; z-index:3; padding:5px 10px; border-radius:7px; background:var(--vp-glass); border:1px solid var(--vp-line); font-size:12.5px; font-weight:600; line-height:1.2; white-space:nowrap; opacity:0; transform:translate(-50%,4px); pointer-events:none; transition:opacity .12s,transform .12s var(--vp-ease)}
   .vp-b[data-tip]:hover::after,.vp-b[data-tip]:focus-visible::after,.vp-lock[data-tip]:hover::after,.vp-lock[data-tip]:focus-visible::after{opacity:1; transform:translate(-50%,0); transition-delay:.35s}
   .vp-prev[data-tip]::after{left:0; transform:translate(0,4px)}
@@ -195,7 +195,7 @@
 .vp-spin svg{width:56px; height:56px; stroke-width:2.4; animation:vp-rot .9s linear infinite}
 .player.busy .vp-spin{opacity:1; transition-delay:.4s}
 @keyframes vp-rot{to{transform:rotate(360deg)}}
-.vp-toast{top:64px; left:50%; max-width:calc(100% - 24px); padding:7px 16px; border-radius:99px; background:var(--vp-glass-soft); border:1px solid var(--vp-line); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transform:translateX(-50%); transition:opacity .2s}
+.vp-toast{top:calc(64px + env(safe-area-inset-top,0px)); left:12px; right:12px; width:-moz-fit-content; width:fit-content; height:-moz-fit-content; height:fit-content; max-width:calc(100% - 24px); box-sizing:border-box; margin:0 auto; padding:7px 16px; border-radius:18px; background:var(--vp-glass-soft); border:1px solid var(--vp-line); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); font-size:14px; font-weight:500; text-align:center; overflow-wrap:anywhere; transition:opacity .2s}
 .vp-toast:empty{opacity:0}
 
 /* appui long et focus : ni menu du navigateur (iOS : -webkit-touch-callout), ni sélection, ni lueur au toucher, ni contour de focus autour de l'image
@@ -212,16 +212,20 @@
 /* plein écran : le conteneur entier (vidéo + commandes) passe en plein écran */
 .player:fullscreen{background:#000; border-radius:0; --vp-btn:46px; --vp-bar:68px}
 .player:-webkit-full-screen{background:#000; border-radius:0; --vp-btn:46px; --vp-bar:68px}
-.player:fullscreen .vp-top{padding:16px 88px 52px max(18px,env(safe-area-inset-left))}
-.player:fullscreen .vp-top .vp-b{width:48px; height:48px}
-.player:fullscreen .vp-title{font-size:20px}
-.player:fullscreen .vp-lock{top:16px; right:max(22px,env(safe-area-inset-right)); width:48px; height:48px}
-.player:fullscreen .vp-lock svg{width:26px; height:26px}
-.player:fullscreen .vp-bar{padding:0 max(22px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
-.player:fullscreen .vp-b svg{width:28px; height:28px}
-.player:fullscreen .vp-t{font-size:15px}
-.player:fullscreen .vp-menu{right:22px; font-size:15px}
-.player:fullscreen .vp-toast{top:84px}
+/* Disposition agrandie du plein écran : lecteur LARGE seulement. Sans cette limite, ces règles (plus spécifiques) écraseraient celles du lecteur étroit
+   en plein écran portrait : réglages sous le cadenas, message étiré entre « top » et « bottom », icônes trop grandes. */
+@container vp (min-width:620.02px){
+  .player:fullscreen .vp-top{padding:16px 88px 52px max(18px,env(safe-area-inset-left))}
+  .player:fullscreen .vp-top .vp-b{width:48px; height:48px}
+  .player:fullscreen .vp-title{font-size:20px}
+  .player:fullscreen .vp-lock{top:16px; right:max(22px,env(safe-area-inset-right)); width:48px; height:48px}
+  .player:fullscreen .vp-lock svg{width:26px; height:26px}
+  .player:fullscreen .vp-bar{padding:0 max(22px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
+  .player:fullscreen .vp-b svg{width:28px; height:28px}
+  .player:fullscreen .vp-t{font-size:15px}
+  .player:fullscreen .vp-menu{right:22px; font-size:15px}
+  .player:fullscreen .vp-toast{top:84px}
+}
 
 /* lecteur étroit (téléphone en portrait, petite fenêtre) : barre compacte */
 @container vp (max-width:640px){
@@ -236,7 +240,7 @@
   .vp-top .vp-b{width:38px; height:38px}
   .vp-title{font-size:15px}
   .vp-q{padding:4px 8px; font-size:12px}
-  .vp-toast{top:54px}
+  .vp-toast{top:calc(54px + env(safe-area-inset-top,0px))}
 }
 @container vp (max-width:420px){                  /* téléphone en portrait : les boutons se resserrent pour que lecture, ±10 s, volume, sous-titres, paramètres et plein écran tiennent sur la barre */
   .vp-b{width:34px; height:34px}
@@ -279,8 +283,8 @@
   .vp-bar::before{height:96px}
   .vp-row,.vp-l,.vp-r{display:contents}
   .vp-pos{min-height:44px; padding:0 42px}
-  .vp-vol{position:absolute; left:max(6px,env(safe-area-inset-left)); bottom:calc(3px + env(safe-area-inset-bottom))}
-  #vp-fs{position:absolute; right:max(6px,env(safe-area-inset-right)); bottom:calc(3px + env(safe-area-inset-bottom))}
+  .vp-vol{position:absolute; height:44px; left:max(6px,env(safe-area-inset-left)); bottom:calc(2px + env(safe-area-inset-bottom))}
+  #vp-fs{position:absolute; height:44px; border-radius:99px; right:max(6px,env(safe-area-inset-right)); bottom:calc(2px + env(safe-area-inset-bottom))}
   /* curseur de volume : au-dessus du bouton, le temps de le régler (la ligne du bas reste à la barre de position) */
   .vp-vol .vp-rng{position:absolute; left:10px; bottom:calc(100% + 2px); width:0; height:32px; margin:0; border-radius:99px; opacity:0; pointer-events:none}
   .vp-vol:hover .vp-rng,.vp-vol:focus-within .vp-rng,.vp-vol.peek .vp-rng{width:var(--vp-volw); margin:0; background:var(--vp-glass); box-shadow:0 0 0 10px var(--vp-glass); clip-path:inset(0 -10px round 99px); opacity:1; pointer-events:auto}
@@ -290,11 +294,12 @@
   .vp-transport .vp-b.vp-main{width:52px; height:52px; margin:0; background-color:#fff}
   .vp-transport .vp-b.vp-main svg{width:26px; height:26px}
   .vp-transport .vp-b:disabled{background-color:var(--vp-glass-soft)}
-  .vp-tools{position:absolute; top:8px; right:calc(max(8px,env(safe-area-inset-right)) + 40px); gap:0; padding:0; border:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none}
-  .vp-tools .vp-b{width:36px; height:38px}
+  .vp-tools{position:absolute; top:calc(8px + env(safe-area-inset-top,0px)); right:calc(max(8px,env(safe-area-inset-right)) + 42px); gap:0; padding:0; border:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none}
+  .player .vp-tools .vp-b{width:36px; height:38px}
   /* le titre s'arrête avant les réglages affichés */
-  .vp-top{padding-right:calc(84px + var(--vp-r-cc,0px) + var(--vp-r-th,36px) + var(--vp-r-pip,0px))}
-  .player .vp-toast{top:auto; bottom:44px; padding:3px 12px; font-size:12.5px}      /* message bref : entre les boutons du centre et la ligne du bas */
+  .vp-lock{top:calc(8px + env(safe-area-inset-top,0px))}
+  .vp-top{padding-top:calc(8px + env(safe-area-inset-top,0px)); padding-right:calc(max(8px,env(safe-area-inset-right)) + 42px + 36px + var(--vp-r-cc,0px) + var(--vp-r-th,36px) + var(--vp-r-pip,0px) + 6px)}
+  .player .vp-toast{top:auto; bottom:calc(48px + env(safe-area-inset-bottom,0px)); padding:3px 12px; font-size:12.5px}      /* message bref : entre les boutons du centre et la ligne du bas */
   .vp-ui .vp-big{display:none!important}                                  /* le bouton de lecture central de la barre suffit */
   .player.busy .vp-transport .vp-main{visibility:hidden}                 /* la roue de chargement prend sa place */
   .player:not(.ui-off) .vp-fx{display:none}
@@ -308,7 +313,7 @@
   .vp-eb{padding:6px 12px; font-size:13px}
 }
 @container vp (max-width:620px){
-  @media(hover:hover){
+  @media(hover:hover) and (pointer:fine){
     .vp-tools .vp-b[data-tip]::after{bottom:auto; top:calc(100% + 6px)}
     .vp-transport .vp-b[data-tip]::after{display:none}
   }
